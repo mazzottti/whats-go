@@ -7,6 +7,7 @@ import (
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 	"github.com/diamondburned/gotk4/pkg/pango"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -36,6 +37,7 @@ func newRail(a *App) *rail {
 	r.box = vbox(6, "rail")
 	ex := a.ex() != nil
 	add := func(key, iconName, tip string, fn func()) {
+		tip = i18n.T(tip)
 		b := iconButton(iconName, tip, fn)
 		b.AddCSSClass("rail-btn")
 		b.SetHAlign(gtk.AlignCenter)
@@ -68,8 +70,8 @@ func newRail(a *App) *rail {
 	r.me.AddCSSClass("rail-me")
 	r.me.SetHAlign(gtk.AlignCenter)
 	r.me.SetChild(r.meAv.box)
-	r.me.SetTooltipText("Perfil")
-	setAccessibleLabel(r.me, "Perfil")
+	r.me.SetTooltipText(i18n.T("Perfil"))
+	setAccessibleLabel(r.me, i18n.T("Perfil"))
 	r.me.ConnectClicked(func() {
 		if a.ex() != nil {
 			a.showProfile()
@@ -123,8 +125,8 @@ func (r *rail) loadMe() {
 	}
 	r.me.SetVisible(true)
 	if r.meAv.jid != jid {
-		r.meAv.set(a, jid, "Você", "")
-		r.me.SetTooltipText("Perfil — " + phoneOf(jid))
+		r.meAv.set(a, jid, i18n.T("Você"), "")
+		r.me.SetTooltipText(fmt.Sprintf(i18n.T("Perfil — %s"), phoneOf(jid)))
 	}
 	ex := a.ex()
 	if ex == nil {
@@ -140,8 +142,8 @@ func (r *rail) loadMe() {
 		if err != nil || p == nil || gen != r.meGen {
 			return
 		}
-		name := orStr(p.Name, "Você")
-		r.me.SetTooltipText("Perfil — " + name)
+		name := orStr(p.Name, i18n.T("Você"))
+		r.me.SetTooltipText(fmt.Sprintf(i18n.T("Perfil — %s"), name))
 		r.meAv.set(a, orStr(p.JID, jid), name, existingPath(p.Avatar))
 		if s := a.dlg.settings; s != nil && !s.closed {
 			s.setMe(a, p)
@@ -179,8 +181,8 @@ func (a *App) openPanel(kind, title string, nested bool) *sidePanel {
 	p := &sidePanel{a: a, kind: kind, name: fmt.Sprintf("panel%d", a.panelSeq)}
 	p.box = vbox(0, "side-panel")
 	head := hbox(4, "side-header", "panel-header")
-	p.back = iconButton("go-previous-symbolic", "Voltar (Esc)", func() { p.goBack() })
-	setAccessibleLabel(p.back, "Voltar")
+	p.back = iconButton("go-previous-symbolic", i18n.T("Voltar (Esc)"), func() { p.goBack() })
+	setAccessibleLabel(p.back, i18n.T("Voltar"))
 	p.back.SetVAlign(gtk.AlignCenter)
 	head.Append(p.back)
 	p.title = label(title, "side-title")

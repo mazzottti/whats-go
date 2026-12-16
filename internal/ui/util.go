@@ -13,11 +13,31 @@ import (
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 	"github.com/diamondburned/gotk4/pkg/pango"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
 var weekdays = []string{"domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"}
 var months = []string{"janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"}
+
+func weekdayName(d time.Weekday) string { return i18n.T(weekdays[d]) }
+func monthName(m time.Month) string     { return i18n.T(months[m-1]) }
+
+// dayMonth: "15 de dezembro" ou "December 15".
+func dayMonth(t time.Time) string {
+	if i18n.English() {
+		return fmt.Sprintf("%s %d", monthName(t.Month()), t.Day())
+	}
+	return fmt.Sprintf("%d de %s", t.Day(), monthName(t.Month()))
+}
+
+// shortDate: "02/12/2026"; em inglês, sem a dúvida entre dia e mês: "Dec 2, 2026".
+func shortDate(t time.Time) string {
+	if i18n.English() {
+		return t.Format("Jan 2, 2006")
+	}
+	return t.Format("02/01/2006")
+}
 
 func dayStart(t time.Time) time.Time {
 	y, m, d := t.Date()
@@ -41,11 +61,11 @@ func listTime(ts int64) string {
 	case n <= 0:
 		return t.Format("15:04")
 	case n == 1:
-		return "Ontem"
+		return i18n.T("Ontem")
 	case n < 7:
-		return weekdays[t.Weekday()]
+		return weekdayName(t.Weekday())
 	}
-	return t.Format("02/01/2006")
+	return shortDate(t)
 }
 
 // dateLabel formata o separador de data da conversa.
@@ -53,17 +73,17 @@ func dateLabel(ts int64) string {
 	t := time.Unix(ts, 0)
 	switch n := daysAgo(ts); {
 	case n <= 0:
-		return "Hoje"
+		return i18n.T("Hoje")
 	case n == 1:
-		return "Ontem"
+		return i18n.T("Ontem")
 	case n < 7:
-		w := weekdays[t.Weekday()]
+		w := weekdayName(t.Weekday())
 		return strings.ToUpper(w[:1]) + w[1:]
 	}
 	if t.Year() == time.Now().Year() {
-		return fmt.Sprintf("%d de %s", t.Day(), months[t.Month()-1])
+		return dayMonth(t)
 	}
-	return t.Format("02/01/2006")
+	return shortDate(t)
 }
 
 func clockTime(ts int64) string { return time.Unix(ts, 0).Format("15:04") }
@@ -75,19 +95,19 @@ func lastSeenText(ts int64) string {
 	t := time.Unix(ts, 0)
 	switch n := daysAgo(ts); {
 	case n <= 0:
-		return "visto por último hoje às " + t.Format("15:04")
+		return fmt.Sprintf(i18n.T("visto por último hoje às %s"), t.Format("15:04"))
 	case n == 1:
-		return "visto por último ontem às " + t.Format("15:04")
+		return fmt.Sprintf(i18n.T("visto por último ontem às %s"), t.Format("15:04"))
 	}
-	return "visto por último em " + t.Format("02/01/2006") + " às " + t.Format("15:04")
+	return fmt.Sprintf(i18n.T("visto por último em %s às %s"), shortDate(t), t.Format("15:04"))
 }
 
 func fullDate(ts int64) string {
 	t := time.Unix(ts, 0)
-	return t.Format("02/01/2006") + " às " + t.Format("15:04")
+	return fmt.Sprintf(i18n.T("%s às %s"), shortDate(t), t.Format("15:04"))
 }
 
-// humanSize formata bytes em pt-BR ("2,4 MB").
+// humanSize formata bytes ("2,4 MB"; em inglês, "2.4 MB").
 func humanSize(n int64) string {
 	switch {
 	case n <= 0:
@@ -97,9 +117,17 @@ func humanSize(n int64) string {
 	case n < 1024*1024:
 		return fmt.Sprintf("%d kB", n/1024)
 	case n < 1024*1024*1024:
-		return strings.Replace(fmt.Sprintf("%.1f MB", float64(n)/(1024*1024)), ".", ",", 1)
+		return decimal(fmt.Sprintf("%.1f MB", float64(n)/(1024*1024)))
 	}
-	return strings.Replace(fmt.Sprintf("%.1f GB", float64(n)/(1024*1024*1024)), ".", ",", 1)
+	return decimal(fmt.Sprintf("%.1f GB", float64(n)/(1024*1024*1024)))
+}
+
+// decimal põe a vírgula decimal do português num número já formatado.
+func decimal(s string) string {
+	if i18n.English() {
+		return s
+	}
+	return strings.Replace(s, ".", ",", 1)
 }
 
 func duration(sec int) string {
@@ -166,31 +194,33 @@ func hashIndex(s string, n int) int {
 func previewText(m *model.Message) string {
 	switch m.Type {
 	case model.TypeImage:
-		return withCaption("📷 ", "Foto", m.Text)
+		return withCaption("📷 ", i18n.T("Foto"), m.Text)
 	case model.TypeVideo:
-		return withCaption("🎥 ", "Vídeo", m.Text)
+		return withCaption("🎥 ", i18n.T("Vídeo"), m.Text)
 	case model.TypeGIF:
 		return withCaption("", "GIF", m.Text)
 	case model.TypeVoice:
-		return "🎤 Mensagem de voz (" + duration(m.Duration) + ")"
+		return "🎤 " + i18n.T("Mensagem de voz") + " (" + duration(m.Duration) + ")"
 	case model.TypeAudio:
-		return "🎵 " + orStr(m.FileName, "Áudio")
+		return "🎵 " + orStr(m.FileName, i18n.T("Áudio"))
 	case model.TypeDocument:
-		return "📄 " + orStr(m.FileName, "Documento")
+		return "📄 " + orStr(m.FileName, i18n.T("Documento"))
 	case model.TypeSticker:
-		return "Figurinha"
+		return i18n.T("Figurinha")
 	case model.TypeLocation:
-		return "📍 Localização"
+		return "📍 " + i18n.T("Localização")
 	case model.TypeContact:
-		return "👤 Contato"
+		return "👤 " + i18n.T("Contato")
 	case model.TypePoll:
 		return "📊 " + m.Text
 	case model.TypeEvent:
-		return "Evento: " + m.Text
+		return fmt.Sprintf(i18n.T("Evento: %s"), m.Text)
 	case model.TypeRevoked:
-		return "🚫 Esta mensagem foi apagada"
+		return "🚫 " + i18n.T("Esta mensagem foi apagada")
 	case model.TypeUnsupported:
-		return "Mensagem não suportada"
+		return i18n.T("Mensagem não suportada")
+	case model.TypeSystem:
+		return i18n.Stored(m.Text)
 	}
 	return m.Text
 }

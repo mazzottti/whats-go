@@ -51,6 +51,7 @@ import (
 	"go.mau.fi/whatsmeow/types/events"
 	"google.golang.org/protobuf/proto"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -440,7 +441,7 @@ func (c *Client) saveRenewed(ctx context.Context, key string, fav bool, meta *me
 	if fav {
 		f, _ := c.store.FavoriteSticker(key)
 		if f == nil {
-			return "", errors.New("não é mais favorita")
+			return "", errors.New(i18n.T("não é mais favorita"))
 		}
 		f.Meta, lottie = raw, f.Lottie || lottie
 		if err := c.store.PutFavoriteSticker(f); err != nil {

@@ -16,6 +16,7 @@ import (
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -98,7 +99,7 @@ func (c *Client) DownloadMedia(ctx context.Context, chatJID, msgID string) (stri
 		errors.Is(err, whatsmeow.ErrMediaDownloadFailedWith403) || errors.Is(err, whatsmeow.ErrNoURLPresent) {
 		// mídia expirada no servidor: pede ao celular para reenviar
 		if rerr := c.mediaRetry(ctx, cli, chat, m, meta); rerr != nil {
-			return "", fmt.Errorf("mídia expirada e o reenvio falhou: %w", rerr)
+			return "", fmt.Errorf(i18n.T("mídia expirada e o reenvio falhou: %w"), rerr)
 		}
 		m.MediaMeta = encodeMeta(meta)
 		if uerr := c.store.UpdateMessage(m); uerr != nil {
@@ -141,7 +142,7 @@ func downloadTo(ctx context.Context, cli *whatsmeow.Client, meta *mediaMeta, pat
 // mediaRetry envia o pedido de reenvio ao celular e espera o novo caminho.
 func (c *Client) mediaRetry(ctx context.Context, cli *whatsmeow.Client, chat types.JID, m *model.Message, meta *mediaMeta) error {
 	if len(meta.MediaKey) == 0 {
-		return errors.New("sem chave de mídia")
+		return errors.New(i18n.T("sem chave de mídia"))
 	}
 	ch := make(chan *mediaRetryResult, 1)
 	c.retryMu.Lock()
@@ -162,7 +163,7 @@ func (c *Client) mediaRetry(ctx context.Context, cli *whatsmeow.Client, chat typ
 	case <-ctx.Done():
 		return ctx.Err()
 	case <-t.C:
-		return errors.New("o celular não respondeu ao pedido de reenvio")
+		return errors.New(i18n.T("o celular não respondeu ao pedido de reenvio"))
 	case evt = <-ch:
 	}
 	notif, err := whatsmeow.DecryptMediaRetryNotification(evt, meta.MediaKey)
@@ -170,7 +171,7 @@ func (c *Client) mediaRetry(ctx context.Context, cli *whatsmeow.Client, chat typ
 		return err
 	}
 	if notif.GetResult() != waMmsRetry.MediaRetryNotification_SUCCESS || notif.GetDirectPath() == "" {
-		return fmt.Errorf("reenvio recusado: %s", notif.GetResult())
+		return fmt.Errorf(i18n.T("reenvio recusado: %s"), notif.GetResult())
 	}
 	meta.DirectPath = notif.GetDirectPath()
 	meta.URL = ""
@@ -192,7 +193,7 @@ func (c *Client) onMediaRetry(evt *events.MediaRetry) {
 // Transcribe garante o download, transcreve localmente e grava o texto.
 func (c *Client) Transcribe(ctx context.Context, chatJID, msgID string) (string, error) {
 	if c.media == nil {
-		return "", errors.New("transcrição indisponível (sem ferramentas de mídia)")
+		return "", errors.New(i18n.T("transcrição indisponível (sem ferramentas de mídia)"))
 	}
 	chat, err := c.chatJID(chatJID)
 	if err != nil {
@@ -275,7 +276,7 @@ func httpDownload(ctx context.Context, url, path string) error {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("foto de perfil: HTTP %d", resp.StatusCode)
+		return fmt.Errorf(i18n.T("foto de perfil: HTTP %d"), resp.StatusCode)
 	}
 	tmp := path + ".part"
 	f, err := os.Create(tmp)

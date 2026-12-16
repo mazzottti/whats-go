@@ -17,6 +17,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -183,7 +184,7 @@ var validTimers = map[int]bool{0: true, 86400: true, 604800: true, 7776000: true
 // SetEphemeral liga/desliga as mensagens temporárias da conversa.
 func (c *Client) SetEphemeral(ctx context.Context, chatJID string, seconds int) error {
 	if !validTimers[seconds] {
-		return errors.New("duração inválida: use 0, 24 horas, 7 dias ou 90 dias")
+		return errors.New(i18n.T("duração inválida: use 0, 24 horas, 7 dias ou 90 dias"))
 	}
 	chat, err := c.chatJID(chatJID)
 	if err != nil {
@@ -192,7 +193,7 @@ func (c *Client) SetEphemeral(ctx context.Context, chatJID string, seconds int) 
 	switch chat.Server {
 	case types.DefaultUserServer, types.HiddenUserServer, types.GroupServer:
 	default:
-		return errors.New("esta conversa não aceita mensagens temporárias")
+		return errors.New(i18n.T("esta conversa não aceita mensagens temporárias"))
 	}
 	cli, err := c.readyWA()
 	if err != nil {
@@ -208,9 +209,9 @@ func (c *Client) SetEphemeral(ctx context.Context, chatJID string, seconds int) 
 	c.saveEph(jid, ephVal{uint32(seconds), now.Unix()})
 	if chat.Server != types.GroupServer {
 		// em grupos o servidor devolve o aviso (events.GroupInfo), que vira mensagem de sistema
-		text := "Você desativou as mensagens temporárias"
+		text := fmt.Sprintf("%s desativou as mensagens temporárias", "Você")
 		if seconds > 0 {
-			text = "Você ativou as mensagens temporárias (" + humanDuration(int64(seconds)) + ")"
+			text = fmt.Sprintf("%s ativou as mensagens temporárias (%s)", "Você", humanDuration(int64(seconds)))
 		}
 		c.storeNew(&model.Message{
 			ChatJID: jid, ID: fmt.Sprintf("sys-eph-%d", now.UnixNano()), SenderJID: c.SelfJID(),

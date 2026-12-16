@@ -9,6 +9,7 @@ import (
 	"github.com/diamondburned/gotk4/pkg/gdk/v4"
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -130,10 +131,10 @@ var ephemLabels = []struct {
 func ephemName(secs int) string {
 	for _, e := range ephemLabels {
 		if e.secs == secs {
-			return e.name
+			return i18n.T(e.name)
 		}
 	}
-	return "Ativadas"
+	return i18n.T("Ativadas")
 }
 
 // noteEphemeral guarda o temporizador conhecido da conversa e atualiza o cabeçalho.

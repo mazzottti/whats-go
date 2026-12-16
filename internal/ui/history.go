@@ -8,6 +8,7 @@ import (
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 	"github.com/diamondburned/gotk4/pkg/pango"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -44,7 +45,7 @@ func (cv *chatView) buildHistBar() {
 	cv.histSpin.SetVisible(false)
 	cv.histSpin.SetVAlign(gtk.AlignCenter)
 	in.Append(cv.histSpin)
-	cv.histLbl = gtk.NewLabel(histTextIdle)
+	cv.histLbl = gtk.NewLabel(i18n.T(histTextIdle))
 	cv.histLbl.SetEllipsize(pango.EllipsizeEnd)
 	cv.histLbl.SetSingleLineMode(true)
 	cv.histLbl.SetMaxWidthChars(60)
@@ -82,15 +83,15 @@ func (cv *chatView) updateHistBar() float64 {
 	show := cv.histWanted()
 	if show {
 		st := cv.histState()
-		txt, tip := histTextIdle, "Pedir ao celular um lote de mensagens anteriores a estas"
+		txt, tip := i18n.T(histTextIdle), i18n.T("Pedir ao celular um lote de mensagens anteriores a estas")
 		switch st {
 		case histBusy:
-			txt, tip = histTextBusy, "O celular precisa estar ligado e com internet"
+			txt, tip = i18n.T(histTextBusy), i18n.T("O celular precisa estar ligado e com internet")
 		case histEnd:
-			txt, tip = histTextEnd, ""
+			txt, tip = i18n.T(histTextEnd), ""
 		case histErr:
-			txt = cv.histErr[cv.jid]
-			tip = txt + "\nClique para tentar de novo."
+			txt = i18n.T(cv.histErr[cv.jid]) // o backend avisa a falta de resposta em português
+			tip = txt + "\n" + i18n.T("Clique para tentar de novo.")
 		}
 		cv.histLbl.SetText(txt)
 		cv.histBtn.SetTooltipText(tip)

@@ -15,6 +15,7 @@ import (
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -99,10 +100,10 @@ func (c *Client) dropAvatar(j types.JID) {
 func (c *Client) SetMyName(ctx context.Context, name string) error {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return errors.New("o nome não pode ficar vazio")
+		return errors.New(i18n.T("o nome não pode ficar vazio"))
 	}
 	if utf8.RuneCountInString(name) > maxPushName {
-		return errors.New("o nome pode ter no máximo 25 caracteres")
+		return errors.New(i18n.T("o nome pode ter no máximo 25 caracteres"))
 	}
 	cli, err := c.readyWA()
 	if err != nil {
@@ -126,7 +127,7 @@ func (c *Client) SetMyName(ctx context.Context, name string) error {
 func (c *Client) SetMyAbout(ctx context.Context, about string) error {
 	about = strings.TrimSpace(about)
 	if utf8.RuneCountInString(about) > maxAbout {
-		return errors.New("o recado pode ter no máximo 139 caracteres")
+		return errors.New(i18n.T("o recado pode ter no máximo 139 caracteres"))
 	}
 	cli, err := c.readyWA()
 	if err != nil {
@@ -276,7 +277,7 @@ func (c *Client) Block(ctx context.Context, jid string, blocked bool) error {
 		return err
 	}
 	if c.isSelf(j) {
-		return errors.New("não é possível bloquear a própria conta")
+		return errors.New(i18n.T("não é possível bloquear a própria conta"))
 	}
 	action := events.BlocklistChangeActionUnblock
 	if blocked {

@@ -1,11 +1,13 @@
 package ui
 
 import (
+	"fmt"
 	"time"
 
 	coreglib "github.com/diamondburned/gotk4/pkg/core/glib"
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -151,8 +153,8 @@ func (p *pinsUI) barMenu() []menuItem {
 	}
 	id := p.pins[p.cur].MsgID
 	return []menuItem{
-		{label: "Ir para a mensagem", icon: "go-jump-symbolic", fn: func() { p.cv.scrollToMessage(id) }},
-		{label: "Desafixar", icon: iconPin, fn: func() { p.unpin(id) }},
+		{label: i18n.T("Ir para a mensagem"), icon: "go-jump-symbolic", fn: func() { p.cv.scrollToMessage(id) }},
+		{label: i18n.T("Desafixar"), icon: iconPin, fn: func() { p.unpin(id) }},
 	}
 }
 
@@ -168,11 +170,11 @@ func (p *pinsUI) unmount() {
 // show mostra a fixada atual e os segmentos (um por fixada, o atual em destaque).
 func (p *pinsUI) show() {
 	pin := p.pins[p.cur]
-	txt := "Mensagem fixada"
+	txt := i18n.T("Mensagem fixada")
 	if m, _ := p.cv.a.st.Message(p.jid, pin.MsgID); m != nil {
 		txt = oneLine(previewText(m))
 		if isGroupJID(p.jid) {
-			who := "Você"
+			who := i18n.T("Você")
 			if !m.FromMe {
 				who = firstName(p.cv.a.senderName(m.SenderJID, m.SenderName))
 			}
@@ -190,11 +192,11 @@ func (p *pinsUI) show() {
 			p.segs.Append(s)
 		}
 	}
-	tip := "Mensagem fixada"
+	tip := i18n.T("Mensagem fixada")
 	if len(p.pins) > 1 {
-		tip = "Mensagem fixada " + itoa(p.cur+1) + " de " + itoa(len(p.pins))
+		tip = fmt.Sprintf(i18n.T("Mensagem fixada %d de %d"), p.cur+1, len(p.pins))
 	}
-	p.bar.SetTooltipText(tip + " · clique para ver")
+	p.bar.SetTooltipText(fmt.Sprintf(i18n.T("%s · clique para ver"), tip))
 	setAccessibleLabel(p.bar, tip)
 }
 
@@ -254,7 +256,7 @@ func (cv *chatView) keptSpace(m *model.Message) string {
 func (cv *chatView) keptMark(b *gtk.Box, m *model.Message) {
 	if cv.pins.kept[m.ID] {
 		ic := icon(iconKeep, 11, "meta-icon")
-		ic.SetTooltipText("Guardada")
+		ic.SetTooltipText(i18n.T("Guardada"))
 		b.Append(ic)
 	}
 }
@@ -269,15 +271,15 @@ func (p *pinsUI) menuItems(m *model.Message, items []menuItem) []menuItem {
 	}
 	id := m.ID
 	if p.pinned(id) {
-		items = append(items, menuItem{label: "Desafixar", icon: iconPin, fn: func() { p.unpin(id) }})
+		items = append(items, menuItem{label: i18n.T("Desafixar"), icon: iconPin, fn: func() { p.unpin(id) }})
 	} else {
-		items = append(items, menuItem{label: "Fixar", icon: iconPin, fn: func() { p.askPin(id) }})
+		items = append(items, menuItem{label: i18n.T("Fixar"), icon: iconPin, fn: func() { p.askPin(id) }})
 	}
 	if k, _ := b.KeepOf(m.ChatJID, id); k != nil {
 		if k.Kept {
-			items = append(items, menuItem{label: "Não guardar mais", icon: iconKeep, fn: func() { p.keep(id, false) }})
+			items = append(items, menuItem{label: i18n.T("Não guardar mais"), icon: iconKeep, fn: func() { p.keep(id, false) }})
 		} else {
-			items = append(items, menuItem{label: "Guardar", icon: iconKeep, fn: func() { p.keep(id, true) }})
+			items = append(items, menuItem{label: i18n.T("Guardar"), icon: iconKeep, fn: func() { p.keep(id, true) }})
 		}
 	}
 	return items
@@ -286,8 +288,8 @@ func (p *pinsUI) menuItems(m *model.Message, items []menuItem) []menuItem {
 // askPin pergunta o prazo; com 3 fixadas, avisa antes que a mais antiga será substituída.
 func (p *pinsUI) askPin(id string) {
 	if len(p.pins) >= model.MaxPins {
-		p.cv.a.confirm("Substituir a mensagem fixada mais antiga?",
-			"Só 3 mensagens podem ficar fixadas. A nova vai substituir a fixada há mais tempo.", "Continuar",
+		p.cv.a.confirm(i18n.T("Substituir a mensagem fixada mais antiga?"),
+			i18n.T("Só 3 mensagens podem ficar fixadas. A nova vai substituir a fixada há mais tempo."), i18n.T("Continuar"),
 			func() { p.pickDuration(id) })
 		return
 	}
@@ -297,16 +299,16 @@ func (p *pinsUI) askPin(id string) {
 func (p *pinsUI) pickDuration(id string) {
 	a := p.cv.a
 	jid := p.jid
-	win, body := a.newDialog("Fixar mensagem", 360, -1)
+	win, body := a.newDialog(i18n.T("Fixar mensagem"), 360, -1)
 	body.AddCSSClass("dialog-body")
 	body.SetSpacing(12)
-	l := wrapped("Por quanto tempo a mensagem vai ficar fixada? Dá para desafixar a qualquer momento.", "info-value")
+	l := wrapped(i18n.T("Por quanto tempo a mensagem vai ficar fixada? Dá para desafixar a qualquer momento."), "info-value")
 	l.SetMaxWidthChars(40)
 	body.Append(l)
 	p.durChecks = p.durChecks[:0]
 	opts := vbox(4)
 	for i, name := range pinDurationNames {
-		c := gtk.NewCheckButtonWithLabel(name)
+		c := gtk.NewCheckButtonWithLabel(i18n.T(name))
 		if i > 0 {
 			c.SetGroup(p.durChecks[0])
 		}
@@ -317,10 +319,10 @@ func (p *pinsUI) pickDuration(id string) {
 	body.Append(opts)
 	btns := hbox(10)
 	btns.SetHAlign(gtk.AlignEnd)
-	cancel := gtk.NewButtonWithLabel("Cancelar")
+	cancel := gtk.NewButtonWithLabel(i18n.T("Cancelar"))
 	cancel.AddCSSClass("secondary")
 	cancel.ConnectClicked(func() { a.closeWindow(win) })
-	ok := gtk.NewButtonWithLabel("Fixar")
+	ok := gtk.NewButtonWithLabel(i18n.T("Fixar"))
 	ok.AddCSSClass("primary")
 	ok.ConnectClicked(func() {
 		secs := model.PinDurations[1]

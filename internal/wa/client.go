@@ -21,6 +21,7 @@ import (
 	waLog "go.mau.fi/whatsmeow/util/log"
 	"google.golang.org/protobuf/proto"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -117,10 +118,10 @@ func init() {
 // New abre (ou cria) a sessão em DataDir/session.db.
 func New(cfg Config) (*Client, error) {
 	if cfg.Store == nil {
-		return nil, errors.New("wa: Config.Store é obrigatório")
+		return nil, errors.New(i18n.T("wa: Config.Store é obrigatório"))
 	}
 	if cfg.DataDir == "" {
-		return nil, errors.New("wa: Config.DataDir é obrigatório")
+		return nil, errors.New(i18n.T("wa: Config.DataDir é obrigatório"))
 	}
 	if cfg.Log == nil {
 		cfg.Log = waLog.Noop
@@ -131,9 +132,9 @@ func New(cfg Config) (*Client, error) {
 	dsn := "file:" + filepath.Join(cfg.DataDir, "session.db") +
 		"?_foreign_keys=on&_journal_mode=WAL&_busy_timeout=10000&_synchronous=NORMAL"
 	ctx := context.Background()
-	container, err := sqlstore.New(ctx, "sqlite3", dsn, cfg.Log.Sub("Database"))
+	container, err := sqlstore.New(ctx, "sqlite3", dsn, cfg.Log.Sub("Database")) // i18n: não traduz
 	if err != nil {
-		return nil, fmt.Errorf("wa: abrindo sessão: %w", err)
+		return nil, fmt.Errorf(i18n.T("wa: abrindo sessão: %w"), err)
 	}
 	c := &Client{
 		cfg:        cfg,
@@ -165,7 +166,7 @@ func New(cfg Config) (*Client, error) {
 }
 
 func (c *Client) newWAClient(dev *store.Device) *whatsmeow.Client {
-	cli := whatsmeow.NewClient(dev, c.log.Sub("Client"))
+	cli := whatsmeow.NewClient(dev, c.log.Sub("Client")) // i18n: não traduz
 	cli.EnableAutoReconnect = true
 	cli.InitialAutoReconnect = true
 	cli.AutomaticMessageRerequestFromPhone = true
@@ -309,7 +310,7 @@ func (c *Client) run(ctx context.Context) {
 		if cli == nil || cli.Store.Deleted {
 			dev, err := c.container.GetFirstDevice(ctx)
 			if err != nil {
-				c.emitConn(model.ConnDisconnected, "", "sessão: "+err.Error())
+				c.emitConn(model.ConnDisconnected, "", fmt.Sprintf(i18n.T("sessão: %v"), err))
 				if !sleepCtx(ctx, 10*time.Second) {
 					return
 				}
@@ -415,16 +416,16 @@ func (c *Client) pair(ctx context.Context, cli *whatsmeow.Client) bool {
 		case whatsmeow.QRChannelTimeout.Event:
 			// QR expirou sem leitura: gera outro ciclo
 			wait = 2 * time.Second
-			c.emitConn(model.ConnDisconnected, "", "QR expirou")
+			c.emitConn(model.ConnDisconnected, "", i18n.T("QR expirou"))
 		case whatsmeow.QRChannelEventError:
-			msg := "erro no pareamento"
+			msg := i18n.T("erro no pareamento")
 			if item.Error != nil {
 				msg = item.Error.Error()
 			}
 			c.emitConn(model.ConnDisconnected, "", msg)
 		case whatsmeow.QRChannelClientOutdated.Event:
 			wait = 5 * time.Minute
-			c.emitConn(model.ConnDisconnected, "", "versão do cliente desatualizada (atualizar whatsmeow)")
+			c.emitConn(model.ConnDisconnected, "", i18n.T("versão do cliente desatualizada (atualizar whatsmeow)"))
 		default:
 			c.emitConn(model.ConnDisconnected, "", item.Event)
 		}
@@ -582,10 +583,10 @@ func (c *Client) connectedState() model.ConnState {
 func parseJID(s string) (types.JID, error) {
 	j, err := types.ParseJID(s)
 	if err != nil {
-		return j, fmt.Errorf("JID inválido %q: %w", s, err)
+		return j, fmt.Errorf(i18n.T("JID inválido %q: %w"), s, err)
 	}
 	if j.IsEmpty() {
-		return j, fmt.Errorf("JID vazio")
+		return j, errors.New(i18n.T("JID vazio"))
 	}
 	return j, nil
 }

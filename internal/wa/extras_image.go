@@ -15,6 +15,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"time"
+
+	"whats-go/internal/i18n"
 )
 
 const (
@@ -27,13 +29,13 @@ const (
 func (c *Client) avatarJPEG(ctx context.Context, path string) ([]byte, error) {
 	st, err := os.Stat(path)
 	if err != nil {
-		return nil, fmt.Errorf("imagem não encontrada: %w", err)
+		return nil, fmt.Errorf(i18n.T("imagem não encontrada: %w"), err)
 	}
 	if !st.Mode().IsRegular() || st.Size() == 0 {
-		return nil, errors.New("arquivo de imagem inválido")
+		return nil, errors.New(i18n.T("arquivo de imagem inválido"))
 	}
 	if st.Size() > avatarMaxInput {
-		return nil, errors.New("imagem grande demais (máximo 40 MB)")
+		return nil, errors.New(i18n.T("imagem grande demais (máximo 40 MB)"))
 	}
 	if _, err := exec.LookPath("ffmpeg"); err == nil {
 		if b, err := ffmpegSquareJPEG(ctx, path, c.cfg.DataDir); err == nil {
@@ -49,7 +51,7 @@ func (c *Client) avatarJPEG(ctx context.Context, path string) ([]byte, error) {
 	defer f.Close()
 	img, _, err := image.Decode(io.LimitReader(f, avatarMaxInput))
 	if err != nil {
-		return nil, errors.New("formato de imagem não suportado (use JPEG ou PNG)")
+		return nil, errors.New(i18n.T("formato de imagem não suportado (use JPEG ou PNG)"))
 	}
 	return encodeJPEG(scaleImage(img, avatarSide, true), 85)
 }
@@ -78,7 +80,7 @@ func ffmpegSquareJPEG(ctx context.Context, src, tmpDir string) ([]byte, error) {
 		return nil, err
 	}
 	if len(b) < 100 || b[0] != 0xFF || b[1] != 0xD8 {
-		return nil, errors.New("ffmpeg não gerou um JPEG")
+		return nil, errors.New(i18n.T("ffmpeg não gerou um JPEG"))
 	}
 	return b, nil
 }
@@ -158,7 +160,7 @@ func smallJPEG(data []byte, side, maxBytes int) ([]byte, error) {
 		return nil, err
 	}
 	if cfg.Width*cfg.Height > 40_000_000 { // evita estourar a memória com imagens gigantes
-		return nil, errors.New("imagem grande demais")
+		return nil, errors.New(i18n.T("imagem grande demais"))
 	}
 	img, _, err := image.Decode(bytes.NewReader(data))
 	if err != nil {
@@ -174,5 +176,5 @@ func smallJPEG(data []byte, side, maxBytes int) ([]byte, error) {
 			return b, nil
 		}
 	}
-	return nil, errors.New("miniatura grande demais")
+	return nil, errors.New(i18n.T("miniatura grande demais"))
 }

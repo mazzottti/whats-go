@@ -12,6 +12,7 @@ import (
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 	"github.com/diamondburned/gotk4/pkg/pango"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -41,9 +42,9 @@ func (p *infoPanel) show(c *model.Chat) {
 	p.jid = c.JID
 	p.gen++
 	if c.IsGroup {
-		p.title.SetText("Dados do grupo")
+		p.title.SetText(i18n.T("Dados do grupo"))
 	} else {
-		p.title.SetText("Dados do contato")
+		p.title.SetText(i18n.T("Dados do contato"))
 	}
 	if a.ex() == nil {
 		p.showBasic(c)
@@ -136,14 +137,14 @@ func (p *infoPanel) muteRow(c *model.Chat) *gtk.Box {
 		}
 		a.run("silenciar a conversa", func() error { return a.be.MuteChat(jid, until) })
 	})
-	return infoRow("audio-volume-muted-symbolic", "Silenciar notificações", nil, sw, nil)
+	return infoRow("audio-volume-muted-symbolic", i18n.T("Silenciar notificações"), nil, sw, nil)
 }
 
 // ephemRow abre o menu Desativadas / 24 horas / 7 dias / 90 dias.
 func (p *infoPanel) ephemRow(jid string) *gtk.Box {
 	p.ephSub = label(ephemName(p.a.ephem[jid]), "info-label")
 	var row *gtk.Box
-	row = infoRow("alarm-symbolic", "Mensagens temporárias", p.ephSub, icon("go-next-symbolic", 16, "dim"), func() {
+	row = infoRow("alarm-symbolic", i18n.T("Mensagens temporárias"), p.ephSub, icon("go-next-symbolic", 16, "dim"), func() {
 		var items []menuItem
 		cur := p.a.ephem[jid]
 		for _, e := range ephemLabels {
@@ -152,7 +153,7 @@ func (p *infoPanel) ephemRow(jid string) *gtk.Box {
 			if secs == cur {
 				ic = "object-select-symbolic"
 			}
-			items = append(items, menuItem{label: e.name, icon: ic, fn: func() { p.setEphemeral(jid, secs) }})
+			items = append(items, menuItem{label: i18n.T(e.name), icon: ic, fn: func() { p.setEphemeral(jid, secs) }})
 		}
 		p.a.popup(row, 40, 30, nil, items)
 	})
@@ -179,7 +180,7 @@ func (p *infoPanel) setEphemeral(jid string, secs int) {
 func (p *infoPanel) clearChat(jid string) {
 	a := p.a
 	ex := a.ex()
-	a.confirm("Limpar esta conversa?", "Todas as mensagens desta conversa serão apagadas deste computador e dos outros aparelhos. A conversa continua na lista.", "Limpar conversa", func() {
+	a.confirm(i18n.T("Limpar esta conversa?"), i18n.T("Todas as mensagens desta conversa serão apagadas deste computador e dos outros aparelhos. A conversa continua na lista."), i18n.T("Limpar conversa"), func() {
 		a.runThen("limpar a conversa", func() error {
 			ctx, cancel := a.opCtx(60 * time.Second)
 			defer cancel()
@@ -189,15 +190,15 @@ func (p *infoPanel) clearChat(jid string) {
 				a.openChat(jid, nil) // relê (agora vazia)
 			}
 			a.sidebar.chatChanged(jid, false)
-			a.toast.show("Conversa limpa")
+			a.toast.show(i18n.T("Conversa limpa"))
 		})
 	})
 }
 
 func (p *infoPanel) deleteAction(jid string) *gtk.Button {
 	a := p.a
-	b, _ := infoAction("Apagar conversa", "user-trash-symbolic", true, func() {
-		a.confirm("Apagar esta conversa?", "As mensagens serão removidas deste computador.", "Apagar conversa", func() {
+	b, _ := infoAction(i18n.T("Apagar conversa"), "user-trash-symbolic", true, func() {
+		a.confirm(i18n.T("Apagar esta conversa?"), i18n.T("As mensagens serão removidas deste computador."), i18n.T("Apagar conversa"), func() {
 			a.run("apagar a conversa", func() error { return a.be.DeleteChat(jid) })
 		})
 	})
@@ -211,7 +212,7 @@ func (p *infoPanel) archiveAction(c *model.Chat) *gtk.Button {
 	if archived {
 		t = "Desarquivar conversa"
 	}
-	b, _ := infoAction(t, "folder-symbolic", false, func() {
+	b, _ := infoAction(i18n.T(t), "folder-symbolic", false, func() {
 		a.run("arquivar a conversa", func() error { return a.be.ArchiveChat(jid, !archived) })
 		p.hide()
 	})
@@ -234,7 +235,7 @@ func (p *infoPanel) showContact(c *model.Chat) {
 	phone.SetSelectable(true)
 	top.Append(phone)
 	if jid != a.chat.jid { // aberto a partir de um grupo
-		b := gtk.NewButtonWithLabel("Conversar")
+		b := gtk.NewButtonWithLabel(i18n.T("Conversar"))
 		b.AddCSSClass("primary")
 		b.SetHAlign(gtk.AlignCenter)
 		b.ConnectClicked(func() { a.openOrCreate(jid, c.Name, false) })
@@ -246,7 +247,7 @@ func (p *infoPanel) showContact(c *model.Chat) {
 	hasChat := saved != nil // sem conversa não há o que silenciar, arquivar, limpar ou apagar
 
 	about := vbox(4, "info-section")
-	about.Append(label("Recado", "info-label"))
+	about.Append(label(i18n.T("Recado"), "info-label"))
 	aboutL := wrapped("…", "info-value")
 	aboutL.SetSelectable(true)
 	about.Append(aboutL)
@@ -256,7 +257,7 @@ func (p *infoPanel) showContact(c *model.Chat) {
 
 	if hasChat {
 		opts := vbox(0, "info-section", "info-list")
-		opts.Append(infoRow("starred-symbolic", "Mensagens favoritas", nil, icon("go-next-symbolic", 16, "dim"), func() { a.showStarred(jid) }))
+		opts.Append(infoRow("starred-symbolic", i18n.T("Mensagens favoritas"), nil, icon("go-next-symbolic", 16, "dim"), func() { a.showStarred(jid) }))
 		opts.Append(p.muteRow(c))
 		opts.Append(p.ephemRow(jid))
 		p.body.Append(opts)
@@ -269,10 +270,10 @@ func (p *infoPanel) showContact(c *model.Chat) {
 	acts := vbox(0, "info-section", "info-list")
 	if hasChat {
 		acts.Append(p.archiveAction(c))
-		cl, _ := infoAction("Limpar conversa", "edit-clear-all-symbolic", true, func() { p.clearChat(jid) })
+		cl, _ := infoAction(i18n.T("Limpar conversa"), "edit-clear-all-symbolic", true, func() { p.clearChat(jid) })
 		acts.Append(cl)
 	}
-	bb, bl := infoAction("Bloquear "+firstName(c.Name), "action-unavailable-symbolic", true, func() { p.toggleBlock(jid) })
+	bb, bl := infoAction(fmt.Sprintf(i18n.T("Bloquear %s"), firstName(c.Name)), "action-unavailable-symbolic", true, func() { p.toggleBlock(jid) })
 	p.blockLbl = bl
 	acts.Append(bb)
 	if hasChat {
@@ -289,11 +290,11 @@ func (p *infoPanel) showContact(c *model.Chat) {
 			return
 		}
 		if err != nil || pr == nil {
-			aboutL.SetText("Não foi possível carregar o perfil: " + friendlyErr(err))
+			aboutL.SetText(fmt.Sprintf(i18n.T("Não foi possível carregar o perfil: %s"), friendlyErr(err)))
 			return
 		}
 		p.prof, p.loaded = pr, true
-		aboutL.SetText(orStr(pr.About, "Sem recado"))
+		aboutL.SetText(orStr(pr.About, i18n.T("Sem recado")))
 		if pr.Phone != "" {
 			phone.SetText(pr.Phone)
 		}
@@ -306,7 +307,7 @@ func (p *infoPanel) showContact(c *model.Chat) {
 		}
 		p.setBlockedLabel(c.Name, pr.Blocked)
 		if len(pr.Groups) > 0 {
-			common.Append(label(fmt.Sprintf("%d %s em comum", len(pr.Groups), plural(len(pr.Groups), "grupo", "grupos")), "info-label", "info-list-head"))
+			common.Append(label(fmt.Sprintf(i18n.N(len(pr.Groups), "%d grupo em comum", "%d grupos em comum"), len(pr.Groups)), "info-label", "info-list-head"))
 			for _, g := range pr.Groups {
 				row := hbox(12, "person-row")
 				gav := newAvatar(40)
@@ -336,9 +337,9 @@ func (p *infoPanel) setBlockedLabel(name string, blocked bool) {
 		return
 	}
 	if blocked {
-		p.blockLbl.SetText("Desbloquear " + firstName(name))
+		p.blockLbl.SetText(fmt.Sprintf(i18n.T("Desbloquear %s"), firstName(name)))
 	} else {
-		p.blockLbl.SetText("Bloquear " + firstName(name))
+		p.blockLbl.SetText(fmt.Sprintf(i18n.T("Bloquear %s"), firstName(name)))
 	}
 }
 
@@ -348,11 +349,11 @@ func (p *infoPanel) toggleBlock(jid string) {
 	ex := a.ex()
 	blocked := p.prof != nil && p.prof.Blocked && p.prof.JID == jid
 	name := a.chatName(jid)
-	title, text, act := "Bloquear "+name+"?", "Contatos bloqueados não podem ligar nem enviar mensagens para você.", "Bloquear"
+	title, text, act := "Bloquear %s?", "Contatos bloqueados não podem ligar nem enviar mensagens para você.", "Bloquear"
 	if blocked {
-		title, text, act = "Desbloquear "+name+"?", "Essa pessoa poderá enviar mensagens e ligar para você.", "Desbloquear"
+		title, text, act = "Desbloquear %s?", "Essa pessoa poderá enviar mensagens e ligar para você.", "Desbloquear"
 	}
-	a.confirm(title, text, act, func() {
+	a.confirm(fmt.Sprintf(i18n.T(title), name), i18n.T(text), i18n.T(act), func() {
 		a.runThen(strings.ToLower(act), func() error {
 			ctx, cancel := a.opCtx(30 * time.Second)
 			defer cancel()
@@ -363,9 +364,9 @@ func (p *infoPanel) toggleBlock(jid string) {
 				p.setBlockedLabel(name, !blocked)
 			}
 			if blocked {
-				a.toast.show(name + " foi desbloqueado(a)")
+				a.toast.show(fmt.Sprintf(i18n.T("%s foi desbloqueado(a)"), name))
 			} else {
-				a.toast.show(name + " foi bloqueado(a)")
+				a.toast.show(fmt.Sprintf(i18n.T("%s foi bloqueado(a)"), name))
 			}
 			if s := a.dlg.settings; s != nil && !s.closed && s.privLoaded {
 				s.loadBlocked(a)
@@ -442,7 +443,7 @@ func (p *infoPanel) mediaSection(jid string) *gtk.Box {
 			return
 		}
 		head := hbox(8)
-		hl := label("Mídia, links e docs", "info-label")
+		hl := label(i18n.T("Mídia, links e docs"), "info-label")
 		hl.SetHExpand(true)
 		head.Append(hl)
 		head.Append(label(fmt.Sprint(p.mediaN), "info-label"))
@@ -469,13 +470,13 @@ func (p *infoPanel) mediaSection(jid string) *gtk.Box {
 		}
 		var parts []string
 		if r.visual > 0 {
-			parts = append(parts, fmt.Sprintf("%d %s", r.visual, plural(r.visual, "foto ou vídeo", "fotos e vídeos")))
+			parts = append(parts, fmt.Sprintf(i18n.N(r.visual, "%d foto ou vídeo", "%d fotos e vídeos"), r.visual))
 		}
 		if r.links > 0 {
-			parts = append(parts, fmt.Sprintf("%d %s", r.links, plural(r.links, "link", "links")))
+			parts = append(parts, fmt.Sprintf(i18n.N(r.links, "%d link", "%d links"), r.links))
 		}
 		if r.docs > 0 {
-			parts = append(parts, fmt.Sprintf("%d %s", r.docs, plural(r.docs, "documento", "documentos")))
+			parts = append(parts, fmt.Sprintf(i18n.N(r.docs, "%d documento", "%d documentos"), r.docs))
 		}
 		sec.Append(wrapped(strings.Join(parts, " · "), "info-label"))
 		sec.SetVisible(true)
@@ -502,7 +503,7 @@ func (p *infoPanel) showGroup(c *model.Chat) {
 	nl := wrapped(c.Name, "info-name")
 	nl.SetJustify(gtk.JustifyCenter)
 	nv.Append(nl)
-	editName := iconButton("document-edit-symbolic", "Editar o nome do grupo", nil)
+	editName := iconButton("document-edit-symbolic", i18n.T("Editar o nome do grupo"), nil)
 	editName.SetVisible(false)
 	editName.SetVAlign(gtk.AlignCenter)
 	nv.Append(editName)
@@ -512,11 +513,11 @@ func (p *infoPanel) showGroup(c *model.Chat) {
 	p.nameEntry.SetMaxLength(100)
 	p.nameEntry.SetHExpand(true)
 	p.nameEntry.AddCSSClass("wm-search")
-	setAccessibleLabel(p.nameEntry, "Nome do grupo")
+	setAccessibleLabel(p.nameEntry, i18n.T("Nome do grupo"))
 	ne.Append(p.nameEntry)
-	ok := iconButton("object-select-symbolic", "Salvar", func() { p.saveGroupName(jid, p.nameEntry.Text()) })
+	ok := iconButton("object-select-symbolic", i18n.T("Salvar"), func() { p.saveGroupName(jid, p.nameEntry.Text()) })
 	ne.Append(ok)
-	ne.Append(iconButton("window-close-symbolic", "Cancelar", func() { p.nameStk.SetVisibleChildName("view") }))
+	ne.Append(iconButton("window-close-symbolic", i18n.T("Cancelar"), func() { p.nameStk.SetVisibleChildName("view") }))
 	p.nameEntry.ConnectActivate(func() { p.saveGroupName(jid, p.nameEntry.Text()) })
 	p.nameStk.AddNamed(ne, "edit")
 	editName.ConnectClicked(func() {
@@ -525,14 +526,14 @@ func (p *infoPanel) showGroup(c *model.Chat) {
 		p.nameEntry.GrabFocus()
 	})
 	top.Append(p.nameStk)
-	sub := label("Grupo", "info-sub")
+	sub := label(i18n.T("Grupo"), "info-sub")
 	sub.SetXAlign(0.5)
 	top.Append(sub)
 	p.body.Append(top)
 	p.appendNote(jid)
 
 	rest := vbox(0)
-	rest.Append(label("Carregando…", "info-label", "info-loading"))
+	rest.Append(label(i18n.T("Carregando…"), "info-label", "info-loading"))
 	p.body.Append(rest)
 
 	inBackground(func() (groupData, error) {
@@ -550,7 +551,7 @@ func (p *infoPanel) showGroup(c *model.Chat) {
 		}
 		removeAll(rest)
 		if err != nil || d.gi == nil {
-			rest.Append(wrapped("Não foi possível carregar os dados do grupo: "+friendlyErr(err), "info-label", "info-loading"))
+			rest.Append(wrapped(fmt.Sprintf(i18n.T("Não foi possível carregar os dados do grupo: %s"), friendlyErr(err)), "info-label", "info-loading"))
 			return
 		}
 		gi := d.gi
@@ -573,7 +574,7 @@ func (p *infoPanel) showGroup(c *model.Chat) {
 		if gi.Name != "" {
 			nl.SetText(gi.Name)
 		}
-		sub.SetText(fmt.Sprintf("Grupo · %d %s", len(gi.Participants), plural(len(gi.Participants), "participante", "participantes")))
+		sub.SetText(fmt.Sprintf(i18n.N(len(gi.Participants), "Grupo · %d participante", "Grupo · %d participantes"), len(gi.Participants)))
 		if d.prof != nil {
 			a.noteEphemeral(jid, d.prof.Ephemeral)
 			if fileExists(d.prof.Avatar) {
@@ -582,13 +583,13 @@ func (p *infoPanel) showGroup(c *model.Chat) {
 		}
 		if p.selfAdmin {
 			editName.SetVisible(true)
-			av.box.SetTooltipText("Trocar a foto do grupo")
+			av.box.SetTooltipText(i18n.T("Trocar a foto do grupo"))
 			clickable(av.box, func() {
 				p.a.popup(av.box, 100, 100, nil, []menuItem{
-					{label: "Escolher foto…", icon: "camera-photo-symbolic", fn: func() {
-						a.pickImage("Foto do grupo", func(path string) { p.setGroupPhoto(jid, path) })
+					{label: i18n.T("Escolher foto…"), icon: "camera-photo-symbolic", fn: func() {
+						a.pickImage(i18n.T("Foto do grupo"), func(path string) { p.setGroupPhoto(jid, path) })
 					}},
-					{label: "Remover foto", icon: "user-trash-symbolic", danger: true, fn: func() { p.setGroupPhoto(jid, "") }},
+					{label: i18n.T("Remover foto"), icon: "user-trash-symbolic", danger: true, fn: func() { p.setGroupPhoto(jid, "") }},
 				})
 			})
 		}
@@ -604,13 +605,13 @@ func (p *infoPanel) fillGroup(rest *gtk.Box, c *model.Chat, gi *model.GroupInfo,
 	// descrição
 	desc := vbox(6, "info-section")
 	dh := hbox(6)
-	dl := label("Descrição", "info-label")
+	dl := label(i18n.T("Descrição"), "info-label")
 	dl.SetHExpand(true)
 	dh.Append(dl)
 	desc.Append(dh)
 	p.topicStk = gtk.NewStack()
 	p.topicStk.SetVhomogeneous(false)
-	tv := wrapped(orStr(gi.Topic, "Sem descrição"), "info-value")
+	tv := wrapped(orStr(gi.Topic, i18n.T("Sem descrição")), "info-value")
 	if gi.Topic == "" {
 		tv.AddCSSClass("dim")
 	}
@@ -620,15 +621,15 @@ func (p *infoPanel) fillGroup(rest *gtk.Box, c *model.Chat, gi *model.GroupInfo,
 	tview := gtk.NewTextView()
 	tview.SetWrapMode(gtk.WrapWordChar)
 	tview.AddCSSClass("topic-edit")
-	setAccessibleLabel(tview, "Descrição do grupo")
+	setAccessibleLabel(tview, i18n.T("Descrição do grupo"))
 	p.topicBuf = tview.Buffer()
 	te.Append(tview)
 	tb := hbox(8)
 	tb.SetHAlign(gtk.AlignEnd)
-	cancel := gtk.NewButtonWithLabel("Cancelar")
+	cancel := gtk.NewButtonWithLabel(i18n.T("Cancelar"))
 	cancel.AddCSSClass("secondary")
 	cancel.ConnectClicked(func() { p.topicStk.SetVisibleChildName("view") })
-	save := gtk.NewButtonWithLabel("Salvar")
+	save := gtk.NewButtonWithLabel(i18n.T("Salvar"))
 	save.AddCSSClass("primary")
 	save.ConnectClicked(func() {
 		s, e := p.topicBuf.Bounds()
@@ -640,7 +641,7 @@ func (p *infoPanel) fillGroup(rest *gtk.Box, c *model.Chat, gi *model.GroupInfo,
 	p.topicStk.AddNamed(te, "edit")
 	desc.Append(p.topicStk)
 	if admin {
-		dh.Append(iconButton("document-edit-symbolic", "Editar a descrição", func() {
+		dh.Append(iconButton("document-edit-symbolic", i18n.T("Editar a descrição"), func() {
 			p.topicBuf.SetText(gi.Topic)
 			p.topicStk.SetVisibleChildName("edit")
 			tview.GrabFocus()
@@ -651,7 +652,7 @@ func (p *infoPanel) fillGroup(rest *gtk.Box, c *model.Chat, gi *model.GroupInfo,
 	rest.Append(p.mediaSection(jid))
 
 	opts := vbox(0, "info-section", "info-list")
-	opts.Append(infoRow("starred-symbolic", "Mensagens favoritas", nil, icon("go-next-symbolic", 16, "dim"), func() { a.showStarred(jid) }))
+	opts.Append(infoRow("starred-symbolic", i18n.T("Mensagens favoritas"), nil, icon("go-next-symbolic", 16, "dim"), func() { a.showStarred(jid) }))
 	opts.Append(p.muteRow(c))
 	if member {
 		opts.Append(p.ephemRow(jid))
@@ -660,7 +661,7 @@ func (p *infoPanel) fillGroup(rest *gtk.Box, c *model.Chat, gi *model.GroupInfo,
 
 	if admin {
 		gs := vbox(0, "info-section", "info-list")
-		gs.Append(label("Configurações do grupo", "info-label", "info-list-head"))
+		gs.Append(label(i18n.T("Configurações do grupo"), "info-label", "info-list-head"))
 		ann, lck := false, false
 		if r, ok := a.be.(groupSettingsReader); ok {
 			ann, lck = r.GroupSettings(jid)
@@ -669,8 +670,8 @@ func (p *infoPanel) fillGroup(rest *gtk.Box, c *model.Chat, gi *model.GroupInfo,
 		}
 		p.announce = newSwitch(ann)
 		p.locked = newSwitch(lck)
-		gs.Append(infoRow("", "Só admins enviam mensagens", label("Os demais só leem", "info-label"), p.announce, nil))
-		gs.Append(infoRow("", "Só admins editam os dados do grupo", label("Nome, foto, descrição e temporizador", "info-label"), p.locked, nil))
+		gs.Append(infoRow("", i18n.T("Só admins enviam mensagens"), label(i18n.T("Os demais só leem"), "info-label"), p.announce, nil))
+		gs.Append(infoRow("", i18n.T("Só admins editam os dados do grupo"), label(i18n.T("Nome, foto, descrição e temporizador"), "info-label"), p.locked, nil))
 		p.announce.NotifyProperty("active", func() { p.setGroupFlag(jid, true, p.announce.Active()) })
 		p.locked.NotifyProperty("active", func() { p.setGroupFlag(jid, false, p.locked.Active()) })
 		rest.Append(gs)
@@ -678,16 +679,16 @@ func (p *infoPanel) fillGroup(rest *gtk.Box, c *model.Chat, gi *model.GroupInfo,
 
 	// participantes
 	parts := vbox(2, "info-section", "info-list")
-	ph := label(fmt.Sprintf("%d %s", len(gi.Participants), plural(len(gi.Participants), "participante", "participantes")), "info-label", "info-list-head")
+	ph := label(fmt.Sprintf(i18n.N(len(gi.Participants), "%d participante", "%d participantes"), len(gi.Participants)), "info-label", "info-list-head")
 	parts.Append(ph)
 	p.partSrch = gtk.NewSearchEntry()
 	p.partSrch.AddCSSClass("wm-search")
-	p.partSrch.SetObjectProperty("placeholder-text", "Pesquisar participantes")
-	setAccessibleLabel(p.partSrch, "Pesquisar participantes")
+	p.partSrch.SetObjectProperty("placeholder-text", i18n.T("Pesquisar participantes"))
+	setAccessibleLabel(p.partSrch, i18n.T("Pesquisar participantes"))
 	parts.Append(p.partSrch)
 	if admin {
-		parts.Append(infoRow("contact-new-symbolic", "Adicionar participantes", nil, nil, func() { a.showAddParticipants(jid) }))
-		parts.Append(infoRow("insert-link-symbolic", "Convidar via link", nil, nil, func() { a.showInvite(jid) }))
+		parts.Append(infoRow("contact-new-symbolic", i18n.T("Adicionar participantes"), nil, nil, func() { a.showAddParticipants(jid) }))
+		parts.Append(infoRow("insert-link-symbolic", i18n.T("Convidar via link"), nil, nil, func() { a.showInvite(jid) }))
 	}
 	self := a.be.SelfJID()
 	ps := append([]model.Participant(nil), gi.Participants...)
@@ -707,7 +708,7 @@ func (p *infoPanel) fillGroup(rest *gtk.Box, c *model.Chat, gi *model.GroupInfo,
 		pav := newAvatar(40)
 		name := orStr(pt.Name, a.senderName(pt.JID, ""))
 		if pt.JID == self {
-			name = "Você"
+			name = i18n.T("Você")
 		}
 		path := ""
 		if ch, _ := a.st.Chat(pt.JID); ch != nil {
@@ -722,7 +723,7 @@ func (p *infoPanel) fillGroup(rest *gtk.Box, c *model.Chat, gi *model.GroupInfo,
 		col.Append(ellipsized(phoneOf(pt.JID), "info-label"))
 		row.Append(col)
 		if pt.Admin {
-			adm := label("Admin", "admin-tag")
+			adm := label(i18n.T("Admin"), "admin-tag")
 			adm.SetVAlign(gtk.AlignCenter)
 			row.Append(adm)
 		}
@@ -745,10 +746,10 @@ func (p *infoPanel) fillGroup(rest *gtk.Box, c *model.Chat, gi *model.GroupInfo,
 
 	acts := vbox(0, "info-section", "info-list")
 	acts.Append(p.archiveAction(c))
-	cl, _ := infoAction("Limpar conversa", "edit-clear-all-symbolic", true, func() { p.clearChat(jid) })
+	cl, _ := infoAction(i18n.T("Limpar conversa"), "edit-clear-all-symbolic", true, func() { p.clearChat(jid) })
 	acts.Append(cl)
 	if member {
-		lv, _ := infoAction("Sair do grupo", "system-log-out-symbolic", true, func() { p.leaveGroup(jid) })
+		lv, _ := infoAction(i18n.T("Sair do grupo"), "system-log-out-symbolic", true, func() { p.leaveGroup(jid) })
 		acts.Append(lv)
 	}
 	acts.Append(p.deleteAction(jid))
@@ -758,25 +759,25 @@ func (p *infoPanel) fillGroup(rest *gtk.Box, c *model.Chat, gi *model.GroupInfo,
 // participantActions: conversar, tornar/remover admin, remover (as duas últimas só para admins).
 func (p *infoPanel) participantActions(group, jid, name string, isAdmin bool) []menuItem {
 	a := p.a
-	items := []menuItem{{label: "Ver dados do contato", icon: "avatar-default-symbolic", fn: func() {
+	items := []menuItem{{label: i18n.T("Ver dados do contato"), icon: "avatar-default-symbolic", fn: func() {
 		a.showPerson(jid, name)
-	}}, {label: "Conversar com " + firstName(name), icon: "chat-message-new-symbolic", fn: func() {
+	}}, {label: fmt.Sprintf(i18n.T("Conversar com %s"), firstName(name)), icon: "chat-message-new-symbolic", fn: func() {
 		a.openOrCreate(jid, name, false)
 	}}}
 	if !p.selfAdmin {
 		return items
 	}
 	if isAdmin {
-		items = append(items, menuItem{label: "Remover como admin", icon: "changes-prevent-symbolic", fn: func() {
+		items = append(items, menuItem{label: i18n.T("Remover como admin"), icon: "changes-prevent-symbolic", fn: func() {
 			p.updateParticipants(group, []string{jid}, "demote", "remover o admin")
 		}})
 	} else {
-		items = append(items, menuItem{label: "Tornar admin do grupo", icon: "security-high-symbolic", fn: func() {
+		items = append(items, menuItem{label: i18n.T("Tornar admin do grupo"), icon: "security-high-symbolic", fn: func() {
 			p.updateParticipants(group, []string{jid}, "promote", "tornar admin")
 		}})
 	}
-	items = append(items, menuItem{}, menuItem{label: "Remover " + firstName(name), icon: "list-remove-symbolic", danger: true, fn: func() {
-		a.confirm("Remover "+name+" do grupo?", "", "Remover", func() {
+	items = append(items, menuItem{}, menuItem{label: fmt.Sprintf(i18n.T("Remover %s"), firstName(name)), icon: "list-remove-symbolic", danger: true, fn: func() {
+		a.confirm(fmt.Sprintf(i18n.T("Remover %s do grupo?"), name), "", i18n.T("Remover"), func() {
 			p.updateParticipants(group, []string{jid}, "remove", "remover o participante")
 		})
 	}})
@@ -798,7 +799,7 @@ func (p *infoPanel) saveGroupName(jid, name string) {
 	ex := a.ex()
 	name = strings.TrimSpace(name)
 	if name == "" {
-		a.toast.show("O nome do grupo não pode ficar vazio")
+		a.toast.show(i18n.T("O nome do grupo não pode ficar vazio"))
 		return
 	}
 	a.runThen("trocar o nome do grupo", func() error {
@@ -870,13 +871,13 @@ func (p *infoPanel) setGroupFlag(jid string, announce, on bool) {
 func (p *infoPanel) leaveGroup(jid string) {
 	a := p.a
 	ex := a.ex()
-	a.confirm("Sair do grupo \""+a.chatName(jid)+"\"?", "Você não vai mais receber mensagens deste grupo. A conversa continua na lista.", "Sair do grupo", func() {
+	a.confirm(fmt.Sprintf(i18n.T("Sair do grupo \"%s\"?"), a.chatName(jid)), i18n.T("Você não vai mais receber mensagens deste grupo. A conversa continua na lista."), i18n.T("Sair do grupo"), func() {
 		a.runThen("sair do grupo", func() error {
 			ctx, cancel := a.opCtx(30 * time.Second)
 			defer cancel()
 			return ex.LeaveGroup(ctx, jid)
 		}, func() {
-			a.toast.show("Você saiu do grupo")
+			a.toast.show(i18n.T("Você saiu do grupo"))
 			p.refresh(jid)
 		})
 	})
@@ -885,7 +886,7 @@ func (p *infoPanel) leaveGroup(jid string) {
 // --- adicionar participantes e convite ------------------------------------------------
 
 func (a *App) showAddParticipants(group string) {
-	win, body := a.newDialog("Adicionar participantes", 420, 620)
+	win, body := a.newDialog(i18n.T("Adicionar participantes"), 420, 620)
 	inBackground(func() ([]model.Contact, error) { return a.be.Contacts() }, func(cs []model.Contact, err error) {
 		if err != nil {
 			a.showError("listar os contatos", err)
@@ -901,10 +902,10 @@ func (a *App) showAddParticipants(group string) {
 		items := contactItems(a, cs, in)
 		p := a.pickList(body, items, true, nil)
 		foot := hbox(10, "dialog-body")
-		count := label("Nenhum selecionado", "dim")
+		count := label(selectedText(0), "dim")
 		count.SetHExpand(true)
 		foot.Append(count)
-		add := gtk.NewButtonWithLabel("Adicionar")
+		add := gtk.NewButtonWithLabel(i18n.T("Adicionar"))
 		add.AddCSSClass("primary")
 		add.SetSensitive(false)
 		for _, cb := range p.checks {
@@ -937,13 +938,10 @@ func (a *App) showAddParticipants(group string) {
 }
 
 func selectedText(n int) string {
-	switch n {
-	case 0:
-		return "Nenhum selecionado"
-	case 1:
-		return "1 selecionado"
+	if n == 0 {
+		return i18n.T("Nenhum selecionado")
 	}
-	return fmt.Sprintf("%d selecionados", n)
+	return fmt.Sprintf(i18n.N(n, "%d selecionado", "%d selecionados"), n)
 }
 
 // contactItems monta a lista de contatos (ordenada) sem os de skip.
@@ -974,20 +972,20 @@ type inviteUI struct {
 
 func (a *App) showInvite(group string) {
 	ex := a.ex()
-	win, body := a.newDialog("Link de convite", 480, -1)
+	win, body := a.newDialog(i18n.T("Link de convite"), 480, -1)
 	body.AddCSSClass("dialog-body")
 	body.SetSpacing(14)
 	u := &inviteUI{win: win}
-	body.Append(wrapped("Qualquer pessoa com este link pode entrar no grupo \""+a.chatName(group)+"\". Compartilhe só com quem você confia.", "info-value"))
-	u.link = label("Carregando…", "invite-link")
+	body.Append(wrapped(fmt.Sprintf(i18n.T("Qualquer pessoa com este link pode entrar no grupo \"%s\". Compartilhe só com quem você confia."), a.chatName(group)), "info-value"))
+	u.link = label(i18n.T("Carregando…"), "invite-link")
 	u.link.SetSelectable(true)
 	u.link.SetWrap(true)
 	body.Append(u.link)
 	btns := hbox(10)
 	btns.SetHAlign(gtk.AlignEnd)
-	reset := gtk.NewButtonWithLabel("Redefinir link")
+	reset := gtk.NewButtonWithLabel(i18n.T("Redefinir link"))
 	reset.AddCSSClass("secondary")
-	u.copy = gtk.NewButtonWithLabel("Copiar link")
+	u.copy = gtk.NewButtonWithLabel(i18n.T("Copiar link"))
 	u.copy.AddCSSClass("primary")
 	u.copy.SetSensitive(false)
 	u.reset = reset
@@ -1005,25 +1003,25 @@ func (a *App) showInvite(group string) {
 				return
 			}
 			if err != nil {
-				u.link.SetText("Não foi possível obter o link: " + friendlyErr(err))
+				u.link.SetText(fmt.Sprintf(i18n.T("Não foi possível obter o link: %s"), friendlyErr(err)))
 				return
 			}
 			u.cur = link
 			u.link.SetText(link)
 			u.copy.SetSensitive(true)
 			if doReset {
-				a.toast.show("Link redefinido: o anterior não funciona mais")
+				a.toast.show(i18n.T("Link redefinido: o anterior não funciona mais"))
 			}
 		})
 	}
 	u.copy.ConnectClicked(func() {
 		if u.cur != "" {
 			gdk.DisplayGetDefault().Clipboard().SetText(u.cur)
-			a.toast.show("Link copiado")
+			a.toast.show(i18n.T("Link copiado"))
 		}
 	})
 	reset.ConnectClicked(func() {
-		a.confirm("Redefinir o link?", "O link atual deixa de funcionar e um novo é criado.", "Redefinir", func() { load(true) })
+		a.confirm(i18n.T("Redefinir o link?"), i18n.T("O link atual deixa de funcionar e um novo é criado."), i18n.T("Redefinir"), func() { load(true) })
 	})
 	a.onWindowClosed(win, func() {
 		if a.dlg.invite == u {
@@ -1040,7 +1038,7 @@ func (a *App) pickImage(title string, fn func(path string)) {
 	d := gtk.NewFileDialog()
 	d.SetTitle(title)
 	f := gtk.NewFileFilter()
-	f.SetName("Imagens")
+	f.SetName(i18n.T("Imagens"))
 	f.AddMIMEType("image/*")
 	d.SetDefaultFilter(f)
 	d.Open(context.Background(), &a.win.Window, func(res gio.AsyncResulter) {

@@ -111,6 +111,8 @@ import (
 	"os"
 	"sync/atomic"
 	"unsafe"
+
+	"whats-go/internal/i18n"
 )
 
 // Tetos para arquivos recebidos (figurinhas do WhatsApp: 512×512, até ~1 MB).
@@ -197,7 +199,7 @@ func Open(path string, dw, dh int) (*Decoder, error) {
 	d.W, d.H, d.Frames = int(w), int(h), int(n)
 	if d.W <= 0 || d.H <= 0 || d.W > MaxSide || d.H > MaxSide || d.Frames < 1 || d.Frames > MaxFrames {
 		d.Close()
-		return nil, fmt.Errorf("%w: %dx%d, %d quadros", ErrTooBig, d.W, d.H, d.Frames)
+		return nil, fmt.Errorf(i18n.T("%w: %dx%d, %d quadros"), ErrTooBig, d.W, d.H, d.Frames)
 	}
 	d.dw, d.dh = fitInside(d.W, d.H, dw, dh)
 	d.out = C.malloc(C.size_t(d.dw * d.dh * 4))
@@ -292,7 +294,7 @@ func NewEncoder(w, h int, quality float32, lossless bool) (*Encoder, error) {
 	}
 	e := C.wm_enc_new(C.int(w), C.int(h), C.float(quality), ll)
 	if e == nil {
-		return nil, errors.New("anim: codificador WebP indisponível")
+		return nil, errors.New(i18n.T("anim: codificador WebP indisponível"))
 	}
 	return &Encoder{e: e, w: w, h: h}, nil
 }
@@ -301,12 +303,12 @@ func NewEncoder(w, h int, quality float32, lossless bool) (*Encoder, error) {
 // durMS na tela.
 func (e *Encoder) Add(rgba []byte, durMS int) error {
 	if e.e == nil || len(rgba) < e.w*e.h*4 {
-		return errors.New("anim: quadro inválido")
+		return errors.New(i18n.T("anim: quadro inválido"))
 	}
 	p := C.CBytes(rgba[:e.w*e.h*4])
 	defer C.free(p)
 	if C.wm_enc_add(e.e, (*C.uint8_t)(p), C.int(e.ts)) == 0 {
-		return errors.New("anim: falha ao codificar o quadro")
+		return errors.New(i18n.T("anim: falha ao codificar o quadro"))
 	}
 	e.ts += max(durMS, MinDelayMS)
 	return nil
@@ -315,7 +317,7 @@ func (e *Encoder) Add(rgba []byte, durMS int) error {
 // Finish devolve o arquivo WebP e libera o codificador.
 func (e *Encoder) Finish() ([]byte, error) {
 	if e.e == nil {
-		return nil, errors.New("anim: codificador já fechado")
+		return nil, errors.New(i18n.T("anim: codificador já fechado"))
 	}
 	defer e.Close()
 	var out *C.uint8_t
@@ -325,7 +327,7 @@ func (e *Encoder) Finish() ([]byte, error) {
 		defer C.wm_webp_free(unsafe.Pointer(out))
 	}
 	if ok == 0 || out == nil || size == 0 {
-		return nil, errors.New("anim: falha ao montar o WebP animado")
+		return nil, errors.New(i18n.T("anim: falha ao montar o WebP animado"))
 	}
 	return C.GoBytes(unsafe.Pointer(out), C.int(size)), nil
 }

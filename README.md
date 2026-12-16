@@ -1,3 +1,5 @@
+**Português** · [English](README.en.md)
+
 <div align="center">
 
 <img src="docs/readme/banner.svg" width="100%" alt="Whats-Go: WhatsApp no Linux/Windows, feito em Go e GTK 4, sem um navegador embutido">
@@ -34,6 +36,7 @@ e sem navegador embutido: só uma janela GTK e um arquivo SQLite.
 | **Corretor ortográfico** | português e inglês, com sugestões no botão direito |
 | **Status** | ver e publicar |
 | **Aparência** | temas claro e escuro, destaque verde ou azul e papel de parede com símbolos de distros Linux |
+| **Idioma** | interface em português e inglês, escolhida pelo sistema ou fixa em Configurações › Idioma |
 
 Não faz chamadas de voz ou vídeo (só pode recusá-las, se você ligar essa opção), e não tem envio em massa nem automação de
 mensagens.
@@ -177,8 +180,8 @@ Para publicar:
 
    ```bash
    git switch master && git pull
-   git tag -a v1.0.1 -m "Whats-Go 1.0.1"
-   git push origin v1.0.1
+   git tag -a v1.1.0 -m "Whats-Go 1.1.0"
+   git push origin v1.1.0
    ```
 
 5. Crie a release a partir da tag e anexe o `.deb` e o `.rpm`. Os compilados ficam na

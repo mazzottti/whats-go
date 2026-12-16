@@ -10,6 +10,7 @@ import (
 	"github.com/diamondburned/gotk4/pkg/gdk/v4"
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -39,8 +40,8 @@ func newFindBar(cv *chatView) *findBar {
 	bar := hbox(6, "find-bar")
 	f.entry = gtk.NewSearchEntry()
 	f.entry.SetHExpand(true)
-	f.entry.SetObjectProperty("placeholder-text", "Pesquisar nesta conversa")
-	setAccessibleLabel(f.entry, "Pesquisar nesta conversa")
+	f.entry.SetObjectProperty("placeholder-text", i18n.T("Pesquisar nesta conversa"))
+	setAccessibleLabel(f.entry, i18n.T("Pesquisar nesta conversa"))
 	f.entry.ConnectSearchChanged(f.onChanged)
 	f.entry.ConnectActivate(func() { f.step(+1) })
 	f.entry.ConnectNextMatch(func() { f.step(+1) })
@@ -67,11 +68,11 @@ func newFindBar(cv *chatView) *findBar {
 	f.count = label("", "find-count")
 	f.count.SetVAlign(gtk.AlignCenter)
 	bar.Append(f.count)
-	f.up = iconButton("go-up-symbolic", "Ocorrência mais antiga (Enter)", func() { f.step(+1) })
-	f.down = iconButton("go-down-symbolic", "Ocorrência mais recente (Shift+Enter)", func() { f.step(-1) })
+	f.up = iconButton("go-up-symbolic", i18n.T("Ocorrência mais antiga (Enter)"), func() { f.step(+1) })
+	f.down = iconButton("go-down-symbolic", i18n.T("Ocorrência mais recente (Shift+Enter)"), func() { f.step(-1) })
 	bar.Append(f.up)
 	bar.Append(f.down)
-	bar.Append(iconButton("window-close-symbolic", "Fechar a pesquisa (Esc)", func() {
+	bar.Append(iconButton("window-close-symbolic", i18n.T("Fechar a pesquisa (Esc)"), func() {
 		f.close()
 		cv.composer.focus()
 	}))
@@ -192,9 +193,9 @@ func (f *findBar) update() {
 	case f.q == "":
 		f.count.SetText("")
 	case n == 0:
-		f.count.SetText("Nenhum resultado")
+		f.count.SetText(i18n.T("Nenhum resultado"))
 	default:
-		f.count.SetText(fmt.Sprintf("%d de %d", f.idx+1, n))
+		f.count.SetText(fmt.Sprintf(i18n.T("%d de %d"), f.idx+1, n))
 	}
 	f.up.SetSensitive(n > 0 && f.idx < n-1)
 	f.down.SetSensitive(n > 0 && f.idx > 0)

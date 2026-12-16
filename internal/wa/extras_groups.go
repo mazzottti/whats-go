@@ -11,6 +11,8 @@ import (
 
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/types"
+
+	"whats-go/internal/i18n"
 )
 
 const (
@@ -25,7 +27,7 @@ func groupJID(s string) (types.JID, error) {
 		return j, err
 	}
 	if j.Server != types.GroupServer {
-		return j, fmt.Errorf("%s não é um grupo", s)
+		return j, fmt.Errorf(i18n.T("%s não é um grupo"), s)
 	}
 	return j, nil
 }
@@ -37,7 +39,7 @@ func (c *Client) participantJIDs(list []string) ([]types.JID, error) {
 	for _, s := range list {
 		j, err := c.userJID(s)
 		if err != nil {
-			return nil, fmt.Errorf("participante %q: %w", s, err)
+			return nil, fmt.Errorf(i18n.T("participante %q: %w"), s, err)
 		}
 		if c.isSelf(j) || seen[j.User] {
 			continue
@@ -52,10 +54,10 @@ func (c *Client) participantJIDs(list []string) ([]types.JID, error) {
 func (c *Client) CreateGroup(ctx context.Context, name string, participants []string) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return "", errors.New("informe o nome do grupo")
+		return "", errors.New(i18n.T("informe o nome do grupo"))
 	}
 	if utf8.RuneCountInString(name) > maxGroupName {
-		return "", errors.New("o nome do grupo pode ter no máximo 100 caracteres")
+		return "", errors.New(i18n.T("o nome do grupo pode ter no máximo 100 caracteres"))
 	}
 	ps, err := c.participantJIDs(participants)
 	if err != nil {
@@ -82,7 +84,7 @@ func (c *Client) CreateGroup(ctx context.Context, name string, participants []st
 	c.forgetJoinedGroups()
 	c.emit(evChat(jid))
 	if failed := failedParticipants(gi.Participants); failed > 0 {
-		return jid, fmt.Errorf("grupo criado, mas %d participante(s) não puderam ser adicionados (privacidade deles exige convite)", failed)
+		return jid, fmt.Errorf(i18n.T("grupo criado, mas %d participante(s) não puderam ser adicionados (privacidade deles exige convite)"), failed)
 	}
 	return jid, nil
 }
@@ -125,10 +127,10 @@ func (c *Client) SetGroupName(ctx context.Context, jid, name string) error {
 	}
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return errors.New("o nome do grupo não pode ficar vazio")
+		return errors.New(i18n.T("o nome do grupo não pode ficar vazio"))
 	}
 	if utf8.RuneCountInString(name) > maxGroupName {
-		return errors.New("o nome do grupo pode ter no máximo 100 caracteres")
+		return errors.New(i18n.T("o nome do grupo pode ter no máximo 100 caracteres"))
 	}
 	cli, err := c.readyWA()
 	if err != nil {
@@ -152,7 +154,7 @@ func (c *Client) SetGroupTopic(ctx context.Context, jid, topic string) error {
 	}
 	topic = strings.TrimSpace(topic)
 	if utf8.RuneCountInString(topic) > maxGroupTopic {
-		return errors.New("a descrição pode ter no máximo 2048 caracteres")
+		return errors.New(i18n.T("a descrição pode ter no máximo 2048 caracteres"))
 	}
 	cli, err := c.readyWA()
 	if err != nil {
@@ -202,22 +204,22 @@ func (c *Client) UpdateParticipants(ctx context.Context, jid string, participant
 	verb := ""
 	switch action {
 	case "add":
-		act, verb = whatsmeow.ParticipantChangeAdd, "adicionados"
+		act, verb = whatsmeow.ParticipantChangeAdd, i18n.T("adicionados")
 	case "remove":
-		act, verb = whatsmeow.ParticipantChangeRemove, "removidos"
+		act, verb = whatsmeow.ParticipantChangeRemove, i18n.T("removidos")
 	case "promote":
-		act, verb = whatsmeow.ParticipantChangePromote, "promovidos a admin"
+		act, verb = whatsmeow.ParticipantChangePromote, i18n.T("promovidos a admin")
 	case "demote":
-		act, verb = whatsmeow.ParticipantChangeDemote, "rebaixados"
+		act, verb = whatsmeow.ParticipantChangeDemote, i18n.T("rebaixados")
 	default:
-		return fmt.Errorf("ação desconhecida %q (use add, remove, promote ou demote)", action)
+		return fmt.Errorf(i18n.T("ação desconhecida %q (use add, remove, promote ou demote)"), action)
 	}
 	ps, err := c.participantJIDs(participants)
 	if err != nil {
 		return err
 	}
 	if len(ps) == 0 {
-		return errors.New("nenhum participante informado")
+		return errors.New(i18n.T("nenhum participante informado"))
 	}
 	cli, err := c.readyWA()
 	if err != nil {
@@ -235,10 +237,10 @@ func (c *Client) UpdateParticipants(ctx context.Context, jid string, participant
 		hint := ""
 		for _, p := range res {
 			if p.Error == 403 && act == whatsmeow.ParticipantChangeAdd {
-				hint = " (a privacidade de alguns só permite entrar por convite)"
+				hint = i18n.T(" (a privacidade de alguns só permite entrar por convite)")
 			}
 		}
-		return fmt.Errorf("%d de %d participante(s) não puderam ser %s%s", n, len(ps), verb, hint)
+		return fmt.Errorf(i18n.T("%d de %d participante(s) não puderam ser %s%s"), n, len(ps), verb, hint)
 	}
 	return nil
 }
@@ -271,7 +273,7 @@ func inviteCode(link string) (string, error) {
 		}
 		u, err := url.Parse(s)
 		if err != nil || !strings.EqualFold(strings.TrimPrefix(u.Hostname(), "www."), "chat.whatsapp.com") {
-			return "", errors.New("link de convite inválido (esperado https://chat.whatsapp.com/...)")
+			return "", errors.New(i18n.T("link de convite inválido (esperado https://chat.whatsapp.com/...)"))
 		}
 		s = strings.Trim(u.Path, "/")
 		if i := strings.LastIndex(s, "/"); i >= 0 {
@@ -279,11 +281,11 @@ func inviteCode(link string) (string, error) {
 		}
 	}
 	if len(s) < 10 || len(s) > 40 {
-		return "", errors.New("código de convite inválido")
+		return "", errors.New(i18n.T("código de convite inválido"))
 	}
 	for _, r := range s {
 		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9') {
-			return "", errors.New("código de convite inválido")
+			return "", errors.New(i18n.T("código de convite inválido"))
 		}
 	}
 	return s, nil

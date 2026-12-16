@@ -123,6 +123,7 @@ func (EvStatus) isEvent() {}
 // Chaves de configuração (Store.Setting) compartilhadas entre UI e backend.
 const (
 	SetTheme          = "theme"           // "", "light", "dark"
+	SetAppLang        = "app_lang"        // interface: "" (padrão, idioma do sistema), "pt" ou "en"; vale ao reiniciar
 	SetBubbleColor    = "bubble_color"    // cor do balão enviado: "" (verde, padrão) ou "blue" (#284686)
 	SetNotify         = "notify"          // "1" (padrão) ou "0"
 	SetNotifyPreview  = "notify_preview"  // "1" (padrão) mostra o texto; "0" esconde

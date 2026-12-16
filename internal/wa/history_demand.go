@@ -16,6 +16,7 @@ import (
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/types"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -135,7 +136,7 @@ func (c *Client) RequestHistory(ctx context.Context, chatJID string, count int) 
 		if timeout <= 0 {
 			timeout = histDemandTimeout
 		}
-		req.timer = time.AfterFunc(timeout, func() { c.endHistoryRequest(jid, req, 0, errHistTimeout) })
+		req.timer = time.AfterFunc(timeout, func() { c.endHistoryRequest(jid, req, 0, i18n.T(errHistTimeout)) })
 	}
 	c.x.histMu.Unlock()
 	return nil

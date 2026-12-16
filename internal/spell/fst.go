@@ -10,6 +10,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/blevesearch/vellum"
+
+	"whats-go/internal/i18n"
 )
 
 // Formato do índice (scripts/spelldict): chave = forma da palavra em UTF-8, valor 0 ou
@@ -153,23 +155,10 @@ func (d *fstDict) suggest(a vellum.Automaton) []string {
 
 func (d *fstDict) close() { d.f.Close() }
 
-// sysLang devolve o idioma do sistema ("pt_BR"), ou "" se não houver (C/POSIX).
-func sysLang() string {
-	for _, k := range []string{"LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"} {
-		v, _, _ := strings.Cut(os.Getenv(k), ":")
-		v, _, _ = strings.Cut(v, ".")
-		v, _, _ = strings.Cut(v, "@")
-		if v != "" && v != "C" && v != "POSIX" {
-			return v
-		}
-	}
-	return ""
-}
-
 // findIndex devolve o índice de lang ("pt", "pt_BR" ou "" para o idioma do sistema),
 // preferindo o país do sistema e depois o padrão do idioma; "" se não houver.
 func findIndex(dirs []string, lang string) string {
-	sys := sysLang()
+	sys := i18n.Locale()
 	if lang == "" {
 		lang = sys
 	}

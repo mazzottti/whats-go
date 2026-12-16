@@ -37,6 +37,8 @@ const (
 	iconStar   = "wm-star-symbolic"
 	iconTop    = "wm-top-symbolic"
 	iconLabel  = "wm-label-symbolic" // etiquetas das conversas (labels.go)
+
+	iconLanguage = "wm-language-symbolic" // globo: seção Idioma das configurações
 )
 
 var iconsRegistered bool
@@ -49,7 +51,7 @@ func registerIcons() {
 	iconsRegistered = true
 	res, err := gio.NewResourceFromData(glib.NewBytes(iconsGResource))
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "ui: ícones próprios:", err)
+		fmt.Fprintln(os.Stderr, "ui: ícones próprios:", err) // i18n: não traduz
 		return
 	}
 	gio.ResourcesRegister(res)

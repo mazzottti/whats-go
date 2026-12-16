@@ -10,6 +10,7 @@ package wa
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strconv"
 	"sync"
@@ -23,6 +24,7 @@ import (
 	"go.mau.fi/whatsmeow/types/events"
 	"google.golang.org/protobuf/proto"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -143,7 +145,7 @@ func (c *Client) sendAddon(chat types.JID, msg *waE2E.Message) error {
 func (c *Client) addonTarget(chatJID, msgID string) (types.JID, *model.Message, model.PinStore, error) {
 	ps := c.pinStore()
 	if ps == nil {
-		return types.EmptyJID, nil, nil, errors.New("recurso indisponível")
+		return types.EmptyJID, nil, nil, errors.New(i18n.T("recurso indisponível"))
 	}
 	if _, err := c.sendWA(); err != nil {
 		return types.EmptyJID, nil, nil, err
@@ -239,7 +241,7 @@ func (c *Client) KeepMessage(chatJID, msgID string, keep bool) error {
 		if keep {
 			return model.ErrKeepLocked
 		}
-		return errors.New("só quem guardou ou quem enviou a mensagem pode desfazer")
+		return errors.New(i18n.T("só quem guardou ou quem enviou a mensagem pode desfazer"))
 	}
 	nk.ChatJID, nk.MsgID = jid, msgID
 	if _, err := ps.ApplyKeep(nk, true); err != nil {
@@ -490,7 +492,7 @@ func (c *Client) pinNotice(jid, id, by string, ts int64) {
 		who = actor(j, c)
 	}
 	c.storeNew(&model.Message{ChatJID: jid, ID: id, SenderJID: by, FromMe: by == self,
-		TS: ts, Type: model.TypeSystem, Text: who + " fixou uma mensagem"}, false, true)
+		TS: ts, Type: model.TypeSystem, Text: fmt.Sprintf("%s fixou uma mensagem", who)}, false, true)
 }
 
 // --- histórico ---------------------------------------------------------------------------

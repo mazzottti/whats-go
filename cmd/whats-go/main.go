@@ -5,24 +5,36 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime/debug"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"whats-go/internal/anim"
 	"whats-go/internal/demo"
+	"whats-go/internal/i18n"
 	"whats-go/internal/media"
+	"whats-go/internal/model"
 	"whats-go/internal/store"
 	"whats-go/internal/ui"
 )
 
 // version é definida no empacotamento (-ldflags "-X main.version=...").
-var version = "1.0.1-dev"
+var version = "1.1.0-dev"
 
 func main() {
-	os.Exit(run())
+	env := os.Environ() // antes de o app acrescentar as suas variáveis
+	code := run()
+	if ui.Restart {
+		if exe, err := exec.LookPath(os.Args[0]); err == nil {
+			err = syscall.Exec(exe, os.Args, env)
+			fmt.Fprintln(os.Stderr, "reiniciar:", err)
+		}
+	}
+	os.Exit(code)
 }
 
 func run() int {
@@ -41,6 +53,7 @@ func run() int {
 		light     = flag.Bool("light", false, "força o tema claro")
 		selfTest  = flag.Bool("selftest", false, "autoteste: percorre conversas, rola, envia e mede RSS (requer --demo)")
 		selfTestU = flag.Bool("selftest-ui", false, "autoteste funcional: executa cada ação da interface e confere o efeito (requer --demo)")
+		langFlag  = flag.String("lang", "", "idioma da interface nesta execução: pt ou en")
 		size      = flag.String("size", "", "tamanho da janela LARGURAxALTURA (ex.: 1280x800)")
 		search    = flag.String("shot-search", "", "captura: texto na busca")
 		info      = flag.Bool("shot-info", false, "captura: abre o painel de informações")
@@ -53,6 +66,10 @@ func run() int {
 	// oculta: teste de regressão de memória por DURAÇÃO (ex.: --simulate --stress=5m; ui/stress.go)
 	stress := takeDuration("stress")
 	flag.Parse()
+	if *selfTest || *selfTestU {
+		*langFlag = i18n.PT // o autoteste confere os textos em português
+	}
+	i18n.Set(*langFlag)
 
 	// teto de memória do Go (o usuário pode sobrescrever com GOMEMLIMIT)
 	if os.Getenv("GOMEMLIMIT") == "" {
@@ -136,6 +153,9 @@ func run() int {
 		return 1
 	}
 	defer rb.close()
+	if v, _ := rb.st.Setting(model.SetAppLang); *langFlag == "" {
+		i18n.Set(v)
+	}
 	o.Store, o.Backend, o.Media, o.Tools, o.OnActive = rb.st, rb.wa, rb, rb.tools, rb.wa.SetActive
 	return ui.Run(o)
 }

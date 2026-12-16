@@ -20,6 +20,7 @@ import (
 	"golang.org/x/net/html/charset"
 	"google.golang.org/protobuf/proto"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -107,10 +108,10 @@ func newLinkFetcher(allowIP func(net.IP) bool) *linkFetcher {
 		Transport: tr,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 5 {
-				return errors.New("redirecionamentos demais")
+				return errors.New(i18n.T("redirecionamentos demais"))
 			}
 			if req.URL.Scheme != "http" && req.URL.Scheme != "https" {
-				return errors.New("redirecionamento para esquema não permitido")
+				return errors.New(i18n.T("redirecionamento para esquema não permitido"))
 			}
 			return nil
 		},
@@ -124,10 +125,10 @@ var defaultLinkFetcher = newLinkFetcher(publicIP)
 func (f *linkFetcher) checkURL(raw string) (*url.URL, error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
-		return nil, errors.New("endereço inválido: só links http ou https")
+		return nil, errors.New(i18n.T("endereço inválido: só links http ou https"))
 	}
 	if u.User != nil {
-		return nil, errors.New("endereço com usuário/senha não é permitido")
+		return nil, errors.New(i18n.T("endereço com usuário/senha não é permitido"))
 	}
 	if ip := net.ParseIP(u.Hostname()); ip != nil && !f.allowIP(ip) {
 		return nil, errBlockedHost
@@ -146,7 +147,7 @@ func (f *linkFetcher) get(ctx context.Context, u *url.URL, accept string) (*http
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("Accept", accept)
+	req.Header.Set("Accept", accept) // i18n: não traduz
 	req.Header.Set("Accept-Language", "pt-BR,pt;q=0.9,en;q=0.5")
 	// alguns sites só entregam as meta tags Open Graph a robôs de prévia conhecidos
 	req.Header.Set("User-Agent", "WhatsApp/2.23 (compatible; link preview)")
@@ -155,11 +156,11 @@ func (f *linkFetcher) get(ctx context.Context, u *url.URL, accept string) (*http
 		if errors.Is(err, errBlockedHost) {
 			return nil, errBlockedHost
 		}
-		return nil, fmt.Errorf("não foi possível abrir o link: %w", err)
+		return nil, fmt.Errorf(i18n.T("não foi possível abrir o link: %w"), err)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		resp.Body.Close()
-		return nil, fmt.Errorf("o site respondeu HTTP %d", resp.StatusCode)
+		return nil, fmt.Errorf(i18n.T("o site respondeu HTTP %d"), resp.StatusCode)
 	}
 	return resp, nil
 }
@@ -179,7 +180,7 @@ func (f *linkFetcher) preview(ctx context.Context, raw string) (linkPreview, err
 	defer resp.Body.Close()
 	ct := resp.Header.Get("Content-Type")
 	if mt, _, _ := mime.ParseMediaType(ct); mt != "" && mt != "text/html" && mt != "application/xhtml+xml" {
-		return linkPreview{}, errors.New("o link não é uma página")
+		return linkPreview{}, errors.New(i18n.T("o link não é uma página"))
 	}
 	body := io.LimitReader(resp.Body, linkMaxBody)
 	r, err := charset.NewReader(body, ct)
@@ -192,7 +193,7 @@ func (f *linkFetcher) preview(ctx context.Context, raw string) (linkPreview, err
 		desc:  clip(firstNonEmpty(meta["og:description"], meta["twitter:description"], meta["description"]), linkMaxDesc),
 	}
 	if p.title == "" && p.desc == "" {
-		return linkPreview{}, errors.New("a página não tem título nem descrição")
+		return linkPreview{}, errors.New(i18n.T("a página não tem título nem descrição"))
 	}
 	if img := firstNonEmpty(meta["og:image"], meta["og:image:url"], meta["twitter:image"]); img != "" {
 		if iu, err := resp.Request.URL.Parse(img); err == nil {
@@ -219,7 +220,7 @@ func (f *linkFetcher) thumb(ctx context.Context, raw string) ([]byte, error) {
 		return nil, err
 	}
 	if len(data) > linkMaxImage {
-		return nil, errors.New("imagem grande demais")
+		return nil, errors.New(i18n.T("imagem grande demais"))
 	}
 	return smallJPEG(data, linkThumbSide, linkThumbMax)
 }
@@ -377,7 +378,7 @@ func (c *Client) SendTextWithPreview(chatJID, text string, o model.SendOpts, tit
 		return err
 	}
 	if strings.TrimSpace(text) == "" {
-		return errors.New("texto vazio")
+		return errors.New(i18n.T("texto vazio"))
 	}
 	m, ci := c.newOutgoing(cli, chat, o)
 	m.Type, m.Text = model.TypeText, text

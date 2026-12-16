@@ -9,13 +9,17 @@ import (
 	"github.com/diamondburned/gotk4/pkg/glib/v2"
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
 // Tarefas: lista de afazeres local, criada pelo menu de uma mensagem ("Adicionar tarefa")
 // ou avulsa (campo no topo do painel). Fica só no banco local; nada vai para o WhatsApp.
 
-const iconTasks = "wm-tasks-symbolic"
+const (
+	iconTasks  = "wm-tasks-symbolic"
+	selfSender = "Você" // remetente gravado nas tarefas que vêm de mensagem própria
+)
 
 // tasksUI é o painel "Tarefas" da coluna esquerda. A lista é montada ao abrir, refeita a
 // cada EvTasks e liberada junto com o painel. Enquanto ele está aberto, a área principal é
@@ -49,15 +53,15 @@ func (a *App) showTasks() {
 		}
 		old.prev = ""
 	}
-	p := a.openPanel("tasks", "Tarefas", false)
+	p := a.openPanel("tasks", i18n.T("Tarefas"), false)
 	u := &tasksUI{p: p, prev: prev}
 	a.dlg.tasks = u
 	p.onClose(func() { u.finish(a) })
 	u.entry = gtk.NewEntry()
 	u.entry.AddCSSClass("wm-search")
 	u.entry.AddCSSClass("task-new")
-	u.entry.SetPlaceholderText("Nova tarefa…")
-	setAccessibleLabel(u.entry, "Nova tarefa")
+	u.entry.SetPlaceholderText(i18n.T("Nova tarefa…"))
+	setAccessibleLabel(u.entry, i18n.T("Nova tarefa"))
 	u.entry.ConnectActivate(func() {
 		txt := strings.TrimSpace(u.entry.Text())
 		if txt != "" && a.saveTask(&model.Task{Comment: txt, Created: time.Now().Unix()}) {
@@ -120,7 +124,7 @@ func (u *tasksUI) reload(a *App) {
 	}
 	defer u.syncDetail(a)
 	if len(ts) == 0 {
-		l := wrapped("Nenhuma tarefa.\nClique com o botão direito numa mensagem e escolha \"Adicionar tarefa\", ou digite uma acima.", "side-empty")
+		l := wrapped(i18n.T("Nenhuma tarefa.\nClique com o botão direito numa mensagem e escolha \"Adicionar tarefa\", ou digite uma acima."), "side-empty")
 		l.SetJustify(gtk.JustifyCenter)
 		l.SetXAlign(0.5)
 		u.list.Append(l)
@@ -132,7 +136,7 @@ func (u *tasksUI) reload(a *App) {
 	}
 	if len(u.done) > 0 {
 		u.doneList = u.taskList(a, u.done)
-		u.doneExp = gtk.NewExpander(fmt.Sprintf("Concluídas (%d)", len(u.done)))
+		u.doneExp = gtk.NewExpander(fmt.Sprintf(i18n.T("Concluídas (%d)"), len(u.done)))
 		u.doneExp.AddCSSClass("task-done-exp")
 		u.doneExp.SetExpanded(u.doneOpen)
 		u.doneExp.SetChild(u.doneList)
@@ -236,12 +240,12 @@ func (a *App) taskRow(t *model.Task) gtk.Widgetter {
 	body.Append(sub)
 	box.Append(body)
 	var more *gtk.Button
-	more = iconButton("view-more-symbolic", "Opções da tarefa", func() {
+	more = iconButton("view-more-symbolic", i18n.T("Opções da tarefa"), func() {
 		x, y := below(more)
 		a.popup(more, x, y, nil, a.taskRowItems(more, tk))
 	})
 	more.AddCSSClass("task-more")
-	setAccessibleLabel(more, "Opções da tarefa")
+	setAccessibleLabel(more, i18n.T("Opções da tarefa"))
 	box.Append(more)
 	onRightClick(box, func(x, y float64) { a.popup(box, x, y, nil, a.taskRowItems(box, tk)) })
 	return box
@@ -252,9 +256,9 @@ func (a *App) taskCheck(t *model.Task) *gtk.CheckButton {
 	chk := gtk.NewCheckButton()
 	chk.SetActive(t.Done > 0)
 	chk.SetVAlign(gtk.AlignCenter)
-	tip := "Concluir"
+	tip := i18n.T("Marcar como concluída")
 	if t.Done > 0 {
-		tip = "Marcar como pendente"
+		tip = i18n.T("Marcar como pendente")
 	}
 	chk.SetTooltipText(tip)
 	setAccessibleLabel(chk, tip)
@@ -286,63 +290,81 @@ func noteLine(t *model.Task) string {
 	case !t.LastImage:
 		return s
 	case s == "":
-		return noteImageLabel
+		return i18n.T(noteImageLabel)
 	}
 	return "📷 " + s
 }
 
 // taskTitle é o comentário ou, sem ele, a prévia da mensagem.
 func taskTitle(t *model.Task) string {
-	return oneLine(orStr(t.Comment, orStr(t.Preview, "Tarefa sem título")))
+	return oneLine(orStr(t.Comment, orStr(t.Preview, i18n.T("Tarefa sem título"))))
 }
 
 // taskOrigin é "Remetente ▸ Conversa" (só a conversa se forem iguais).
 func taskOrigin(t *model.Task) string {
 	switch {
 	case t.ChatJID == "":
-		return "Tarefa avulsa"
+		return i18n.T("Tarefa avulsa")
 	case t.Sender != "" && t.Sender != t.ChatName:
-		return t.Sender + " ▸ " + t.ChatName
+		return taskSender(t) + " ▸ " + t.ChatName
 	}
 	return t.ChatName
 }
 
+// taskSender é o remetente da tarefa; "Você" fica gravado em português e só a exibição é traduzida.
+func taskSender(t *model.Task) string {
+	if t.Sender == selfSender {
+		return i18n.T(selfSender)
+	}
+	return t.Sender
+}
+
+// yearDate é a data com ano: "15/12/2027" ou "Dec 15, 2027".
+func yearDate(t time.Time) string {
+	if i18n.English() {
+		return t.Format("Jan 2, 2006")
+	}
+	return t.Format("02/01/2006")
+}
+
 // dueText formata o prazo: "hoje", "amanhã", "ontem", "15 de dezembro" (curto: "15 dez")
-// ou "15/12/2027".
+// ou "15/12/2027" (em inglês, "today", "Dec 15", "December 15", "Dec 15, 2027").
 func dueText(due int64, short bool) string {
 	d := time.Unix(due, 0)
 	now := time.Now()
 	switch int(math.Round(dayStart(d).Sub(dayStart(now)).Hours() / 24)) {
 	case 0:
-		return "hoje"
+		return i18n.T("hoje")
 	case 1:
-		return "amanhã"
+		return i18n.T("amanhã")
 	case -1:
-		return "ontem"
+		return i18n.T("ontem")
 	}
 	switch {
 	case d.Year() != now.Year():
-		return d.Format("02/01/2006")
+		return yearDate(d)
+	case short && i18n.English():
+		return d.Format("Jan 2")
 	case short:
-		return fmt.Sprintf("%d %s", d.Day(), string([]rune(months[d.Month()-1])[:3]))
+		return fmt.Sprintf("%d %s", d.Day(), string([]rune(monthName(d.Month()))[:3]))
 	}
-	return fmt.Sprintf("%d de %s", d.Day(), months[d.Month()-1])
+	return dayMonth(d)
 }
 
 // taskRowItems é o menu do botão direito numa linha da lista.
 func (a *App) taskRowItems(anchor gtk.Widgetter, t model.Task) []menuItem {
 	var items []menuItem
 	if t.Done == 0 {
-		items = append(items, menuItem{label: "Definir prazo…", icon: "x-office-calendar-symbolic", fn: func() { a.pickDue(anchor, t) }})
+		items = append(items, menuItem{label: i18n.T("Definir prazo…"), icon: "x-office-calendar-symbolic", fn: func() { a.pickDue(anchor, t) }})
 		if t.Due > 0 {
-			items = append(items, menuItem{label: "Remover prazo", icon: "edit-clear-symbolic", fn: func() {
+			items = append(items, menuItem{label: i18n.T("Remover prazo"), icon: "edit-clear-symbolic", fn: func() {
 				t.Due = 0
 				a.saveTask(&t)
 			}})
 		}
 	}
 	if t.ChatJID != "" {
-		items = append(items, menuItem{label: "Ir para a conversa", icon: "go-jump-symbolic", fn: func() { a.openTask(&t) }})
+		items = append(items, menuItem{label: i18n.T("Ir para a conversa"), icon: "go-jump-symbolic", fn: func() { a.openTask(&t) }})
 	}
 	return append(items, a.taskItems(anchor, t)...)
 }
@@ -350,27 +372,27 @@ func (a *App) taskRowItems(anchor gtk.Widgetter, t model.Task) []menuItem {
 // taskItems são as ações do menu ⋮ do detalhe (e o fim do menu da linha).
 func (a *App) taskItems(anchor gtk.Widgetter, t model.Task) []menuItem {
 	return []menuItem{
-		{label: "Editar comentário", icon: "document-edit-symbolic", fn: func() {
-			a.askText(anchor, "Comentário", t.Comment, "Salvar", func(c string) {
+		{label: i18n.T("Editar comentário"), icon: "document-edit-symbolic", fn: func() {
+			a.askText(anchor, i18n.T("Comentário"), t.Comment, i18n.T("Salvar"), func(c string) {
 				t.Comment = c
 				a.saveTask(&t)
 			})
 		}},
 		{},
-		{label: "Excluir tarefa…", icon: "user-trash-symbolic", danger: true, fn: func() { a.deleteTask(t) }},
+		{label: i18n.T("Excluir tarefa…"), icon: "user-trash-symbolic", danger: true, fn: func() { a.deleteTask(t) }},
 	}
 }
 
 // deleteTask exclui a tarefa e as anotações dela, depois de digitar "excluir".
 func (a *App) deleteTask(t model.Task) {
-	a.confirmWord("Excluir tarefa?", "“"+taskTitle(&t)+"” e as anotações dela serão apagadas deste computador e não voltam. A mensagem original não é afetada.",
-		"Excluir", "excluir", func() {
+	a.confirmWord(i18n.T("Excluir tarefa?"), fmt.Sprintf(i18n.T("“%s” e as anotações dela serão apagadas deste computador e não voltam. A mensagem original não é afetada."), taskTitle(&t)),
+		i18n.T("Excluir"), i18n.T("excluir"), func() {
 			if err := a.st.DeleteTask(t.ID); err != nil {
 				a.showError("excluir a tarefa", err)
 				return
 			}
 			a.handleEvent(model.EvTasks{})
-			a.toast.show("Tarefa excluída")
+			a.toast.show(i18n.T("Tarefa excluída"))
 		})
 }
 
@@ -400,11 +422,11 @@ func (a *App) dueItems(cal *gtk.Calendar, t model.Task) []menuItem {
 		t.Due = due
 		a.saveTask(&t)
 	}
-	items := []menuItem{{label: "Definir prazo", icon: "x-office-calendar-symbolic", fn: func() {
+	items := []menuItem{{label: i18n.T("Definir prazo"), icon: "x-office-calendar-symbolic", fn: func() {
 		set(time.Date(cal.Year(), time.Month(cal.Month()+1), cal.Day(), 0, 0, 0, 0, time.Local).Unix())
 	}}}
 	if t.Due > 0 {
-		items = append(items, menuItem{label: "Remover prazo", icon: "edit-clear-symbolic", danger: true, fn: func() { set(0) }})
+		items = append(items, menuItem{label: i18n.T("Remover prazo"), icon: "edit-clear-symbolic", danger: true, fn: func() { set(0) }})
 	}
 	return items
 }
@@ -449,16 +471,16 @@ func (cv *chatView) addTask(m *model.Message) {
 			anchor = r.bubble
 		}
 	}
-	sender := "Você"
+	sender := selfSender
 	if !m.FromMe {
 		sender = a.senderName(m.SenderJID, m.SenderName)
 	}
 	t := model.Task{ChatJID: m.ChatJID, MsgID: m.ID, MsgType: m.Type, Preview: oneLine(previewText(m)),
 		Sender: sender, ChatName: a.chatName(m.ChatJID), MsgTS: m.TS, Thumb: m.Thumb}
-	a.askText(anchor, "Comentário (opcional)", "", "Adicionar", func(c string) {
+	a.askText(anchor, i18n.T("Comentário (opcional)"), "", i18n.T("Adicionar"), func(c string) {
 		t.Comment, t.Created = c, time.Now().Unix()
 		if a.saveTask(&t) {
-			a.toast.show("Tarefa adicionada")
+			a.toast.show(i18n.T("Tarefa adicionada"))
 		}
 	})
 }
@@ -482,6 +504,6 @@ func (a *App) openTask(t *model.Task) {
 	m, _ := a.st.Message(t.ChatJID, t.MsgID)
 	a.openChat(t.ChatJID, m)
 	if m == nil && a.chat.jid == t.ChatJID {
-		a.toast.show("A mensagem original não está mais neste computador")
+		a.toast.show(i18n.T("A mensagem original não está mais neste computador"))
 	}
 }

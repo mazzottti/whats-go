@@ -16,6 +16,7 @@ import (
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -127,7 +128,8 @@ func (c *Client) ctxOp(ctx context.Context, d time.Duration) (context.Context, c
 	return ctx, func() { stop(); cancel() }
 }
 
-// ptErr traduz erros comuns da whatsmeow para mensagens em pt-BR (mantendo o original encadeado).
+// ptErr traduz erros comuns da whatsmeow para mensagens legíveis no idioma da interface (mantendo
+// o original encadeado).
 func ptErr(op string, err error) error {
 	if err == nil {
 		return nil
@@ -175,9 +177,9 @@ func ptErr(op string, err error) error {
 	case errors.Is(err, whatsmeow.ErrAppStateUpdate):
 		msg = "o servidor recusou a sincronização com o celular"
 	default:
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("%s: %w", i18n.T(op), err)
 	}
-	return fmt.Errorf("%s: %s (%w)", op, msg, err)
+	return fmt.Errorf("%s: %s (%w)", i18n.T(op), i18n.T(msg), err)
 }
 
 // setting lê uma configuração compartilhada (vazio em caso de erro).
@@ -194,7 +196,7 @@ func (c *Client) userJID(s string) (types.JID, error) {
 	if j, err := types.ParseJID(s); err == nil && !j.IsEmpty() && j.Server != "" && j.User != "" {
 		j = c.norm(j)
 		if j.Server != types.DefaultUserServer && j.Server != types.HiddenUserServer {
-			return j, fmt.Errorf("%s não é um contato", s)
+			return j, fmt.Errorf(i18n.T("%s não é um contato"), s)
 		}
 		return j, nil
 	}

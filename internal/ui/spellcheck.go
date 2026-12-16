@@ -20,6 +20,7 @@ import (
 	coreglib "github.com/diamondburned/gotk4/pkg/core/glib"
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 	"whats-go/internal/spell"
 )
@@ -278,9 +279,9 @@ func (s *speller) menuItems(a, b int) []menuItem {
 		items = append(items, menuItem{label: sug, fn: func() { s.replace(a, b, word, sug) }})
 	}
 	if len(items) == 0 {
-		items = append(items, menuItem{label: "Sem sugestões"})
+		items = append(items, menuItem{label: i18n.T("Sem sugestões")})
 	}
-	items = append(items, menuItem{}, menuItem{label: "Adicionar ao dicionário", icon: "list-add-symbolic", fn: func() {
+	items = append(items, menuItem{}, menuItem{label: i18n.T("Adicionar ao dicionário"), icon: "list-add-symbolic", fn: func() {
 		if err := s.sp.Add(word); err != nil {
 			s.c.a.showError("salvar no dicionário pessoal", err)
 		}
@@ -293,7 +294,7 @@ func (s *speller) menuItems(a, b int) []menuItem {
 		{"Colar", "edit-paste-symbolic", "clipboard.paste"},
 		{"Selecionar tudo", "edit-select-all-symbolic", "selection.select-all"},
 	} {
-		items = append(items, menuItem{label: e.label, icon: e.icon, fn: func() { tv.ActivateAction(e.action, nil) }})
+		items = append(items, menuItem{label: i18n.T(e.label), icon: e.icon, fn: func() { tv.ActivateAction(e.action, nil) }})
 	}
 	return items
 }

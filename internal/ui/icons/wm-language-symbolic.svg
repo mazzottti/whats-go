@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ícone próprio do Whats-Go: idioma (globo com meridiano e paralelos). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <path fill="#2e3436" fill-rule="evenodd" d="M8 1a7 7 0 1 1 0 14A7 7 0 0 1 8 1zm0 1.4a5.6 5.6 0 1 0 0 11.2A5.6 5.6 0 0 0 8 2.4z"/>
+  <path fill="#2e3436" fill-rule="evenodd" d="M8 1c2.2 0 3.7 3.2 3.7 7s-1.5 7-3.7 7-3.7-3.2-3.7-7S5.8 1 8 1zm0 1.4C6.900 2.400 5.600 4.700 5.600 8s1.300 5.600 2.400 5.600S10.400 11.300 10.400 8 9.100 2.400 8 2.400z"/>
+  <path fill="#2e3436" d="M2 5h12v1.300H2zM2 9.700h12V11H2z"/>
+</svg>

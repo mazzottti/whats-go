@@ -10,6 +10,7 @@ import (
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 	qrcode "github.com/skip2/go-qrcode"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -58,7 +59,7 @@ func newPairView(a *App) *pairView {
 	p.left.SetHhomogeneous(false)
 	p.left.SetVhomogeneous(false)
 	p.left.SetTransitionType(gtk.StackTransitionTypeCrossfade)
-	t := wrapped("Use o Whats-Go no seu computador", "pair-title")
+	t := wrapped(i18n.T("Use o Whats-Go no seu computador"), "pair-title")
 	t.SetMaxWidthChars(28)
 	left.Append(t)
 	steps := []string{
@@ -74,18 +75,18 @@ func newPairView(a *App) *pairView {
 		n.SetVAlign(gtk.AlignStart)
 		row.Append(n)
 		l := wrapped("", "pair-step")
-		l.SetMarkup(s)
+		l.SetMarkup(i18n.T(s))
 		l.SetMaxWidthChars(40)
 		row.Append(l)
 		ol.Append(row)
 	}
 	left.Append(ol)
-	p.status = wrapped("O QR code é atualizado automaticamente. Mantenha esta janela aberta.", "pair-status")
+	p.status = wrapped(i18n.T("O QR code é atualizado automaticamente. Mantenha esta janela aberta."), "pair-status")
 	p.status.SetMaxWidthChars(44)
 	p.status.SetMarginTop(12)
 	left.Append(p.status)
 	if a.ex() != nil {
-		lb := gtk.NewButtonWithLabel("Conectar com número de telefone")
+		lb := gtk.NewButtonWithLabel(i18n.T("Conectar com número de telefone"))
 		lb.AddCSSClass("flat")
 		lb.AddCSSClass("pair-link")
 		lb.SetHAlign(gtk.AlignStart)
@@ -110,7 +111,7 @@ func newPairView(a *App) *pairView {
 	sp.SetVExpand(true)
 	sp.SetVAlign(gtk.AlignEnd)
 	wait.Append(sp)
-	wl := label("Gerando QR code…", "dim")
+	wl := label(i18n.T("Gerando QR code…"), "dim")
 	wl.SetXAlign(0.5)
 	wl.SetVExpand(true)
 	wl.SetVAlign(gtk.AlignStart)
@@ -133,10 +134,10 @@ func newPairView(a *App) *pairView {
 func (p *pairView) buildPhone() gtk.Widgetter {
 	box := vbox(18)
 	box.SetSizeRequest(420, -1)
-	t := wrapped("Conectar com número de telefone", "pair-title")
+	t := wrapped(i18n.T("Conectar com número de telefone"), "pair-title")
 	t.SetMaxWidthChars(28)
 	box.Append(t)
-	d := wrapped("Digite o número do celular que tem o WhatsApp, com DDD (e o código do país, se não for do Brasil).", "pair-step")
+	d := wrapped(i18n.T("Digite o número do celular que tem o WhatsApp, com DDD (e o código do país, se não for do Brasil)."), "pair-step")
 	d.SetMaxWidthChars(40)
 	box.Append(d)
 	p.phone = gtk.NewEntry()
@@ -144,7 +145,7 @@ func (p *pairView) buildPhone() gtk.Widgetter {
 	p.phone.SetInputPurpose(gtk.InputPurposePhone)
 	p.phone.AddCSSClass("wm-search")
 	p.phone.AddCSSClass("pair-phone")
-	setAccessibleLabel(p.phone, "Número de telefone")
+	setAccessibleLabel(p.phone, i18n.T("Número de telefone"))
 	p.phone.ConnectActivate(p.requestCode)
 	box.Append(p.phone)
 	p.phoneErr = wrapped("", "pair-error")
@@ -152,14 +153,14 @@ func (p *pairView) buildPhone() gtk.Widgetter {
 	p.phoneErr.SetVisible(false)
 	box.Append(p.phoneErr)
 	row := hbox(12)
-	p.phoneBtn = gtk.NewButtonWithLabel("Avançar")
+	p.phoneBtn = gtk.NewButtonWithLabel(i18n.T("Avançar"))
 	p.phoneBtn.AddCSSClass("primary")
 	p.phoneBtn.ConnectClicked(p.requestCode)
 	row.Append(p.phoneBtn)
 	p.phoneSpin = gtk.NewSpinner()
 	row.Append(p.phoneSpin)
 	box.Append(row)
-	back := gtk.NewButtonWithLabel("Voltar ao QR code")
+	back := gtk.NewButtonWithLabel(i18n.T("Voltar ao QR code"))
 	back.AddCSSClass("flat")
 	back.AddCSSClass("pair-link")
 	back.SetHAlign(gtk.AlignStart)
@@ -172,7 +173,7 @@ func (p *pairView) buildPhone() gtk.Widgetter {
 func (p *pairView) buildCode() gtk.Widgetter {
 	box := vbox(16)
 	box.SetSizeRequest(420, -1)
-	t := wrapped("Digite este código no celular", "pair-title")
+	t := wrapped(i18n.T("Digite este código no celular"), "pair-title")
 	t.SetMaxWidthChars(28)
 	box.Append(t)
 	p.codeFor = wrapped("", "pair-status")
@@ -192,12 +193,12 @@ func (p *pairView) buildCode() gtk.Widgetter {
 		n.SetVAlign(gtk.AlignStart)
 		row.Append(n)
 		l := wrapped("", "pair-step")
-		l.SetMarkup(s)
+		l.SetMarkup(i18n.T(s))
 		l.SetMaxWidthChars(40)
 		row.Append(l)
 		box.Append(row)
 	}
-	back := gtk.NewButtonWithLabel("Voltar ao QR code")
+	back := gtk.NewButtonWithLabel(i18n.T("Voltar ao QR code"))
 	back.AddCSSClass("flat")
 	back.AddCSSClass("pair-link")
 	back.SetHAlign(gtk.AlignStart)
@@ -233,7 +234,7 @@ func (p *pairView) requestCode() {
 		return
 	}
 	if num == "" {
-		p.phoneErr.SetText("Digite o número de telefone.")
+		p.phoneErr.SetText(i18n.T("Digite o número de telefone."))
 		p.phoneErr.SetVisible(true)
 		return
 	}
@@ -253,12 +254,12 @@ func (p *pairView) requestCode() {
 		p.phoneSpin.Stop()
 		p.phoneBtn.SetSensitive(true)
 		if err != nil {
-			p.phoneErr.SetText("Não foi possível gerar o código: " + friendlyErr(err))
+			p.phoneErr.SetText(fmt.Sprintf(i18n.T("Não foi possível gerar o código: %s"), friendlyErr(err)))
 			p.phoneErr.SetVisible(true)
 			return
 		}
 		p.code.SetText(code)
-		p.codeFor.SetText("Código para " + num)
+		p.codeFor.SetText(fmt.Sprintf(i18n.T("Código para %s"), num))
 		p.left.SetVisibleChildName("code")
 	})
 }

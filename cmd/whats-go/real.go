@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/media"
 	"whats-go/internal/model"
 	"whats-go/internal/store"
@@ -44,7 +45,7 @@ func newRealBackend() (*realBackend, error) {
 	}
 	st, err := store.Open(filepath.Join(dataDir, "app.db"))
 	if err != nil {
-		return nil, fmt.Errorf("abrir o banco: %w", err)
+		return nil, fmt.Errorf(i18n.T("abrir o banco: %w"), err)
 	}
 	// configurações gravadas pela tela de Configurações (valem a partir da próxima abertura)
 	mcfg := media.Config{CacheDir: cacheDir, DataDir: dataDir}
@@ -59,12 +60,12 @@ func newRealBackend() (*realBackend, error) {
 	tools, err := media.New(mcfg)
 	if err != nil {
 		st.Close()
-		return nil, fmt.Errorf("preparar o cache de mídia: %w", err)
+		return nil, fmt.Errorf(i18n.T("preparar o cache de mídia: %w"), err)
 	}
 	cli, err := wa.New(wa.Config{DataDir: dataDir, Store: st, Media: tools})
 	if err != nil {
 		st.Close()
-		return nil, fmt.Errorf("abrir a sessão: %w", err)
+		return nil, fmt.Errorf(i18n.T("abrir a sessão: %w"), err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	// limpeza periódica do cache; mensagens cujo arquivo saiu voltam a "não baixada"

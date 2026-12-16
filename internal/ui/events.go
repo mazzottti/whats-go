@@ -15,6 +15,7 @@ import (
 	"github.com/diamondburned/gotk4/pkg/glib/v2"
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -32,16 +33,18 @@ func (a *App) eventBE() model.Events {
 
 // --- data e hora ---------------------------------------------------------------
 
+// erros de parseWhen (traduzidos ao exibir)
 var (
 	errNoDate = errors.New("use dia/mês/ano e hora, ex.: 20/12/2026 12:00")
 	errNoHour = errors.New("falta a hora, ex.: 12:00")
 )
 
-// parseWhen lê data e hora no fuso local: "20/12/2026 12:00", "20/12/26 12h30", "20/12 às 9h".
+// parseWhen lê data e hora no fuso local: "20/12/2026 12:00", "20/12/26 12h30", "20/12 às 9h"
+// (ou "20/12 at 9:00").
 // Sem ano: o deste ano (ou o próximo, se o dia já passou). Com sameDay não zero, aceita só
 // a hora ("18:00"), no mesmo dia (término do evento).
 func parseWhen(s string, now, sameDay time.Time) (time.Time, error) {
-	s = strings.NewReplacer(",", " ", " às ", " ", " as ", " ").Replace(strings.ToLower(strings.TrimSpace(s)))
+	s = strings.NewReplacer(",", " ", " às ", " ", " as ", " ", " at ", " ").Replace(strings.ToLower(strings.TrimSpace(s))) // i18n: não traduz
 	f := strings.Fields(s)
 	if len(f) == 0 {
 		return time.Time{}, errNoDate
@@ -109,27 +112,30 @@ func parseClock(s string) (h, m int, ok bool) {
 	return h, m, true
 }
 
-// eventWhen descreve o horário: "domingo, 12:00 às 18:00" (com a data se não for este ano
-// ou se termina em outro dia).
+// eventWhen descreve o horário: "domingo, 12:00 às 18:00" ("Sunday, 12:00 to 18:00"), com a
+// data se não for este ano ou se termina em outro dia.
 func eventWhen(e *model.EventInfo) string {
 	if e.Start <= 0 {
 		return ""
 	}
 	st := time.Unix(e.Start, 0)
-	s := weekdays[st.Weekday()]
+	day := weekdayName(st.Weekday())
 	if st.Year() != time.Now().Year() {
-		s += ", " + st.Format("02/01/2006")
+		day += ", " + yearDate(st)
 	}
-	s += ", " + st.Format("15:04")
-	if e.End > 0 {
-		en := time.Unix(e.End, 0)
-		if dayStart(en).Equal(dayStart(st)) {
-			s += " às " + en.Format("15:04")
-		} else {
-			s += " até " + en.Format("02/01 15:04")
-		}
+	start := st.Format("15:04")
+	if e.End <= 0 {
+		return day + ", " + start
 	}
-	return s
+	en := time.Unix(e.End, 0)
+	if dayStart(en).Equal(dayStart(st)) {
+		return fmt.Sprintf(i18n.T("%s, %s às %s"), day, start, en.Format("15:04"))
+	}
+	end := en.Format("02/01 15:04")
+	if i18n.English() {
+		end = en.Format("Jan 2, 15:04")
+	}
+	return fmt.Sprintf(i18n.T("%s, %s até %s"), day, start, end)
 }
 
 // --- criar -----------------------------------------------------------------------
@@ -170,39 +176,39 @@ func (a *App) showNewEvent(chat string) {
 		return
 	}
 	d := &eventDialog{chat: chat}
-	win, body := a.newDialog("Novo evento", 440, -1)
+	win, body := a.newDialog(i18n.T("Novo evento"), 440, -1)
 	d.win = win
 	body.AddCSSClass("dialog-body")
 	body.SetSpacing(12)
-	d.name, d.errName = eventField(body, "Nome", "Nome do evento")
+	d.name, d.errName = eventField(body, i18n.T("Nome"), i18n.T("Nome do evento"))
 	d.name.SetMaxLength(100)
 	when := hbox(12)
 	when.SetHomogeneous(true)
-	d.start, d.errStart = eventField(when, "Começa", "dd/mm/aaaa hh:mm")
-	d.end, d.errEnd = eventField(when, "Termina (opcional)", "dd/mm/aaaa hh:mm")
+	d.start, d.errStart = eventField(when, i18n.T("Começa"), i18n.T("dd/mm/aaaa hh:mm"))
+	d.end, d.errEnd = eventField(when, i18n.T("Termina (opcional)"), i18n.T("dd/mm/aaaa hh:mm"))
 	body.Append(when)
-	d.loc, _ = eventField(body, "Local", "Endereço ou lugar")
-	d.desc, _ = eventField(body, "Descrição", "Detalhes para os convidados")
+	d.loc, _ = eventField(body, i18n.T("Local"), i18n.T("Endereço ou lugar"))
+	d.desc, _ = eventField(body, i18n.T("Descrição"), i18n.T("Detalhes para os convidados"))
 	d.desc.SetMaxLength(2048)
 	// começa: a próxima hora cheia de amanhã (fácil de ajustar)
 	d.start.SetText(time.Now().Add(24 * time.Hour).Truncate(time.Hour).Add(time.Hour).Format(eventDateFmt))
 	for _, e := range []*gtk.Entry{d.start, d.end} {
 		e.SetIconFromIconName(gtk.EntryIconSecondary, "x-office-calendar-symbolic")
-		e.SetIconTooltipText(gtk.EntryIconSecondary, "Escolher o dia")
+		e.SetIconTooltipText(gtk.EntryIconSecondary, i18n.T("Escolher o dia"))
 		ent := e
 		e.ConnectIconPress(func(gtk.EntryIconPosition) { a.pickEventDay(d, ent) })
 	}
-	d.guests = gtk.NewCheckButtonWithLabel("Permitir levar acompanhante")
-	d.remind = gtk.NewCheckButtonWithLabel("Lembrar 1 hora antes (aviso no celular)")
+	d.guests = gtk.NewCheckButtonWithLabel(i18n.T("Permitir levar acompanhante"))
+	d.remind = gtk.NewCheckButtonWithLabel(i18n.T("Lembrar 1 hora antes (aviso no celular)"))
 	body.Append(d.guests)
 	body.Append(d.remind)
 	btns := hbox(10)
 	btns.SetHAlign(gtk.AlignEnd)
 	btns.SetMarginTop(6)
-	cancel := gtk.NewButtonWithLabel("Cancelar")
+	cancel := gtk.NewButtonWithLabel(i18n.T("Cancelar"))
 	cancel.AddCSSClass("secondary")
 	cancel.ConnectClicked(func() { a.closeWindow(win) })
-	d.send = gtk.NewButtonWithLabel("Enviar")
+	d.send = gtk.NewButtonWithLabel(i18n.T("Enviar"))
 	d.send.AddCSSClass("primary")
 	d.send.ConnectClicked(func() { a.submitEvent(d) })
 	btns.Append(cancel)
@@ -234,7 +240,7 @@ func (a *App) pickEventDay(d *eventDialog, e *gtk.Entry) {
 	cal.AddCSSClass("task-cal")
 	cal.SelectDay(glib.NewDateTimeLocal(t.Year(), int(t.Month()), t.Day(), 12, 0, 0))
 	x, y := below(e)
-	a.popup(e, x, y, cal, []menuItem{{label: "Usar este dia", icon: "x-office-calendar-symbolic", fn: func() {
+	a.popup(e, x, y, cal, []menuItem{{label: i18n.T("Usar este dia"), icon: "x-office-calendar-symbolic", fn: func() {
 		h, m := t.Hour(), t.Minute()
 		if strings.TrimSpace(e.Text()) == "" && e != d.start {
 			h, m = t.Add(time.Hour).Hour(), t.Minute() // término: uma hora depois do início
@@ -256,16 +262,16 @@ func (d *eventDialog) eventFromForm(now time.Time) (model.EventInfo, bool) {
 		l.SetVisible(err != "")
 		return err == ""
 	}
-	ok := show(d.errName, map[bool]string{true: "Dê um nome ao evento", false: ""}[e.Name == ""])
+	ok := show(d.errName, map[bool]string{true: i18n.T("Dê um nome ao evento"), false: ""}[e.Name == ""])
 	startErr := ""
 	st, err := parseWhen(d.start.Text(), now, time.Time{})
 	switch {
 	case strings.TrimSpace(d.start.Text()) == "":
-		startErr = "Informe quando começa"
+		startErr = i18n.T("Informe quando começa")
 	case err != nil:
-		startErr = eventCap(err.Error())
+		startErr = eventCap(i18n.T(err.Error()))
 	case st.Before(now.Add(-time.Minute)):
-		startErr = "Esse horário já passou"
+		startErr = i18n.T("Esse horário já passou")
 	default:
 		e.Start = st.Unix()
 	}
@@ -275,9 +281,9 @@ func (d *eventDialog) eventFromForm(now time.Time) (model.EventInfo, bool) {
 		en, err := parseWhen(txt, now, st)
 		switch {
 		case err != nil:
-			endErr = eventCap(err.Error())
+			endErr = eventCap(i18n.T(err.Error()))
 		case e.Start != 0 && !en.After(st):
-			endErr = "O término precisa ser depois do início"
+			endErr = i18n.T("O término precisa ser depois do início")
 		default:
 			e.End = en.Unix()
 		}
@@ -333,20 +339,18 @@ func (a *App) submitEvent(d *eventDialog) {
 func eventCounts(e *model.EventInfo) string {
 	var parts []string
 	plural := func(n int, one, many string) {
-		if n == 1 {
-			parts = append(parts, "1 "+one)
-		} else if n > 1 {
-			parts = append(parts, fmt.Sprintf("%d %s", n, many))
+		if n > 0 {
+			parts = append(parts, fmt.Sprintf(i18n.N(n, one, many), n))
 		}
 	}
-	plural(e.Count(model.EventGoing), "vai", "vão")
-	plural(e.Count(model.EventMaybe), "talvez", "talvez")
-	plural(e.Count(model.EventNotGoing), "não vai", "não vão")
+	plural(e.Count(model.EventGoing), "%d vai", "%d vão")
+	plural(e.Count(model.EventMaybe), "%d talvez", "%d talvez")
+	plural(e.Count(model.EventNotGoing), "%d não vai", "%d não vão")
 	if guests := eventGuests(e); guests > 0 {
 		parts[0] += fmt.Sprintf(" (+%d)", guests)
 	}
 	if len(parts) == 0 {
-		return "Ninguém respondeu ainda"
+		return i18n.T("Ninguém respondeu ainda")
 	}
 	return strings.Join(parts, " · ")
 }
@@ -376,6 +380,7 @@ func eventPeople(e *model.EventInfo, r model.EventResponse) []string {
 	return out
 }
 
+// rótulos traduzidos na exibição
 var eventChoices = []struct {
 	r     model.EventResponse
 	label string
@@ -398,7 +403,7 @@ func (cv *chatView) eventBox(r *msgRow, bubble *gtk.Box) {
 	leaf.SetVAlign(gtk.AlignStart)
 	if e.Start > 0 {
 		st := time.Unix(e.Start, 0)
-		leafText(strings.ToUpper(string([]rune(months[st.Month()-1])[:3])), "event-leaf-month")
+		leafText(strings.ToUpper(string([]rune(monthName(st.Month()))[:3])), "event-leaf-month")
 		leafText(strconv.Itoa(st.Day()), "event-leaf-day")
 	} else {
 		leafText("—", "event-leaf-month")
@@ -409,7 +414,7 @@ func (cv *chatView) eventBox(r *msgRow, bubble *gtk.Box) {
 	titles.SetVAlign(gtk.AlignCenter)
 	title := wrapped("", "event-title")
 	title.SetMaxWidthChars(30)
-	name := orStr(e.Name, "Evento")
+	name := orStr(e.Name, i18n.T("Evento"))
 	if e.Canceled {
 		title.SetMarkup("<s>" + escape(name) + "</s>")
 	} else {
@@ -426,9 +431,9 @@ func (cv *chatView) eventBox(r *msgRow, bubble *gtk.Box) {
 	past := e.Past(now)
 	switch {
 	case e.Canceled:
-		box.Append(label("Evento cancelado", "event-tag", "canceled"))
+		box.Append(label(i18n.T("Evento cancelado"), "event-tag", "canceled"))
 	case past:
-		box.Append(label("Este evento já aconteceu", "event-tag"))
+		box.Append(label(i18n.T("Este evento já aconteceu"), "event-tag"))
 	}
 	if e.Location != "" {
 		l := wrapped(e.Location, "event-loc")
@@ -441,7 +446,7 @@ func (cv *chatView) eventBox(r *msgRow, bubble *gtk.Box) {
 		box.Append(l)
 	}
 	if e.Guests {
-		box.Append(label("Pode levar acompanhante", "event-desc"))
+		box.Append(label(i18n.T("Pode levar acompanhante"), "event-desc"))
 	}
 	box.Append(hbox(0, "card-sep"))
 
@@ -449,7 +454,7 @@ func (cv *chatView) eventBox(r *msgRow, bubble *gtk.Box) {
 	count.SetXAlign(0)
 	if len(e.Responses) > 0 {
 		count.AddCSSClass("click")
-		count.SetTooltipText("Ver quem respondeu")
+		count.SetTooltipText(i18n.T("Ver quem respondeu"))
 		mm := *m
 		clickable(count, func() { a.showEventReplies(&mm) })
 	}
@@ -482,12 +487,12 @@ func (cv *chatView) eventBox(r *msgRow, bubble *gtk.Box) {
 		btns.SetHomogeneous(true)
 		btns.SetMarginTop(4)
 		for _, ch := range eventChoices {
-			b := gtk.NewButtonWithLabel(ch.label)
+			b := gtk.NewButtonWithLabel(i18n.T(ch.label))
 			b.AddCSSClass("event-btn")
 			b.SetFocusOnClick(false) // o cartão é refeito ao responder: o foco não pode ficar preso nele
 			if ch.r == mine {
 				b.AddCSSClass("on")
-				b.SetLabel("✓ " + ch.label)
+				b.SetLabel("✓ " + i18n.T(ch.label))
 			}
 			resp, chat, id := ch.r, m.ChatJID, m.ID
 			b.ConnectClicked(func() { cv.respondEvent(chat, id, resp) })
@@ -512,7 +517,7 @@ func (cv *chatView) respondEvent(chat, id string, r model.EventResponse) {
 // showEventReplies lista quem respondeu, por resposta.
 func (a *App) showEventReplies(m *model.Message) {
 	e, _ := model.ParseEvent(m)
-	win, body := a.newDialog("Respostas: "+orStr(e.Name, "Evento"), 380, 460)
+	win, body := a.newDialog(fmt.Sprintf(i18n.T("Respostas: %s"), orStr(e.Name, i18n.T("Evento"))), 380, 460)
 	sc := gtk.NewScrolledWindow()
 	sc.SetPolicy(gtk.PolicyNever, gtk.PolicyAutomatic)
 	sc.SetVExpand(true)
@@ -528,7 +533,7 @@ func (a *App) showEventReplies(m *model.Message) {
 		if len(people) == 0 {
 			continue
 		}
-		list.Append(label(fmt.Sprintf("%s (%d)", sec.title, len(people)), "info-label", "event-section"))
+		list.Append(label(fmt.Sprintf("%s (%d)", i18n.T(sec.title), len(people)), "info-label", "event-section"))
 		for _, j := range people {
 			row := hbox(12, "person-row")
 			av := newAvatar(36)
@@ -543,7 +548,7 @@ func (a *App) showEventReplies(m *model.Message) {
 			col.SetVAlign(gtk.AlignCenter)
 			col.Append(ellipsized(name, "info-value"))
 			if g := e.Responses[j].Guests; g > 0 {
-				col.Append(label(fmt.Sprintf("+%d acompanhante(s)", g), "info-label"))
+				col.Append(label(fmt.Sprintf(i18n.T("+%d acompanhante(s)"), g), "info-label"))
 			}
 			if j == self {
 				row.AddCSSClass("event-me")
@@ -575,8 +580,8 @@ func (cv *chatView) eventItems(m *model.Message) []menuItem {
 		return nil
 	}
 	chat, id := m.ChatJID, m.ID
-	return []menuItem{{label: "Cancelar evento", icon: "x-office-calendar-symbolic", danger: true, fn: func() {
-		a.confirm("Cancelar evento?", "O evento será marcado como cancelado para todos na conversa.", "Cancelar evento", func() {
+	return []menuItem{{label: i18n.T("Cancelar evento"), icon: "x-office-calendar-symbolic", danger: true, fn: func() {
+		a.confirm(i18n.T("Cancelar evento?"), i18n.T("O evento será marcado como cancelado para todos na conversa."), i18n.T("Cancelar evento"), func() {
 			a.run("cancelar o evento", func() error { return be.CancelEvent(chat, id) })
 		})
 	}}}
@@ -607,11 +612,11 @@ func (a *App) shotEvent(name string) {
 		return
 	}
 	st := time.Now().AddDate(0, 0, 5).Truncate(time.Hour)
-	d.name.SetText("Churrasco da turma")
+	d.name.SetText("Churrasco da turma") // i18n: não traduz (captura)
 	d.start.SetText(time.Date(st.Year(), st.Month(), st.Day(), 12, 0, 0, 0, time.Local).Format(eventDateFmt))
 	d.end.SetText(time.Date(st.Year(), st.Month(), st.Day(), 18, 0, 0, 0, time.Local).Format(eventDateFmt))
-	d.loc.SetText("Rua das Flores, 100")
-	d.desc.SetText("Cada um leva uma bebida")
+	d.loc.SetText("Rua das Flores, 100")      // i18n: não traduz (captura)
+	d.desc.SetText("Cada um leva uma bebida") // i18n: não traduz (captura)
 	d.guests.SetActive(true)
 }
 

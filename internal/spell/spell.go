@@ -18,6 +18,8 @@ import (
 
 	"github.com/blevesearch/vellum"
 	"github.com/blevesearch/vellum/levenshtein"
+
+	"whats-go/internal/i18n"
 )
 
 // ErrUnavailable: não há índice para o idioma pedido (ou a opção é "off").
@@ -75,7 +77,7 @@ func Unavailable(dirs []string) string {
 			return ""
 		}
 	}
-	return "Os dicionários do corretor não foram encontrados nesta instalação."
+	return i18n.T("Os dicionários do corretor não foram encontrados nesta instalação.")
 }
 
 // langs traduz a opção em idiomas ("" = idioma do sistema).
@@ -294,7 +296,7 @@ func unaccent(r rune) rune {
 
 // neighbors diz se as duas letras são teclas vizinhas na mesma fileira do teclado.
 func neighbors(a, b rune) bool {
-	for _, row := range []string{"qwertyuiop", "asdfghjklç", "zxcvbnm"} {
+	for _, row := range []string{"qwertyuiop", "asdfghjklç", "zxcvbnm"} { // i18n: não traduz
 		if i := strings.IndexRune(row, a); i >= 0 {
 			j := strings.IndexRune(row, b)
 			return j >= 0 && (i-j == 1 || j-i == 1)
@@ -305,7 +307,7 @@ func neighbors(a, b rune) bool {
 
 // similar diz se as letras costumam ser trocadas por soarem parecido.
 func similar(a, b rune) bool {
-	for _, p := range []string{"sz", "sc", "cç", "sç", "ck", "gj", "iy", "uw", "xz"} {
+	for _, p := range []string{"sz", "sc", "cç", "sç", "ck", "gj", "iy", "uw", "xz"} { // i18n: não traduz
 		if strings.ContainsRune(p, a) && strings.ContainsRune(p, b) && a != b {
 			return true
 		}

@@ -4,24 +4,38 @@ import (
 	"database/sql"
 	"strings"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
 const chatCols = `jid, name, is_group, last_ts, last_preview, last_from_me, last_status,
 	unread, pinned, muted_until, archived, avatar_path,
-	COALESCE((SELECT sender_jid || char(10) || sender_name FROM messages
-		WHERE chat_jid = chats.jid AND id = chats.last_id AND chats.is_group AND NOT from_me), '')`
+	COALESCE((SELECT type || char(10) || CASE WHEN chats.is_group AND NOT from_me
+		THEN sender_jid || char(10) || sender_name ELSE '' END FROM messages
+		WHERE chat_jid = chats.jid AND id = chats.last_id), '')`
 
 const chatOrder = ` ORDER BY pinned DESC, last_ts DESC, jid`
 
 func scanChat(sc interface{ Scan(...any) error }) (model.Chat, error) {
 	var c model.Chat
 	var st int
-	var sender string // "jid\nnome" da última mensagem recebida em grupo
+	var last string // "tipo\njid\nnome" da última mensagem; jid e nome só se recebida em grupo
 	err := sc.Scan(&c.JID, &c.Name, &c.IsGroup, &c.LastTS, &c.LastPreview, &c.LastFromMe, &st,
-		&c.Unread, &c.Pinned, &c.MutedUntil, &c.Archived, &c.AvatarPath, &sender)
+		&c.Unread, &c.Pinned, &c.MutedUntil, &c.Archived, &c.AvatarPath, &last)
 	c.LastStatus = model.Status(st)
+	if c.Name == "Você" { // a conversa com o próprio número é gravada com este nome
+		c.Name = i18n.T(c.Name)
+	}
+	typ, sender, _ := strings.Cut(last, "\n")
 	c.LastSender, c.LastSenderName, _ = strings.Cut(sender, "\n")
+	// a prévia é gravada em português; texto escrito pela pessoa não passa pela tradução
+	switch model.MsgType(typ) {
+	case "", model.TypeText:
+	case model.TypeSystem, model.TypeUnsupported:
+		c.LastPreview = i18n.Stored(c.LastPreview)
+	default:
+		c.LastPreview = i18n.StoredLabel(c.LastPreview)
+	}
 	return c, err
 }
 

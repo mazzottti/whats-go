@@ -43,6 +43,7 @@ import (
 	"go.mau.fi/whatsmeow/store"
 	"go.mau.fi/whatsmeow/types/events"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -297,7 +298,7 @@ func (c *Client) SetFavoriteSticker(chatJID, msgID string, fav bool) error {
 		return err
 	}
 	if m == nil || m.Type != model.TypeSticker {
-		return errors.New("a mensagem não é uma figurinha")
+		return errors.New(i18n.T("a mensagem não é uma figurinha"))
 	}
 	key := stickerKey(m)
 	if !fav {
@@ -390,7 +391,7 @@ func (c *Client) StickerFile(ctx context.Context, s model.Sticker) (string, erro
 	}
 	meta, err := decodeMeta(s.Meta)
 	if err != nil {
-		return "", errors.New("figurinha sem dados para baixar")
+		return "", errors.New(i18n.T("figurinha sem dados para baixar"))
 	}
 	path := c.stickerCachePath(s.Key, s.Lottie)
 	if !fileExists(path) {
@@ -432,7 +433,7 @@ func (c *Client) StickerSound(ctx context.Context, chatJID, msgID string) (strin
 	}
 	meta, err := decodeMeta(m.MediaMeta)
 	if err != nil || meta.Audio == nil {
-		return "", errors.New("esta figurinha não tem som")
+		return "", errors.New(i18n.T("esta figurinha não tem som"))
 	}
 	path := c.cachePath(&model.Message{ChatJID: m.ChatJID, ID: m.ID + "-som", Mime: meta.Audio.Mime})
 	if fileExists(path) {
@@ -447,7 +448,7 @@ func (c *Client) StickerSound(ctx context.Context, chatJID, msgID string) (strin
 	}
 	if err := downloadTo(ctx, cli, meta.Audio, path); err != nil {
 		if linkGone(err) {
-			return "", errors.New("o som desta figurinha não está mais disponível no servidor")
+			return "", errors.New(i18n.T("o som desta figurinha não está mais disponível no servidor"))
 		}
 		return "", ptErr("baixar o som da figurinha", err)
 	}
@@ -476,7 +477,7 @@ func downloadSticker(ctx context.Context, cli *whatsmeow.Client, meta *mediaMeta
 		err = cerr
 	}
 	if err == nil && !isStickerFile(tmp) {
-		err = errors.New("o arquivo baixado não é uma figurinha (nem WebP nem Lottie)")
+		err = errors.New(i18n.T("o arquivo baixado não é uma figurinha (nem WebP nem Lottie)"))
 	}
 	if err != nil {
 		os.Remove(tmp)
@@ -865,7 +866,7 @@ func (c *Client) readPhoneFavorites(ctx context.Context) (int, error) {
 		return 0, err
 	}
 	dev := &store.Device{AppStateKeys: cli.Store.AppStateKeys, AppState: noAppStateStore{}}
-	proc := appstate.NewProcessor(dev, c.log.Sub("Figurinhas"))
+	proc := appstate.NewProcessor(dev, c.log.Sub("Figurinhas")) // i18n: não traduz
 	found := map[string]phoneFav{}
 	for _, name := range stickerCollections {
 		state := appstate.HashState{}

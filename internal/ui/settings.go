@@ -1,14 +1,15 @@
 package ui
 
 import (
+	"fmt"
 	"time"
 
 	coreglib "github.com/diamondburned/gotk4/pkg/core/glib"
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 	"github.com/diamondburned/gotk4/pkg/pango"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
-	"whats-go/internal/spell"
 )
 
 // settingsUI é o painel de configurações na coluna esquerda: a tela inicial lista as
@@ -38,6 +39,9 @@ type settingsUI struct {
 	closed                                      bool
 	saveIcon                                    *gtk.Image
 	saveMsg                                     *gtk.Label
+	appLang                                     map[string]*gtk.CheckButton // language.go
+	langNote                                    *gtk.Label
+	langBox                                     *gtk.Box // oferta de reinício
 	saveGen                                     int
 }
 
@@ -50,13 +54,13 @@ func (s *settingsUI) saved() {
 	}
 	s.saveGen++
 	gen := s.saveGen
-	s.saveMsg.SetText("Alteração salva")
+	s.saveMsg.SetText(i18n.T("Alteração salva"))
 	s.saveMsg.AddCSSClass("set-saved")
 	s.foot.AddCSSClass("saved")
 	s.saveIcon.SetVisible(true)
 	coreglib.TimeoutAdd(3000, func() bool {
 		if !s.closed && s.saveGen == gen {
-			s.saveMsg.SetText(settingsAutoSave)
+			s.saveMsg.SetText(i18n.T(settingsAutoSave))
 			s.saveMsg.RemoveCSSClass("set-saved")
 			s.foot.RemoveCSSClass("saved")
 			s.saveIcon.SetVisible(false)
@@ -103,8 +107,9 @@ var privFields = []struct {
 
 var settingsSections = []struct{ key, title, sub, icon string }{
 	{"appearance", "Aparência", "Tema claro ou escuro, cor do balão", "preferences-desktop-appearance-symbolic"},
+	{"language", "Idioma", "Aplicativo, transcrição e corretor", iconLanguage},
 	{"notify", "Notificações", "Mensagens, prévia e som", "preferences-system-notifications-symbolic"},
-	{"chats", "Conversas", "Tecla Enter, transcrição de áudios, corretor, chamadas", iconChats},
+	{"chats", "Conversas", "Tecla Enter, transcrição automática, chamadas", iconChats},
 	{"media", "Mídia", "Download automático, espaço do cache", "folder-pictures-symbolic"},
 	{"privacy", "Privacidade", "Visto por último, foto, contatos bloqueados", "security-high-symbolic"},
 	{"account", "Conta", "Número vinculado, desconectar", "avatar-default-symbolic"},
@@ -115,7 +120,7 @@ func dropDown(cs []choice, cur string) *gtk.DropDown {
 	names := make([]string, len(cs))
 	sel := 0
 	for i, c := range cs {
-		names[i] = c.label
+		names[i] = i18n.T(c.label)
 		if c.value == cur {
 			sel = i
 		}
@@ -188,7 +193,7 @@ func (a *App) showSettings(section string) {
 		return
 	}
 	s := &settingsUI{theme: map[string]*gtk.CheckButton{}, bubble: map[string]*gtk.CheckButton{}, priv: map[string]*gtk.DropDown{}}
-	p := a.openPanel("settings", "Configurações", false)
+	p := a.openPanel("settings", i18n.T("Configurações"), false)
 	s.panel = p
 	s.stack = gtk.NewStack()
 	s.stack.SetVExpand(true)
@@ -204,6 +209,8 @@ func (a *App) showSettings(section string) {
 		switch sec.key {
 		case "appearance":
 			page = s.buildAppearance(a)
+		case "language":
+			page = s.buildLanguage(a)
 		case "notify":
 			page = s.buildNotify(a)
 		case "chats":
@@ -225,7 +232,7 @@ func (a *App) showSettings(section string) {
 	s.saveIcon = icon("object-select-symbolic", 16, "set-saved")
 	s.saveIcon.SetVisible(false)
 	s.foot.Append(s.saveIcon)
-	s.saveMsg = wrapped(settingsAutoSave, "set-foot-msg")
+	s.saveMsg = wrapped(i18n.T(settingsAutoSave), "set-foot-msg")
 	s.saveMsg.SetHExpand(true)
 	s.saveMsg.SetXAlign(0)
 	s.foot.Append(s.saveMsg)
@@ -255,9 +262,9 @@ func (s *settingsUI) buildHome(a *App) gtk.Widgetter {
 	s.meAv = newAvatar(96)
 	s.meAv.box.SetHAlign(gtk.AlignCenter)
 	jid := a.be.SelfJID()
-	s.meAv.set(a, jid, "Você", "")
+	s.meAv.set(a, jid, i18n.T("Você"), "")
 	me.Append(s.meAv.box)
-	s.meName = label("Você", "set-me-name")
+	s.meName = label(i18n.T("Você"), "set-me-name")
 	s.meName.SetXAlign(0.5)
 	s.meName.SetEllipsize(pango.EllipsizeEnd)
 	me.Append(s.meName)
@@ -265,7 +272,7 @@ func (s *settingsUI) buildHome(a *App) gtk.Widgetter {
 	s.mePhone.SetXAlign(0.5)
 	me.Append(s.mePhone)
 	if a.ex() != nil {
-		me.SetTooltipText("Abrir o perfil")
+		me.SetTooltipText(i18n.T("Abrir o perfil"))
 		clickable(me, func() { a.showProfile() })
 	}
 	if jid == "" {
@@ -276,7 +283,7 @@ func (s *settingsUI) buildHome(a *App) gtk.Widgetter {
 	s.nav = gtk.NewListBox()
 	s.nav.AddCSSClass("set-nav")
 	s.nav.SetSelectionMode(gtk.SelectionNone)
-	setAccessibleLabel(s.nav, "Seções das configurações")
+	setAccessibleLabel(s.nav, i18n.T("Seções das configurações"))
 	navRow := func(iconName, title, sub string) {
 		row := hbox(18, "set-nav-row")
 		row.Append(icon(iconName, 20, "set-nav-icon"))
@@ -289,14 +296,14 @@ func (s *settingsUI) buildHome(a *App) gtk.Widgetter {
 		s.nav.Append(row)
 	}
 	if a.ex() != nil {
-		navRow("avatar-default-symbolic", "Perfil", "Nome, foto do perfil e recado")
+		navRow("avatar-default-symbolic", i18n.T("Perfil"), i18n.T("Nome, foto do perfil e recado"))
 		s.keys = append(s.keys, "profile")
 	}
 	for _, sec := range settingsSections {
 		if sec.key == "privacy" && a.ex() == nil {
 			continue
 		}
-		navRow(sec.icon, sec.title, sec.sub)
+		navRow(sec.icon, i18n.T(sec.title), i18n.T(sec.sub))
 		s.keys = append(s.keys, sec.key)
 	}
 	s.nav.ConnectRowActivated(func(row *gtk.ListBoxRow) {
@@ -318,7 +325,7 @@ func (s *settingsUI) buildHome(a *App) gtk.Widgetter {
 
 // setMe atualiza a foto e o nome da tela inicial com o perfil lido.
 func (s *settingsUI) setMe(a *App, p *model.Profile) {
-	name := orStr(p.Name, "Você")
+	name := orStr(p.Name, i18n.T("Você"))
 	s.meName.SetText(name)
 	if p.Phone != "" {
 		s.mePhone.SetText(p.Phone)
@@ -338,13 +345,13 @@ func (s *settingsUI) open(section string) {
 	s.stack.SetVisibleChildName(section)
 	p := s.panel
 	if section == "home" {
-		p.title.SetText("Configurações")
+		p.title.SetText(i18n.T("Configurações"))
 		p.setBack(false)
 		return
 	}
 	for _, sec := range settingsSections {
 		if sec.key == section {
-			p.title.SetText(sec.title)
+			p.title.SetText(i18n.T(sec.title))
 		}
 	}
 	p.setBack(true)
@@ -354,12 +361,12 @@ func (s *settingsUI) open(section string) {
 }
 
 func (s *settingsUI) buildAppearance(a *App) gtk.Widgetter {
-	sc, box := sectionPage("Aparência")
-	box.Append(label("Tema", "set-group"))
+	sc, box := sectionPage(i18n.T("Aparência"))
+	box.Append(label(i18n.T("Tema"), "set-group"))
 	cur := a.theme.forced
 	var first *gtk.CheckButton
 	for _, t := range []choice{{"", "Padrão do sistema"}, {"light", "Claro"}, {"dark", "Escuro"}} {
-		cb := gtk.NewCheckButtonWithLabel(t.label)
+		cb := gtk.NewCheckButtonWithLabel(i18n.T(t.label))
 		cb.AddCSSClass("set-radio")
 		if first == nil {
 			first = cb
@@ -377,11 +384,11 @@ func (s *settingsUI) buildAppearance(a *App) gtk.Widgetter {
 		box.Append(cb)
 	}
 	box.Append(wrapped("O tema escolhido vale na hora para todas as janelas.", "set-sub", "set-note"))
-	box.Append(label("Cor do balão das mensagens enviadas", "set-group"))
+	box.Append(label(i18n.T("Cor do balão das mensagens enviadas"), "set-group"))
 	curB := a.theme.bubble
 	var firstB *gtk.CheckButton
 	for _, t := range []choice{{"", "Verde"}, {"blue", "Azul escuro"}} {
-		cb := gtk.NewCheckButtonWithLabel(t.label)
+		cb := gtk.NewCheckButtonWithLabel(i18n.T(t.label))
 		cb.AddCSSClass("set-radio")
 		if firstB == nil {
 			firstB = cb
@@ -427,13 +434,13 @@ func (s *settingsUI) bindDrop(a *App, dd *gtk.DropDown, cs []choice, key string,
 }
 
 func (s *settingsUI) buildNotify(a *App) gtk.Widgetter {
-	sc, box := sectionPage("Notificações")
+	sc, box := sectionPage(i18n.T("Notificações"))
 	s.notify = newSwitch(a.settingOn(model.SetNotify, true))
 	s.notifyPrev = newSwitch(a.settingOn(model.SetNotifyPreview, true))
 	s.notifySound = newSwitch(a.settingOn(model.SetNotifySound, false))
-	box.Append(settingRow("Notificações de mensagens", "Avisar quando chegar mensagem com a janela fora de foco.", s.notify))
-	box.Append(settingRow("Mostrar prévia", "Exibir o texto da mensagem na notificação.", s.notifyPrev))
-	box.Append(settingRow("Som", "Tocar o aviso sonoro do sistema ao notificar.", s.notifySound))
+	box.Append(settingRow(i18n.T("Notificações de mensagens"), i18n.T("Avisar quando chegar mensagem com a janela fora de foco."), s.notify))
+	box.Append(settingRow(i18n.T("Mostrar prévia"), i18n.T("Exibir o texto da mensagem na notificação."), s.notifyPrev))
+	box.Append(settingRow(i18n.T("Som"), i18n.T("Tocar o aviso sonoro do sistema ao notificar."), s.notifySound))
 	sync := func(on bool) {
 		s.notifyPrev.SetSensitive(on)
 		s.notifySound.SetSensitive(on)
@@ -446,56 +453,43 @@ func (s *settingsUI) buildNotify(a *App) gtk.Widgetter {
 }
 
 func (s *settingsUI) buildChats(a *App) gtk.Widgetter {
-	sc, box := sectionPage("Conversas")
+	sc, box := sectionPage(i18n.T("Conversas"))
 	s.enterSends = newSwitch(a.settingOn(model.SetEnterSends, true))
-	box.Append(settingRow("Enter envia a mensagem", "Desligado: Enter quebra a linha e Ctrl+Enter envia.", s.enterSends))
+	box.Append(settingRow(i18n.T("Enter envia a mensagem"), i18n.T("Desligado: Enter quebra a linha e Ctrl+Enter envia."), s.enterSends))
 	s.bindSwitch(a, s.enterSends, model.SetEnterSends, nil)
-	box.Append(label("Transcrição de áudios", "set-group"))
+	box.Append(label(i18n.T("Transcrição de áudios"), "set-group"))
 	s.autoTrans = newSwitch(a.settingOn(model.SetAutoTranscribe, false))
-	box.Append(settingRow("Transcrever automaticamente", "Ao abrir uma conversa, transcreve as mensagens de voz recebidas (uma por vez, no computador).", s.autoTrans))
+	box.Append(settingRow(i18n.T("Transcrever automaticamente"), i18n.T("Ao abrir uma conversa, transcreve as mensagens de voz recebidas (uma por vez, no computador)."), s.autoTrans))
 	s.bindSwitch(a, s.autoTrans, model.SetAutoTranscribe, func(on bool) {
 		if on {
 			a.autoTranscribe()
 		}
 	})
-	s.lang = dropDown(langChoices, a.setting(model.SetWhisperLang, "auto"))
-	box.Append(settingRow("Idioma da transcrição", "", s.lang))
-	s.bindDrop(a, s.lang, langChoices, model.SetWhisperLang, nil)
-	box.Append(label("Corretor ortográfico", "set-group"))
-	s.spell = dropDown(spellChoices, a.setting(model.SetSpellLang, "auto"))
-	note := "Sublinha as palavras erradas (Automático usa o idioma do sistema). Clique com o botão direito numa palavra sublinhada para ver sugestões."
-	if why := spell.Unavailable(a.o.SpellDirs); why != "" {
-		s.spell.SetSensitive(false)
-		note = why
-	}
-	box.Append(settingRow("Idioma", "", s.spell))
-	box.Append(wrapped(note, "set-sub", "set-note"))
-	s.bindDrop(a, s.spell, spellChoices, model.SetSpellLang, a.chat.composer.spell.apply)
 	s.buildCalls(a, box)
 	return sc
 }
 
 func (s *settingsUI) buildMedia(a *App) gtk.Widgetter {
-	sc, box := sectionPage("Mídia")
+	sc, box := sectionPage(i18n.T("Mídia"))
 	s.autoDL = dropDown(autoDLChoices, a.setting(model.SetAutoDownload, "none"))
-	box.Append(settingRow("Download automático", "Mídia recebida baixada sem clicar.", s.autoDL))
+	box.Append(settingRow(i18n.T("Download automático"), i18n.T("Mídia recebida baixada sem clicar."), s.autoDL))
 	s.bindDrop(a, s.autoDL, autoDLChoices, model.SetAutoDownload, nil)
 	s.cache = dropDown(cacheChoices, a.setting(model.SetCacheMaxMB, "300"))
-	box.Append(settingRow("Tamanho máximo do cache de mídia", "Os arquivos mais antigos são apagados do disco ao passar deste limite.", s.cache))
+	box.Append(settingRow(i18n.T("Tamanho máximo do cache de mídia"), i18n.T("Os arquivos mais antigos são apagados do disco ao passar deste limite."), s.cache))
 	s.bindDrop(a, s.cache, cacheChoices, model.SetCacheMaxMB, nil)
 	return sc
 }
 
 func (s *settingsUI) buildPrivacy(a *App) gtk.Widgetter {
-	sc, box := sectionPage("Privacidade")
-	s.privMsg = wrapped("Carregando…", "set-sub", "set-note")
+	sc, box := sectionPage(i18n.T("Privacidade"))
+	s.privMsg = wrapped(i18n.T("Carregando…"), "set-sub", "set-note")
 	box.Append(s.privMsg)
 	s.privBox = vbox(0)
 	s.privBox.SetVisible(false)
 	for _, f := range privFields {
 		dd := dropDown(f.opts, "")
 		s.priv[f.key] = dd
-		s.privBox.Append(settingRow(f.title, "", dd))
+		s.privBox.Append(settingRow(i18n.T(f.title), "", dd))
 		field, opts := f.field, f.opts
 		dd.NotifyProperty("selected", func() {
 			if s.loading {
@@ -511,7 +505,7 @@ func (s *settingsUI) buildPrivacy(a *App) gtk.Widgetter {
 		})
 	}
 	s.readRcpt = newSwitch(a.settingOn(model.SetReadReceipts, true))
-	s.privBox.Append(settingRow("Confirmações de leitura", "Desligado: ninguém vê quando você leu, e você também não vê as dos outros (em grupos continuam).", s.readRcpt))
+	s.privBox.Append(settingRow(i18n.T("Confirmações de leitura"), i18n.T("Desligado: ninguém vê quando você leu, e você também não vê as dos outros (em grupos continuam)."), s.readRcpt))
 	s.readRcpt.NotifyProperty("active", func() {
 		if s.loading {
 			return
@@ -530,7 +524,7 @@ func (s *settingsUI) buildPrivacy(a *App) gtk.Widgetter {
 		})
 	})
 	box.Append(s.privBox)
-	box.Append(label("Contatos bloqueados", "set-group"))
+	box.Append(label(i18n.T("Contatos bloqueados"), "set-group"))
 	s.blockedBox = vbox(0)
 	box.Append(s.blockedBox)
 	return sc
@@ -552,7 +546,7 @@ func (s *settingsUI) loadPrivacy(a *App) {
 			return
 		}
 		if err != nil || p == nil {
-			s.privMsg.SetText("Não foi possível ler a privacidade: " + friendlyErr(err))
+			s.privMsg.SetText(fmt.Sprintf(i18n.T("Não foi possível ler a privacidade: %s"), friendlyErr(err)))
 			s.privLoaded = false
 			return
 		}
@@ -584,11 +578,11 @@ func (s *settingsUI) loadBlocked(a *App) {
 		}
 		removeAll(s.blockedBox)
 		if err != nil {
-			s.blockedBox.Append(wrapped("Não foi possível ler a lista: "+friendlyErr(err), "set-sub", "set-note"))
+			s.blockedBox.Append(wrapped(fmt.Sprintf(i18n.T("Não foi possível ler a lista: %s"), friendlyErr(err)), "set-sub", "set-note"))
 			return
 		}
 		if len(cs) == 0 {
-			s.blockedBox.Append(wrapped("Nenhum contato bloqueado.", "set-sub", "set-note"))
+			s.blockedBox.Append(wrapped(i18n.T("Nenhum contato bloqueado."), "set-sub", "set-note"))
 			return
 		}
 		for _, c := range cs {
@@ -605,12 +599,12 @@ func (s *settingsUI) loadBlocked(a *App) {
 				col.Append(ellipsized(c.Phone, "set-sub"))
 			}
 			row.Append(col)
-			b := gtk.NewButtonWithLabel("Desbloquear")
+			b := gtk.NewButtonWithLabel(i18n.T("Desbloquear"))
 			b.AddCSSClass("secondary")
 			b.SetVAlign(gtk.AlignCenter)
 			jid := c.JID
 			b.ConnectClicked(func() {
-				a.confirm("Desbloquear "+name+"?", "Essa pessoa poderá enviar mensagens e ligar para você.", "Desbloquear", func() {
+				a.confirm(fmt.Sprintf(i18n.T("Desbloquear %s?"), name), i18n.T("Essa pessoa poderá enviar mensagens e ligar para você."), i18n.T("Desbloquear"), func() {
 					a.runThen("desbloquear", func() error {
 						ctx, cancel := a.opCtx(30 * time.Second)
 						defer cancel()
@@ -630,24 +624,24 @@ func (s *settingsUI) loadBlocked(a *App) {
 }
 
 func (s *settingsUI) buildAccount(a *App) gtk.Widgetter {
-	sc, box := sectionPage("Conta")
+	sc, box := sectionPage(i18n.T("Conta"))
 	num := phoneOf(a.be.SelfJID())
 	if a.be.SelfJID() == "" {
-		num = "nenhum aparelho pareado"
+		num = i18n.T("nenhum aparelho pareado")
 	}
-	box.Append(settingRow("Número vinculado", num, nil))
-	box.Append(settingRow("Este computador", "Conectado como aparelho vinculado. As mensagens ficam guardadas só neste computador.", nil))
-	out := gtk.NewButtonWithLabel("Desconectar")
+	box.Append(settingRow(i18n.T("Número vinculado"), num, nil))
+	box.Append(settingRow(i18n.T("Este computador"), i18n.T("Conectado como aparelho vinculado. As mensagens ficam guardadas só neste computador."), nil))
+	out := gtk.NewButtonWithLabel(i18n.T("Desconectar"))
 	out.AddCSSClass("secondary")
 	out.AddCSSClass("danger")
 	out.SetVAlign(gtk.AlignCenter)
 	out.ConnectClicked(func() { a.app.ActivateAction("logout", nil) })
-	box.Append(settingRow("Desconectar este aparelho", "Apaga a sessão; para voltar é preciso parear de novo.", out))
+	box.Append(settingRow(i18n.T("Desconectar este aparelho"), i18n.T("Apaga a sessão; para voltar é preciso parear de novo."), out))
 	return sc
 }
 
 func (s *settingsUI) buildAbout(a *App) gtk.Widgetter {
-	sc, box := sectionPage("Sobre")
+	sc, box := sectionPage(i18n.T("Sobre"))
 	top := vbox(8, "about-top")
 	top.Append(icon(model.AppID, 96))
 	n := label(model.AppName, "about-name")
@@ -655,16 +649,16 @@ func (s *settingsUI) buildAbout(a *App) gtk.Widgetter {
 	top.Append(n)
 	ver := a.o.Version
 	if ver == "" {
-		ver = "desenvolvimento"
+		ver = i18n.T("desenvolvimento")
 	}
-	v := label("Versão "+ver, "set-sub")
+	v := label(fmt.Sprintf(i18n.T("Versão %s"), ver), "set-sub")
 	v.SetXAlign(0.5)
 	top.Append(v)
 	box.Append(top)
 	for _, line := range []struct{ markup, class string }{
-		{"Cliente de WhatsApp desenvolvido em Go e GTK 4.", "set-title"},
-		{"Licença Apache 2.0", "set-sub"},
-		{`Criado por Mazzotti (<a href="https://github.com/mazzottti">@mazzottti</a>)`, "set-sub"},
+		{i18n.T("Cliente de WhatsApp desenvolvido em Go e GTK 4."), "set-title"},
+		{i18n.T("Licença Apache 2.0"), "set-sub"},
+		{fmt.Sprintf(i18n.T("Criado por %s"), `Mazzotti (<a href="https://github.com/mazzottti">@mazzottti</a>)`), "set-sub"},
 	} {
 		l := wrapped("", line.class)
 		l.SetMarkup(line.markup)

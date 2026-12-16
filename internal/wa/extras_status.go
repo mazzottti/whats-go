@@ -19,6 +19,7 @@ import (
 	"go.mau.fi/whatsmeow/types/events"
 	"google.golang.org/protobuf/proto"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -338,7 +339,7 @@ func (c *Client) StatusFeeds() ([]model.StatusFeed, error) {
 	for sender, items := range d.Feeds {
 		f := model.StatusFeed{SenderJID: sender, Name: c.DisplayName(sender)}
 		if sender == self {
-			f.Name = "Meu status"
+			f.Name = i18n.T("Meu status")
 		}
 		for _, it := range items {
 			path := it.Path
@@ -405,7 +406,7 @@ func (c *Client) DownloadStatus(ctx context.Context, senderJID, id string) (stri
 	}
 	meta, err := decodeMeta(it.Meta)
 	if err != nil {
-		return "", errors.New("este status não tem mídia para baixar")
+		return "", errors.New(i18n.T("este status não tem mídia para baixar"))
 	}
 	cli, err := c.readyWA()
 	if err != nil {
@@ -467,7 +468,7 @@ func (c *Client) MarkStatusSeen(ctx context.Context, senderJID, id string) error
 	}
 	cli, err := c.readyWA()
 	if err != nil {
-		return fmt.Errorf("status marcado como visto, mas o recibo não foi enviado: %w", err)
+		return fmt.Errorf(i18n.T("status marcado como visto, mas o recibo não foi enviado: %w"), err)
 	}
 	sender, err := types.ParseJID(firstNonEmpty(it.Sender, key))
 	if err != nil {
@@ -503,10 +504,10 @@ func (c *Client) statusAudience(ctx context.Context, cli *whatsmeow.Client) erro
 		}
 	}
 	if n == 0 {
-		return errors.New("ninguém receberia este status: a biblioteca só envia para contatos salvos na agenda (ou para a lista escolhida na privacidade do status)")
+		return errors.New(i18n.T("ninguém receberia este status: a biblioteca só envia para contatos salvos na agenda (ou para a lista escolhida na privacidade do status)"))
 	}
 	if n > statusMaxAudience {
-		return fmt.Errorf("publicar status para %d contatos não é confiável neste aplicativo (limite %d); publique pelo celular", n, statusMaxAudience)
+		return fmt.Errorf(i18n.T("publicar status para %d contatos não é confiável neste aplicativo (limite %d); publique pelo celular"), n, statusMaxAudience)
 	}
 	return nil
 }
@@ -518,10 +519,10 @@ var statusColors = []uint32{0xFF7ACBA5, 0xFF6E257E, 0xFF5696FF, 0xFFC1A03F, 0xFF
 func (c *Client) PostTextStatus(ctx context.Context, text string) error {
 	text = strings.TrimSpace(text)
 	if text == "" {
-		return errors.New("o status não pode ficar vazio")
+		return errors.New(i18n.T("o status não pode ficar vazio"))
 	}
 	if utf8.RuneCountInString(text) > statusMaxTextPost {
-		return errors.New("o status de texto pode ter no máximo 700 caracteres")
+		return errors.New(i18n.T("o status de texto pode ter no máximo 700 caracteres"))
 	}
 	cli, err := c.readyWA()
 	if err != nil {
@@ -559,20 +560,20 @@ func (c *Client) PostMediaStatus(ctx context.Context, path string, kind model.Ms
 	switch kind {
 	case model.TypeImage, model.TypeVideo, model.TypeGIF, model.TypeVoice:
 	default:
-		return fmt.Errorf("tipo de status não suportado: %s (use imagem, vídeo ou voz)", kind)
+		return fmt.Errorf(i18n.T("tipo de status não suportado: %s (use imagem, vídeo ou voz)"), kind)
 	}
 	st, err := os.Stat(path)
 	if err != nil {
-		return fmt.Errorf("arquivo não encontrado: %w", err)
+		return fmt.Errorf(i18n.T("arquivo não encontrado: %w"), err)
 	}
 	if !st.Mode().IsRegular() {
-		return errors.New("arquivo inválido")
+		return errors.New(i18n.T("arquivo inválido"))
 	}
 	if kind == model.TypeVoice {
 		caption = ""
 	}
 	if utf8.RuneCountInString(caption) > statusMaxTextPost {
-		return errors.New("a legenda pode ter no máximo 700 caracteres")
+		return errors.New(i18n.T("a legenda pode ter no máximo 700 caracteres"))
 	}
 	cli, err := c.readyWA()
 	if err != nil {
@@ -597,14 +598,14 @@ func (c *Client) PostMediaStatus(ctx context.Context, path string, kind model.Ms
 		case model.TypeVoice:
 			dst, wf, dur, err := c.media.ToVoiceNote(ctx, src)
 			if err != nil {
-				return fmt.Errorf("convertendo áudio: %w", err)
+				return fmt.Errorf(i18n.T("convertendo áudio: %w"), err)
 			}
 			src, m.Waveform, m.Duration = dst, wf, dur
 			cleanup = append(cleanup, dst)
 		case model.TypeGIF:
 			dst, err := c.media.ToMP4(ctx, src)
 			if err != nil {
-				return fmt.Errorf("convertendo GIF: %w", err)
+				return fmt.Errorf(i18n.T("convertendo GIF: %w"), err)
 			}
 			src = dst
 			cleanup = append(cleanup, dst)
@@ -612,7 +613,7 @@ func (c *Client) PostMediaStatus(ctx context.Context, path string, kind model.Ms
 			if baseMime(m.Mime) != "video/mp4" {
 				dst, err := c.media.ToMP4(ctx, src)
 				if err != nil {
-					return fmt.Errorf("convertendo vídeo: %w", err)
+					return fmt.Errorf(i18n.T("convertendo vídeo: %w"), err)
 				}
 				src = dst
 				cleanup = append(cleanup, dst)

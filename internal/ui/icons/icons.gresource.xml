@@ -23,6 +23,7 @@
     <file>wm-pin-symbolic.svg</file>
     <file>wm-keep-symbolic.svg</file>
     <file>wm-label-symbolic.svg</file>
+    <file>wm-language-symbolic.svg</file>
   </gresource>
   <gresource prefix="/app/whatsmazz/WhatsMazz/icons/scalable/apps">
     <file alias="app.whatsmazz.WhatsMazz.svg">../../../packaging/app.whatsmazz.WhatsMazz.svg</file>
