@@ -266,6 +266,12 @@ func (cv *chatView) mentionName(m *model.Message) func(string) string {
 		if num+"@s.whatsapp.net" == cv.a.be.SelfJID() {
 			return i18n.T("Você")
 		}
+		// mensagem gravada com o identificador oculto (LID) no texto: o backend o resolve
+		if len(m.Mentions) > 0 {
+			if n := cv.a.be.DisplayName(num + "@lid"); n != "" && strings.TrimPrefix(n, "+") != num && !strings.HasSuffix(n, "@lid") {
+				return n
+			}
+		}
 		return ""
 	}
 }
