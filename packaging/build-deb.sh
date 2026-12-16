@@ -10,7 +10,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="${VERSION:-1.0.0}"
+VERSION="${VERSION:-1.0.1}"
 ARCH="$(dpkg --print-architecture)"
 PKG="whats-go"
 ID="app.whatsmazz.WhatsMazz"

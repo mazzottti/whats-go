@@ -177,8 +177,8 @@ Para publicar:
 
    ```bash
    git switch master && git pull
-   git tag -a v1.0.0 -m "Whats-Go 1.0.0"
-   git push origin v1.0.0
+   git tag -a v1.0.1 -m "Whats-Go 1.0.1"
+   git push origin v1.0.1
    ```
 
 5. Crie a release a partir da tag e anexe o `.deb` e o `.rpm`. Os compilados ficam na

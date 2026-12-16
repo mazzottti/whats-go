@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	coreglib "github.com/diamondburned/gotk4/pkg/core/glib"
 	"github.com/diamondburned/gotk4/pkg/gdk/v4"
 	"github.com/diamondburned/gotk4/pkg/gio/v2"
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
@@ -1011,6 +1012,9 @@ func (a *App) startSelfTestUI() {
 	// --- nota do contato e recusa de chamadas ------------------------------------
 	t.contato()
 
+	// --- janela e dados do contato: a largura não pode oscilar -------------------
+	t.resizeStable()
+
 	// --- eventos (selftest_events.go) --------------------------------------------
 	t.events()
 	// --- etiquetas das conversas ------------------------------------------------
@@ -1065,4 +1069,36 @@ func widestPath(w gtk.Widgetter) string {
 		}
 	}
 	return strings.Join(out, " > ")
+}
+
+// resizeStable encolhe a janela aos poucos com os dados da conversa abertos: em cada largura o
+// modo estreito (updateNarrow) muda no máximo uma vez e para.
+func (t *uiTest) resizeStable() {
+	a := t.a
+	flips := 0
+	var sig coreglib.SignalHandle
+	narrow := false
+	t.open(stFamilia, nil)
+	t.do("largura: dados da conversa abertos", func() {
+		a.info.show(a.chat.chat)
+		narrow = a.win.HasCSSClass("narrow")
+		sig = a.win.NotifyProperty("css-classes", func() {
+			if on := a.win.HasCSSClass("narrow"); on != narrow {
+				narrow = on
+				flips++
+			}
+		})
+	})
+	for w := 1340; w >= 1000; w -= 20 {
+		t.add(10, func() { flips = 0; a.win.SetDefaultSize(w, 800) })
+		t.add(350, func() {
+			t.ok(flips <= 1, fmt.Sprintf("largura %d: o modo estreito trocou %d vezes", w, flips))
+		})
+	}
+	t.do("largura: volta ao normal", func() {
+		a.win.HandlerDisconnect(sig)
+		a.info.hide()
+		a.win.SetDefaultSize(a.o.Width, a.o.Height)
+	})
+	t.add(600, func() {}) // os balões são refeitos um pouco depois (onWidthChanged)
 }
