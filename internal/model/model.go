@@ -5,7 +5,7 @@ package model
 import "context"
 
 const (
-	AppID   = "app.whatsmazz.WhatsMazz" // igual ao nome do .desktop (sem extensão)
+	AppID   = "app.whatsgo.WhatsGo" // igual ao nome do .desktop (sem extensão)
 	AppName = "Whats-Go"
 	DataDir = "whatsapp-linux" // dentro de $XDG_DATA_HOME; nome antigo, mantido para não perder conversas e pareamento
 )

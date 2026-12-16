@@ -24,7 +24,7 @@ func (a *App) newDialog(title string, w, h int) (*gtk.Window, *gtk.Box) {
 	win.SetModal(true)
 	win.SetDestroyWithParent(true)
 	win.SetDefaultSize(w, h)
-	win.AddCSSClass("wm-dialog")
+	win.AddCSSClass("wg-dialog")
 	outer := vbox(0)
 	head := hbox(12, "dialog-header")
 	head.Append(iconButton("window-close-symbolic", i18n.T("Fechar"), func() { a.closeWindow(win) }))
@@ -112,7 +112,7 @@ func (a *App) confirmWord(title, text, action, word string, fn func()) {
 	a.dlg.confirmEntry = nil
 	if word != "" {
 		e := gtk.NewEntry()
-		e.AddCSSClass("wm-search")
+		e.AddCSSClass("wg-search")
 		e.SetPlaceholderText(fmt.Sprintf(i18n.T("Digite %s para confirmar"), word))
 		setAccessibleLabel(e, fmt.Sprintf(i18n.T("Digite %s para confirmar"), word))
 		ok.SetSensitive(false)
@@ -198,7 +198,7 @@ func (p *pickUI) activate(i int) {
 func (a *App) pickList(body *gtk.Box, items []pickItem, multi bool, onPick func(sel []pickItem)) *pickUI {
 	p := &pickUI{items: items, checks: make([]*gtk.CheckButton, len(items)), onPick: onPick}
 	search := gtk.NewSearchEntry()
-	search.AddCSSClass("wm-search")
+	search.AddCSSClass("wg-search")
 	search.SetMarginStart(12)
 	search.SetMarginEnd(12)
 	search.SetMarginTop(10)
@@ -322,7 +322,7 @@ func (a *App) showNewChat() {
 		e.SetHExpand(true)
 		e.SetPlaceholderText(i18n.T("Número de telefone com DDD"))
 		e.SetInputPurpose(gtk.InputPurposePhone)
-		e.AddCSSClass("wm-search")
+		e.AddCSSClass("wg-search")
 		setAccessibleLabel(e, i18n.T("Número de telefone"))
 		ph.Append(e)
 		gob := gtk.NewButtonWithLabel(i18n.T("Conversar"))
@@ -615,7 +615,7 @@ func (a *App) showAttachPreview(chat, path string, kind model.MsgType, reply *mo
 	}
 	caption := gtk.NewEntry()
 	caption.SetPlaceholderText(i18n.T("Adicione uma legenda…"))
-	caption.AddCSSClass("wm-search")
+	caption.AddCSSClass("wg-search")
 	setAccessibleLabel(caption, i18n.T("Legenda"))
 	if kind == model.TypeSticker || kind == model.TypeAudio {
 		caption.SetVisible(false)

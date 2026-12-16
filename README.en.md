@@ -180,8 +180,8 @@ To publish:
 
    ```bash
    git switch master && git pull
-   git tag -a v1.1.0 -m "Whats-Go 1.1.0"
-   git push origin v1.1.0
+   git tag -a v1.1.1 -m "Whats-Go 1.1.1"
+   git push origin v1.1.1
    ```
 
 5. Create the release from the tag and attach the `.deb` and the `.rpm`. Built files go in the

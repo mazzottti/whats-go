@@ -66,7 +66,7 @@ import (
 )
 
 // ChildArg é o primeiro argumento do processo filho de conversão (ver ChildMain).
-const ChildArg = "--wm-lottie-to-webp"
+const ChildArg = "--wg-lottie-to-webp"
 
 // Saída da conversão.
 const (
@@ -202,7 +202,7 @@ func renderLottie(data []byte, info LottieInfo, key string) ([]byte, error) {
 	ck := C.CString(key)
 	defer C.free(unsafe.Pointer(ck))
 	// pasta vazia: nenhuma imagem externa é lida (CheckLottie já recusa, isto é a segunda trava)
-	res, err := os.MkdirTemp("", "wm-lottie-*")
+	res, err := os.MkdirTemp("", "wg-lottie-*")
 	if err != nil {
 		return nil, err
 	}

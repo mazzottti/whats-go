@@ -20,25 +20,25 @@ import (
 var iconsGResource []byte
 
 const (
-	iconResourcePath = "/app/whatsmazz/WhatsMazz/icons"
-	iconSticker      = "wm-sticker-symbolic"
+	iconResourcePath = "/app/whatsgo/WhatsGo/icons"
+	iconSticker      = "wg-sticker-symbolic"
 	// próprios porque os do tema (Yaru) ficam até ~0,7 px fora do centro da caixa
-	iconMic      = "wm-mic-symbolic"
-	iconAdd      = "wm-add-symbolic"
-	iconDownload = "wm-download-symbolic"
-	iconSound    = "wm-sound-symbolic"
-	iconStop     = "wm-stop-symbolic"
-	iconCode     = "wm-code-symbolic" // bloco de código nas anotações das tarefas
-	iconImage    = "wm-image-symbolic"
-	iconCheck    = "wm-check-symbolic" // item de checklist nas anotações
-	iconSend     = "wm-send-symbolic"  // gravar a anotação
+	iconMic      = "wg-mic-symbolic"
+	iconAdd      = "wg-add-symbolic"
+	iconDownload = "wg-download-symbolic"
+	iconSound    = "wg-sound-symbolic"
+	iconStop     = "wg-stop-symbolic"
+	iconCode     = "wg-code-symbolic" // bloco de código nas anotações das tarefas
+	iconImage    = "wg-image-symbolic"
+	iconCheck    = "wg-check-symbolic" // item de checklist nas anotações
+	iconSend     = "wg-send-symbolic"  // gravar a anotação
 	// categorias do seletor de figurinhas (Recebidas usa iconDownload)
-	iconRecent = "wm-recent-symbolic"
-	iconStar   = "wm-star-symbolic"
-	iconTop    = "wm-top-symbolic"
-	iconLabel  = "wm-label-symbolic" // etiquetas das conversas (labels.go)
+	iconRecent = "wg-recent-symbolic"
+	iconStar   = "wg-star-symbolic"
+	iconTop    = "wg-top-symbolic"
+	iconLabel  = "wg-label-symbolic" // etiquetas das conversas (labels.go)
 
-	iconLanguage = "wm-language-symbolic" // globo: seção Idioma das configurações
+	iconLanguage = "wg-language-symbolic" // globo: seção Idioma das configurações
 )
 
 var iconsRegistered bool

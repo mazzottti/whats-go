@@ -23,7 +23,7 @@ import (
 )
 
 // version é definida no empacotamento (-ldflags "-X main.version=...").
-var version = "1.1.0-dev"
+var version = "1.1.1-dev"
 
 func main() {
 	env := os.Environ() // antes de o app acrescentar as suas variáveis
@@ -122,7 +122,7 @@ func run() int {
 		return runSimulate(o)
 	}
 	if *demoMode {
-		tmp, err := os.MkdirTemp("", "whatsmazz-demo-*")
+		tmp, err := os.MkdirTemp("", "whatsgo-demo-*")
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "erro:", err)
 			return 1

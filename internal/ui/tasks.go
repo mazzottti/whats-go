@@ -17,7 +17,7 @@ import (
 // ou avulsa (campo no topo do painel). Fica só no banco local; nada vai para o WhatsApp.
 
 const (
-	iconTasks  = "wm-tasks-symbolic"
+	iconTasks  = "wg-tasks-symbolic"
 	selfSender = "Você" // remetente gravado nas tarefas que vêm de mensagem própria
 )
 
@@ -58,7 +58,7 @@ func (a *App) showTasks() {
 	a.dlg.tasks = u
 	p.onClose(func() { u.finish(a) })
 	u.entry = gtk.NewEntry()
-	u.entry.AddCSSClass("wm-search")
+	u.entry.AddCSSClass("wg-search")
 	u.entry.AddCSSClass("task-new")
 	u.entry.SetPlaceholderText(i18n.T("Nova tarefa…"))
 	setAccessibleLabel(u.entry, i18n.T("Nova tarefa"))
@@ -436,7 +436,7 @@ func (a *App) dueItems(cal *gtk.Calendar, t model.Task) []menuItem {
 func (a *App) askText(anchor gtk.Widgetter, placeholder, text, action string, fn func(string)) {
 	box := vbox(8, "ask-box")
 	e := gtk.NewEntry()
-	e.AddCSSClass("wm-search")
+	e.AddCSSClass("wg-search")
 	e.SetPlaceholderText(placeholder)
 	e.SetText(text)
 	e.SetWidthChars(30)

@@ -128,7 +128,7 @@ func dropDown(cs []choice, cur string) *gtk.DropDown {
 	dd := gtk.NewDropDownFromStrings(names)
 	dd.SetSelected(uint(sel))
 	dd.SetVAlign(gtk.AlignCenter)
-	dd.AddCSSClass("wm-dropdown")
+	dd.AddCSSClass("wg-dropdown")
 	return dd
 }
 

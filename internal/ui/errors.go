@@ -96,7 +96,7 @@ func (a *App) isActive() bool {
 // tempDir é o diretório temporário próprio do app (imagens coladas etc.), apagado ao sair.
 func (a *App) tempDir() string {
 	a.tmpOnce.Do(func() {
-		if d, err := os.MkdirTemp("", "whatsmazz-tmp-*"); err == nil {
+		if d, err := os.MkdirTemp("", "whatsgo-tmp-*"); err == nil {
 			a.tmp = d
 		}
 	})

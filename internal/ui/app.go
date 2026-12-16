@@ -236,7 +236,7 @@ func (a *App) buildWindow() {
 	a.win.SetIconName(model.AppID)
 	a.win.SetDefaultSize(a.o.Width, a.o.Height)
 	a.updateNarrow()
-	a.win.AddCSSClass("wm-window")
+	a.win.AddCSSClass("wg-window")
 	a.win.ConnectCloseRequest(func() bool {
 		// O X encerra de verdade: fecha janelas auxiliares, para o backend e sai.
 		a.quit()

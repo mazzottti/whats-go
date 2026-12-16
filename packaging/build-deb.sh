@@ -10,10 +10,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="${VERSION:-1.1.0}"
+VERSION="${VERSION:-1.1.1}"
 ARCH="$(dpkg --print-architecture)"
 PKG="whats-go"
-ID="app.whatsmazz.WhatsMazz"
+ID="app.whatsgo.WhatsGo"
 mkdir -p build
 STAGE="$(mktemp -d -p "$PWD/build")" # no disco: /tmp costuma ficar na memória
 trap 'rm -rf "$STAGE"' EXIT

@@ -1,17 +1,17 @@
 /* Estilo do Whats-Go. Gerado por template Go com a paleta do tema ({{if .Dark}}escuro{{else}}claro{{end}}). */
 
-window.wm-window, window.wm-dialog {
+window.wg-window, window.wg-dialog {
   background-color: {{.WinBg}};
   color: {{.Text}};
 }
-window.wm-window { background-color: {{.RailBg}}; }
+window.wg-window { background-color: {{.RailBg}}; }
 /* barra de título padrão (sem título próprio) na mesma cor do trilho, como uma peça só */
-window.wm-window > headerbar.titlebar, window.wm-window headerbar.default-decoration {
+window.wg-window > headerbar.titlebar, window.wg-window headerbar.default-decoration {
   background-color: {{.RailBg}}; background-image: none; box-shadow: none; border-bottom: none;
 }
 
 /* botões da janela: forma e fundo são os do tema do sistema; só o traço acompanha a barra */
-window.wm-window windowcontrols > button { color: {{.Text}}; }
+window.wg-window windowcontrols > button { color: {{.Text}}; }
 
 /* ---------- trilho de navegação e folha ---------- */
 .rail { background-color: {{.RailBg}}; padding: 10px 8px 12px 8px; min-width: 44px; }
@@ -32,7 +32,7 @@ paned.main-paned > separator { background-color: {{.Divider}}; min-width: 1px; b
 .side-panel .info-section.info-top { padding-top: 12px; }
 .narrow .rail { padding: 8px 4px 10px 4px; min-width: 40px; }
 .narrow button.rail-btn { min-width: 38px; min-height: 38px; }
-window.wm-dialog { background-color: {{.SideBg}}; }
+window.wg-dialog { background-color: {{.SideBg}}; }
 
 .dim { color: {{.Text2}}; }
 .dim3 { color: {{.Text3}}; }
@@ -64,11 +64,11 @@ button.new-chat-btn {
 button.new-chat-btn:hover { background-color: mix({{.Badge}}, #000000, 0.08); }
 button.new-chat-btn image { -gtk-icon-size: 18px; }
 .search-wrap { padding: 6px 14px 8px 14px; }
-.search-wrap entry, .search-wrap searchentry, entry.wm-search {
+.search-wrap entry, .search-wrap searchentry, entry.wg-search {
   background-color: {{.SearchBg}}; border-radius: 20px; min-height: 38px; border: none;
   box-shadow: none; outline: none; color: {{.Text}}; padding-left: 12px; padding-right: 8px;
 }
-.search-wrap searchentry:focus-within, entry.wm-search:focus-within { box-shadow: inset 0 0 0 1.5px alpha({{.Accent}}, 0.55); }
+.search-wrap searchentry:focus-within, entry.wg-search:focus-within { box-shadow: inset 0 0 0 1.5px alpha({{.Accent}}, 0.55); }
 .filters { padding: 2px 14px 10px 14px; }
 /* Pílulas de texto (filtros, data, sistema, histórico): 1px a mais em cima e a menos embaixo. O GtkLabel
    centra a linha inteira (com o espaço do descendente e dos acentos), e na fonte do sistema a altura das
@@ -153,7 +153,7 @@ list.search-results > row:hover { background-color: {{.Hover}}; }
 /* papel de parede próprio (icons/wallpaper-*.svg) atrás das mensagens e do compositor */
 .chat-view {
   background-color: {{.ChatBg}};
-  background-image: url("resource:///app/whatsmazz/WhatsMazz/bg/wallpaper-{{if .Dark}}dark{{else}}light{{end}}.svg");
+  background-image: url("resource:///app/whatsgo/WhatsGo/bg/wallpaper-{{if .Dark}}dark{{else}}light{{end}}.svg");
   background-repeat: repeat; background-size: 408px 408px;
 }
 .chat-header { background-color: {{.BarBg}}; min-height: 60px; padding: 0 10px 0 16px; border-bottom: 1px solid {{.Divider}}; }
@@ -347,7 +347,7 @@ button.send-btn.active { background-color: {{.Accent}}; color: {{.AccentFg}}; }
 .rec-time { font-size: 16px; color: {{.Text}}; font-feature-settings: "tnum"; }
 
 /* ---------- menus e popovers ---------- */
-popover.wm-pop > contents { background-color: {{.PopBg}}; border-radius: 10px; padding: 4px 0; box-shadow: 0 4px 14px {{.Shadow}}; color: {{.Text}}; }
+popover.wg-pop > contents { background-color: {{.PopBg}}; border-radius: 10px; padding: 4px 0; box-shadow: 0 4px 14px {{.Shadow}}; color: {{.Text}}; }
 button.menu-item { padding: 5px 16px 5px 12px; min-height: 0; border-radius: 0; color: {{.Text}}; font-size: 13.5px; }
 button.menu-item:hover { background-color: {{.Hover}}; }
 button.menu-item.danger { color: {{.Danger}}; }
@@ -398,11 +398,11 @@ button.secondary { background-image: none; border-radius: 22px; padding: 8px 22p
 .typing-dots { min-height: 10px; }
 .tdot {
   min-width: 8px; min-height: 8px; border-radius: 50%; background-color: {{.Text3}};
-  animation: wm-tdot 1.2s ease-in-out infinite;
+  animation: wg-tdot 1.2s ease-in-out infinite;
 }
 .tdot2 { animation-delay: 0.2s; }
 .tdot3 { animation-delay: 0.4s; }
-@keyframes wm-tdot {
+@keyframes wg-tdot {
   0% { opacity: 0.25; }
   30% { opacity: 1; }
   60% { opacity: 0.25; }
@@ -473,7 +473,7 @@ list.set-nav > row:focus-visible { background-color: {{.Select}}; }
 .set-sub { font-size: 13px; color: {{.Text2}}; }
 .set-note { margin: 8px 0; }
 checkbutton.set-radio { padding: 6px 0; font-size: 15px; color: {{.Text}}; }
-dropdown.wm-dropdown > button { min-height: 34px; border-radius: 8px; background-image: none; background-color: {{.SearchBg}}; color: {{.Text}}; border: none; box-shadow: none; }
+dropdown.wg-dropdown > button { min-height: 34px; border-radius: 8px; background-image: none; background-color: {{.SearchBg}}; color: {{.Text}}; border: none; box-shadow: none; }
 .about-top { margin: 18px 0 12px 0; }
 .about-name { font-size: 26px; font-weight: 300; color: {{.Text}}; }
 switch { margin-left: 8px; }

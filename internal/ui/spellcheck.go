@@ -7,7 +7,7 @@ package ui
 // // O gotk4 não converte enum nem GdkRGBA em propriedade; a etiqueta nasce aqui.
 // static void wm_spell_tag(uintptr_t buf) {
 //   GdkRGBA red = {0.90, 0.22, 0.21, 1};
-//   gtk_text_buffer_create_tag(GTK_TEXT_BUFFER((void *)buf), "wm-spell",
+//   gtk_text_buffer_create_tag(GTK_TEXT_BUFFER((void *)buf), "wg-spell",
 //                              "underline", PANGO_UNDERLINE_ERROR, "underline-rgba", &red, NULL);
 // }
 import "C"
@@ -49,7 +49,7 @@ func newSpeller(c *composer) *speller {
 	s := &speller{c: c, held: [2]int{-1, -1}}
 	buf := c.buf
 	C.wm_spell_tag(C.uintptr_t(objPtr(buf)))
-	s.tag = buf.TagTable().Lookup("wm-spell")
+	s.tag = buf.TagTable().Lookup("wg-spell")
 	start, _ := buf.Bounds()
 	s.from = buf.CreateMark("", start, true)
 	s.to = buf.CreateMark("", start, false)

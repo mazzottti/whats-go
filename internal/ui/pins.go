@@ -18,8 +18,8 @@ import (
 // vence primeiro. As guardadas da conversa aberta ficam num mapa pequeno (marca no balão).
 
 const (
-	iconPin  = "wm-pin-symbolic"
-	iconKeep = "wm-keep-symbolic"
+	iconPin  = "wg-pin-symbolic"
+	iconKeep = "wg-keep-symbolic"
 )
 
 // pinDurationNames são os nomes dos prazos de model.PinDurations, na mesma ordem.

@@ -929,7 +929,7 @@ func (a *App) showMediaStatus(path string) *mediaStatusUI {
 	u.caption.SetPlaceholderText(i18n.T("Adicione uma legenda…"))
 	u.caption.SetHExpand(true)
 	u.caption.SetMaxLength(700)
-	u.caption.AddCSSClass("wm-search")
+	u.caption.AddCSSClass("wg-search")
 	setAccessibleLabel(u.caption, i18n.T("Legenda"))
 	row.Append(u.caption)
 	pub := gtk.NewButtonWithLabel(i18n.T("Publicar"))

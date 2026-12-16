@@ -13,10 +13,10 @@ import (
 
 // Ícones próprios do trilho (icons/*.svg).
 const (
-	iconChats   = "wm-chats-symbolic"
-	iconNewChat = "wm-new-chat-symbolic"
-	iconStatus  = "wm-status-symbolic"
-	iconArchive = "wm-archive-symbolic"
+	iconChats   = "wg-chats-symbolic"
+	iconNewChat = "wg-new-chat-symbolic"
+	iconStatus  = "wg-status-symbolic"
+	iconArchive = "wg-archive-symbolic"
 )
 
 // rail é o trilho de navegação à esquerda, só com ícones: Conversas, Status e Arquivadas,
@@ -60,7 +60,7 @@ func newRail(a *App) *rail {
 	add("tasks", iconTasks, "Tarefas", a.showTasks)
 	r.box.Append(vbox(0, "rail-fill"))
 	gtk.BaseWidget(r.box.LastChild()).SetVExpand(true)
-	add("settings", "wm-settings-symbolic", "Configurações (Ctrl+,)", func() { a.showSettings("") })
+	add("settings", "wg-settings-symbolic", "Configurações (Ctrl+,)", func() { a.showSettings("") })
 
 	// foto do próprio usuário: abre o perfil
 	r.meAv = newAvatar(30)
