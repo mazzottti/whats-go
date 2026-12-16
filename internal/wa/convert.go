@@ -458,7 +458,13 @@ func applyContext(ci *waE2E.ContextInfo, m *model.Message, r resolver) {
 	}
 	for _, s := range ci.GetMentionedJID() {
 		if j, err := types.ParseJID(s); err == nil {
-			m.Mentions = append(m.Mentions, r.norm(j).String())
+			n := r.norm(j)
+			// marcação por identificador oculto (LID): o texto passa a citar o mesmo número
+			// da lista, senão a interface não acha o nome e mostra o identificador
+			if n.User != j.User {
+				m.Text = strings.ReplaceAll(m.Text, "@"+j.User, "@"+n.User)
+			}
+			m.Mentions = append(m.Mentions, n.String())
 		}
 	}
 	if ci.GetIsForwarded() {

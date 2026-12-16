@@ -130,6 +130,23 @@ func TestConvertExtendedTextQuoteMentionsForwardLink(t *testing.T) {
 	}
 }
 
+// Marcação por identificador oculto (LID): o texto troca o identificador pelo número da
+// pessoa, como a lista de marcados; sem mapeamento conhecido, nada muda.
+func TestConvertMentionLID(t *testing.T) {
+	other := types.NewJID("58712219762812", types.HiddenUserServer)
+	msg := &waE2E.Message{ExtendedTextMessage: &waE2E.ExtendedTextMessage{
+		Text:        proto.String("@" + tLID.User + " esse do fim de semana, @" + other.User),
+		ContextInfo: &waE2E.ContextInfo{MentionedJID: []string{tLID.String(), other.String()}},
+	}}
+	m := mustNew(t, grp(tAna, msg))
+	if want := "@" + tBeto.User + " esse do fim de semana, @" + other.User; m.Text != want {
+		t.Fatalf("texto: %q, esperado %q", m.Text, want)
+	}
+	if !reflect.DeepEqual(m.Mentions, []string{tBeto.String(), other.String()}) {
+		t.Fatalf("menções: %v", m.Mentions)
+	}
+}
+
 func TestConvertImageViewOnce(t *testing.T) {
 	img := &waE2E.ImageMessage{
 		Caption: proto.String("legenda"), Mimetype: proto.String("image/jpeg"),
