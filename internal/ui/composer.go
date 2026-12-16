@@ -18,6 +18,7 @@ import (
 	"github.com/diamondburned/gotk4/pkg/glib/v2"
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -95,14 +96,14 @@ func newComposer(a *App, cv *chatView) *composer {
 	c.attach.SetIconName(iconAdd)
 	c.attach.AddCSSClass("flat")
 	c.attach.AddCSSClass("icon-btn")
-	c.attach.SetTooltipText("Anexar")
-	setAccessibleLabel(c.attach, "Anexar")
+	c.attach.SetTooltipText(i18n.T("Anexar"))
+	setAccessibleLabel(c.attach, i18n.T("Anexar"))
 	c.attach.SetVAlign(gtk.AlignEnd)
 	c.attach.SetDirection(gtk.ArrowUp)
 	c.installAttachMenu()
 	row.Append(c.attach)
-	c.emojiBtn = iconButton(iconSticker, "Emojis e figurinhas", nil)
-	setAccessibleLabel(c.emojiBtn, "Emojis e figurinhas")
+	c.emojiBtn = iconButton(iconSticker, i18n.T("Emojis e figurinhas"), nil)
+	setAccessibleLabel(c.emojiBtn, i18n.T("Emojis e figurinhas"))
 	c.emojiBtn.SetVAlign(gtk.AlignEnd)
 	c.emojiBtn.ConnectClicked(c.openPicker)
 	row.Append(c.emojiBtn)
@@ -110,10 +111,10 @@ func newComposer(a *App, cv *chatView) *composer {
 	entry := gtk.NewOverlay()
 	entry.AddCSSClass("composer-entry")
 	entry.SetHExpand(true)
-	c.grow = newGrowBox("Mensagem")
+	c.grow = newGrowBox(i18n.T("Mensagem"))
 	c.tv, c.buf = c.grow.tv, c.grow.buf
 	entry.SetChild(c.grow.sc)
-	c.ph = label("Digite uma mensagem", "composer-placeholder")
+	c.ph = label(i18n.T("Digite uma mensagem"), "composer-placeholder")
 	c.ph.SetCanTarget(false)
 	c.ph.SetVAlign(gtk.AlignCenter)
 	entry.AddOverlay(c.ph)
@@ -125,8 +126,8 @@ func newComposer(a *App, cv *chatView) *composer {
 	c.sendBtn.SetVAlign(gtk.AlignEnd)
 	c.sendIcon = icon(iconMic, 20)
 	c.sendBtn.SetChild(c.sendIcon)
-	c.sendBtn.SetTooltipText("Gravar mensagem de voz")
-	setAccessibleLabel(c.sendBtn, "Gravar mensagem de voz")
+	c.sendBtn.SetTooltipText(i18n.T("Gravar mensagem de voz"))
+	setAccessibleLabel(c.sendBtn, i18n.T("Gravar mensagem de voz"))
 	c.sendBtn.ConnectClicked(c.onSendClicked)
 	row.Append(c.sendBtn)
 	c.stack.AddNamed(row, "input")
@@ -134,7 +135,7 @@ func newComposer(a *App, cv *chatView) *composer {
 	// gravação de voz
 	rec := hbox(12, "composer", "recording")
 	rec.Append(spacer())
-	rec.Append(iconButton("user-trash-symbolic", "Cancelar gravação", func() { c.stopRecording(true) }))
+	rec.Append(iconButton("user-trash-symbolic", i18n.T("Cancelar gravação"), func() { c.stopRecording(true) }))
 	dot := vbox(0, "rec-dot")
 	dot.SetVAlign(gtk.AlignCenter)
 	rec.Append(dot)
@@ -145,8 +146,8 @@ func newComposer(a *App, cv *chatView) *composer {
 	sb.AddCSSClass("send-btn")
 	sb.AddCSSClass("active")
 	sb.SetChild(icon("mail-send-symbolic", 20))
-	sb.SetTooltipText("Enviar mensagem de voz")
-	setAccessibleLabel(sb, "Enviar mensagem de voz")
+	sb.SetTooltipText(i18n.T("Enviar mensagem de voz"))
+	setAccessibleLabel(sb, i18n.T("Enviar mensagem de voz"))
 	sb.ConnectClicked(func() { c.stopRecording(false) })
 	rec.Append(sb)
 	c.stack.AddNamed(rec, "recording")
@@ -189,21 +190,21 @@ func (c *composer) installAttachMenu() {
 		act.ConnectActivate(func(*glib.Variant) { fn() })
 		grp.AddAction(act)
 	}
-	add("media", func() { c.pickFile("Fotos e vídeos", []string{"image/*", "video/*"}, "") })
-	add("doc", func() { c.pickFile("Documento", nil, string(model.TypeDocument)) })
-	add("audio", func() { c.pickFile("Áudio", []string{"audio/*"}, string(model.TypeAudio)) })
-	add("sticker", func() { c.pickFile("Nova figurinha", []string{"image/*"}, string(model.TypeSticker)) })
+	add("media", func() { c.pickFile(i18n.T("Fotos e vídeos"), []string{"image/*", "video/*"}, "") })
+	add("doc", func() { c.pickFile(i18n.T("Documento"), nil, string(model.TypeDocument)) })
+	add("audio", func() { c.pickFile(i18n.T("Áudio"), []string{"audio/*"}, string(model.TypeAudio)) })
+	add("sticker", func() { c.pickFile(i18n.T("Nova figurinha"), []string{"image/*"}, string(model.TypeSticker)) })
 	add("contact", func() { c.a.showSendContact(c.jid) })
 	add("event", func() { c.a.showNewEvent(c.jid) }) // events.go
 	c.attach.InsertActionGroup("att", grp)
 	m := gio.NewMenu()
-	m.Append("Fotos e vídeos", "att.media")
-	m.Append("Documento", "att.doc")
-	m.Append("Áudio", "att.audio")
-	m.Append("Figurinha a partir de imagem", "att.sticker")
-	m.Append("Contato", "att.contact")
+	m.Append(i18n.T("Fotos e vídeos"), "att.media")
+	m.Append(i18n.T("Documento"), "att.doc")
+	m.Append(i18n.T("Áudio"), "att.audio")
+	m.Append(i18n.T("Figurinha a partir de imagem"), "att.sticker")
+	m.Append(i18n.T("Contato"), "att.contact")
 	if c.a.eventBE() != nil {
-		m.Append("Evento", "att.event")
+		m.Append(i18n.T("Evento"), "att.event")
 	}
 	c.attach.SetMenuModel(m)
 }
@@ -327,13 +328,13 @@ func (c *composer) onChanged() {
 	if empty && c.editing == nil {
 		c.sendIcon.SetFromIconName(iconMic)
 		c.sendBtn.RemoveCSSClass("active")
-		c.sendBtn.SetTooltipText("Gravar mensagem de voz")
-		setAccessibleLabel(c.sendBtn, "Gravar mensagem de voz")
+		c.sendBtn.SetTooltipText(i18n.T("Gravar mensagem de voz"))
+		setAccessibleLabel(c.sendBtn, i18n.T("Gravar mensagem de voz"))
 	} else {
 		c.sendIcon.SetFromIconName("mail-send-symbolic")
 		c.sendBtn.AddCSSClass("active")
-		c.sendBtn.SetTooltipText("Enviar")
-		setAccessibleLabel(c.sendBtn, "Enviar")
+		c.sendBtn.SetTooltipText(i18n.T("Enviar"))
+		setAccessibleLabel(c.sendBtn, i18n.T("Enviar"))
 	}
 	// avisa "digitando" no máximo a cada 4 s
 	if !empty && c.jid != "" && time.Since(c.typingAt) > 4*time.Second {
@@ -469,7 +470,7 @@ func (c *composer) setReply(m *model.Message) {
 	q := c.cv.quoteBox("", sender, previewText(m), false)
 	q.SetHExpand(true)
 	c.replyBox.Append(q)
-	c.replyBox.Append(iconButton("window-close-symbolic", "Cancelar resposta", func() { c.cancelReply() }))
+	c.replyBox.Append(iconButton("window-close-symbolic", i18n.T("Cancelar resposta"), func() { c.cancelReply() }))
 	c.replyRev.SetRevealChild(true)
 	c.focus()
 }
@@ -481,11 +482,11 @@ func (c *composer) setEdit(m *model.Message) {
 	c.clearReplyBox()
 	q := vbox(1, "quote")
 	q.SetHExpand(true)
-	q.Append(label("Editando mensagem", "quote-name", "accent"))
+	q.Append(label(i18n.T("Editando mensagem"), "quote-name", "accent"))
 	pl := ellipsized(oneLine(m.Text), "quote-text")
 	q.Append(pl)
 	c.replyBox.Append(q)
-	c.replyBox.Append(iconButton("window-close-symbolic", "Cancelar edição", func() {
+	c.replyBox.Append(iconButton("window-close-symbolic", i18n.T("Cancelar edição"), func() {
 		c.cancelReply()
 		c.setText("")
 	}))
@@ -570,7 +571,7 @@ func (c *composer) dropDraft(jid string) {
 
 func (c *composer) startRecording() {
 	if c.a.o.Media == nil {
-		c.a.toast.show("Gravação de voz indisponível nesta versão")
+		c.a.toast.show(i18n.T("Gravação de voz indisponível nesta versão"))
 		return
 	}
 	if c.jid == "" || c.recStop != nil {
@@ -761,14 +762,14 @@ func (a *App) pasteFile() bool {
 					return
 				}
 			}
-			a.toast.show("Não foi possível colar o arquivo")
+			a.toast.show(i18n.T("Não foi possível colar o arquivo"))
 		})
 		return true
 	}
 	cb.ReadTextureAsync(context.Background(), func(res gio.AsyncResulter) {
 		tex, err := cb.ReadTextureFinish(res)
 		if err != nil || tex == nil {
-			a.toast.show("Não foi possível colar a imagem")
+			a.toast.show(i18n.T("Não foi possível colar a imagem"))
 			return
 		}
 		if p := a.saveTempTexture(gdk.BaseTexture(tex)); p != "" {
@@ -796,7 +797,7 @@ func (a *App) saveTempTexture(tex *gdk.Texture) string {
 	dir := a.tmpDirForPaste()
 	p := filepath.Join(dir, fmt.Sprintf("colado-%d.png", time.Now().UnixNano()))
 	if dir == "" || !tex.SaveToPNG(p) {
-		a.toast.show("Não foi possível colar a imagem")
+		a.toast.show(i18n.T("Não foi possível colar a imagem"))
 		return ""
 	}
 	a.tempFiles[p] = true

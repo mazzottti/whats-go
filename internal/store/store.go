@@ -13,6 +13,7 @@ import (
 
 	_ "github.com/mattn/go-sqlite3"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -64,7 +65,7 @@ func Open(path string) (*Store, error) {
 	}
 	if err := s.migrate(); err != nil {
 		s.Close()
-		return nil, fmt.Errorf("store: migração: %w", err)
+		return nil, fmt.Errorf(i18n.T("store: migração: %w"), err)
 	}
 	if err := s.setupFTS(); err != nil {
 		s.Close()
@@ -105,7 +106,7 @@ func (s *Store) tx(fn func(tx *sql.Tx) error) error {
 
 var migrations = []string{
 	// v1
-	`
+	/* i18n: não traduz */ `
 CREATE TABLE chats (
 	jid          TEXT PRIMARY KEY,
 	name         TEXT NOT NULL DEFAULT '',

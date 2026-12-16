@@ -10,6 +10,7 @@ import (
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -24,7 +25,7 @@ func (c *Client) GroupInfo(ctx context.Context, jid string) (*model.GroupInfo, e
 		return nil, err
 	}
 	if j.Server != types.GroupServer {
-		return nil, fmt.Errorf("%s não é um grupo", jid)
+		return nil, fmt.Errorf(i18n.T("%s não é um grupo"), jid)
 	}
 	gi, err := cli.GetGroupInfo(ctx, j)
 	if err != nil {
@@ -41,7 +42,7 @@ func (c *Client) GroupInfo(ctx context.Context, jid string) (*model.GroupInfo, e
 		pj = c.norm(pj)
 		name := c.DisplayName(pj.String())
 		if c.isSelf(pj) {
-			name = "Você"
+			name = i18n.T("Você")
 		} else if pj.Server == types.HiddenUserServer && p.DisplayName != "" {
 			name = p.DisplayName
 		}
@@ -143,9 +144,9 @@ func (c *Client) onJoinedGroup(evt *events.JoinedGroup) {
 	case evt.Reason == "invite":
 		text = "Você entrou usando o link de convite"
 	case c.isSelf(actorJ):
-		text = "Você criou o grupo “" + evt.GroupName.Name + "”"
+		text = fmt.Sprintf("%s criou o grupo “%s”", "Você", evt.GroupName.Name)
 	case !actorJ.IsEmpty():
-		text = actor(actorJ, c) + " adicionou você"
+		text = fmt.Sprintf("%s adicionou %s", actor(actorJ, c), "você")
 	default:
 		text = "Você foi adicionado ao grupo"
 	}
@@ -194,43 +195,43 @@ func (c *Client) onGroupInfo(evt *events.GroupInfo) {
 	var texts []string
 	if evt.Name != nil {
 		c.updateGroupName(jid, evt.Name.Name)
-		texts = append(texts, who+" mudou o nome do grupo para “"+evt.Name.Name+"”")
+		texts = append(texts, fmt.Sprintf("%s mudou o nome do grupo para “%s”", who, evt.Name.Name))
 	}
 	if evt.Topic != nil {
 		if evt.Topic.TopicDeleted {
-			texts = append(texts, who+" apagou a descrição do grupo")
+			texts = append(texts, fmt.Sprintf("%s apagou a descrição do grupo", who))
 		} else {
-			texts = append(texts, who+" mudou a descrição do grupo")
+			texts = append(texts, fmt.Sprintf("%s mudou a descrição do grupo", who))
 		}
 	}
 	if len(evt.Join) > 0 {
 		switch {
 		case evt.JoinReason == "invite":
-			texts = append(texts, capitalize(names(evt.Join))+" entrou usando o link de convite")
+			texts = append(texts, fmt.Sprintf("%s entrou usando o link de convite", capitalize(names(evt.Join))))
 		case actorJ.IsEmpty() || (len(evt.Join) == 1 && c.norm(evt.Join[0]) == actorJ):
-			texts = append(texts, capitalize(names(evt.Join))+" entrou")
+			texts = append(texts, fmt.Sprintf("%s entrou", capitalize(names(evt.Join))))
 		default:
-			texts = append(texts, who+" adicionou "+names(evt.Join))
+			texts = append(texts, fmt.Sprintf("%s adicionou %s", who, names(evt.Join)))
 		}
 	}
 	if len(evt.Leave) > 0 {
 		if actorJ.IsEmpty() || (len(evt.Leave) == 1 && c.norm(evt.Leave[0]) == actorJ) {
-			texts = append(texts, capitalize(names(evt.Leave))+" saiu")
+			texts = append(texts, fmt.Sprintf("%s saiu", capitalize(names(evt.Leave))))
 		} else {
-			texts = append(texts, who+" removeu "+names(evt.Leave))
+			texts = append(texts, fmt.Sprintf("%s removeu %s", who, names(evt.Leave)))
 		}
 	}
 	if len(evt.Promote) > 0 {
-		texts = append(texts, who+" tornou "+names(evt.Promote)+" admin")
+		texts = append(texts, fmt.Sprintf("%s tornou %s admin", who, names(evt.Promote)))
 	}
 	if len(evt.Demote) > 0 {
-		texts = append(texts, who+" removeu "+names(evt.Demote)+" como admin")
+		texts = append(texts, fmt.Sprintf("%s removeu %s como admin", who, names(evt.Demote)))
 	}
 	if evt.Ephemeral != nil {
 		if evt.Ephemeral.IsEphemeral {
-			texts = append(texts, who+" ativou as mensagens temporárias ("+humanDuration(int64(evt.Ephemeral.DisappearingTimer))+")")
+			texts = append(texts, fmt.Sprintf("%s ativou as mensagens temporárias (%s)", who, humanDuration(int64(evt.Ephemeral.DisappearingTimer))))
 		} else {
-			texts = append(texts, who+" desativou as mensagens temporárias")
+			texts = append(texts, fmt.Sprintf("%s desativou as mensagens temporárias", who))
 		}
 	}
 	if evt.Delete != nil {

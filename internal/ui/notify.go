@@ -6,6 +6,7 @@ import (
 	"github.com/diamondburned/gotk4/pkg/gio/v2"
 	"github.com/diamondburned/gotk4/pkg/glib/v2"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -38,7 +39,7 @@ func (a *App) notify(chatJID, id string) {
 		body = firstName(plainStyles(a.senderName(m.SenderJID, m.SenderName))) + ": " + body
 	}
 	if !a.settingOn(model.SetNotifyPreview, true) {
-		body = "Nova mensagem"
+		body = i18n.T("Nova mensagem")
 	}
 	a.notifier("chat-"+chatJID, title, body, chatJID)
 	if a.settingOn(model.SetNotifySound, false) {

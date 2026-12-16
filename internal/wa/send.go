@@ -18,6 +18,7 @@ import (
 	"go.mau.fi/whatsmeow/types"
 	"google.golang.org/protobuf/proto"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -180,7 +181,7 @@ func (c *Client) SendText(chatJID, text string, o model.SendOpts) error {
 		return err
 	}
 	if strings.TrimSpace(text) == "" {
-		return errors.New("texto vazio")
+		return errors.New(i18n.T("texto vazio"))
 	}
 	m, ci := c.newOutgoing(cli, chat, o)
 	m.Type, m.Text = model.TypeText, text
@@ -253,7 +254,7 @@ func (c *Client) SendMedia(chatJID, path string, kind model.MsgType, caption str
 		return err
 	}
 	if uploadType(kind) == "" {
-		return fmt.Errorf("tipo de mídia não suportado: %s", kind)
+		return fmt.Errorf(i18n.T("tipo de mídia não suportado: %s"), kind)
 	}
 	st, err := os.Stat(path)
 	if err != nil {
@@ -291,7 +292,7 @@ func (c *Client) prepareMedia(cli *whatsmeow.Client, m *model.Message, ci *waE2E
 		if c.media != nil {
 			dst, wf, dur, err := c.media.ToVoiceNote(ctx, src)
 			if err != nil {
-				return nil, fmt.Errorf("convertendo áudio: %w", err)
+				return nil, fmt.Errorf(i18n.T("convertendo áudio: %w"), err)
 			}
 			src, converted = dst, true
 			m.Waveform, m.Duration = wf, dur
@@ -301,7 +302,7 @@ func (c *Client) prepareMedia(cli *whatsmeow.Client, m *model.Message, ci *waE2E
 		if c.media != nil {
 			dst, err := c.media.ToMP4(ctx, src)
 			if err != nil {
-				return nil, fmt.Errorf("convertendo GIF: %w", err)
+				return nil, fmt.Errorf(i18n.T("convertendo GIF: %w"), err)
 			}
 			src, converted = dst, true
 		}
@@ -310,7 +311,7 @@ func (c *Client) prepareMedia(cli *whatsmeow.Client, m *model.Message, ci *waE2E
 		if c.media != nil && baseMime(m.Mime) != "video/mp4" {
 			dst, err := c.media.ToMP4(ctx, src)
 			if err != nil {
-				return nil, fmt.Errorf("convertendo vídeo: %w", err)
+				return nil, fmt.Errorf(i18n.T("convertendo vídeo: %w"), err)
 			}
 			src, converted = dst, true
 			m.Mime = "video/mp4"
@@ -319,7 +320,7 @@ func (c *Client) prepareMedia(cli *whatsmeow.Client, m *model.Message, ci *waE2E
 		if c.media != nil && baseMime(m.Mime) != "image/webp" {
 			dst, err := c.media.ToSticker(ctx, src)
 			if err != nil {
-				return nil, fmt.Errorf("convertendo figurinha: %w", err)
+				return nil, fmt.Errorf(i18n.T("convertendo figurinha: %w"), err)
 			}
 			src, converted = dst, true
 		}
@@ -533,7 +534,7 @@ func (c *Client) buildContent(m *model.Message, ci *waE2E.ContextInfo) (*waE2E.M
 	case model.TypeContact:
 		var ce contactsExtra
 		if err := json.Unmarshal([]byte(m.Extra), &ce); err != nil || len(ce.Contacts) == 0 {
-			return nil, errors.New("contato sem vCard")
+			return nil, errors.New(i18n.T("contato sem vCard"))
 		}
 		if len(ce.Contacts) == 1 {
 			return &waE2E.Message{ContactMessage: &waE2E.ContactMessage{
@@ -546,7 +547,7 @@ func (c *Client) buildContent(m *model.Message, ci *waE2E.ContextInfo) (*waE2E.M
 		}
 		return &waE2E.Message{ContactsArrayMessage: arr}, nil
 	}
-	return nil, fmt.Errorf("tipo %s não pode ser reenviado", m.Type)
+	return nil, fmt.Errorf(i18n.T("tipo %s não pode ser reenviado"), m.Type)
 }
 
 func nilIfEmpty(s string) *string {
@@ -636,7 +637,7 @@ func (c *Client) SendPoll(chatJID, question string, options []string, maxSelect 
 		return err
 	}
 	if len(options) < 2 {
-		return errors.New("a enquete precisa de pelo menos 2 opções")
+		return errors.New(i18n.T("a enquete precisa de pelo menos 2 opções"))
 	}
 	m, _ := c.newOutgoing(cli, chat, model.SendOpts{})
 	msg := cli.BuildPollCreation(question, options, maxSelect)
@@ -736,18 +737,18 @@ func (c *Client) EditMessage(chatJID, msgID, newText string) error {
 		return errNotFound
 	}
 	if !old.FromMe {
-		return errors.New("só é possível editar mensagens próprias")
+		return errors.New(i18n.T("só é possível editar mensagens próprias"))
 	}
 	switch old.Type {
 	case model.TypeText, model.TypeImage, model.TypeVideo, model.TypeGIF, model.TypeDocument:
 	default:
-		return errors.New("este tipo de mensagem não pode ser editado")
+		return errors.New(i18n.T("este tipo de mensagem não pode ser editado"))
 	}
 	if time.Since(time.Unix(old.TS, 0)) > editWindow {
-		return errors.New("o prazo para editar esta mensagem (15 minutos) já passou")
+		return errors.New(i18n.T("o prazo para editar esta mensagem (15 minutos) já passou"))
 	}
 	if strings.TrimSpace(newText) == "" && old.Type == model.TypeText {
-		return errors.New("texto vazio")
+		return errors.New(i18n.T("texto vazio"))
 	}
 	edited := *old
 	edited.Text = newText
@@ -755,7 +756,7 @@ func (c *Client) EditMessage(chatJID, msgID, newText string) error {
 	if old.Type == model.TypeText {
 		content = &waE2E.Message{Conversation: proto.String(newText)}
 	} else if content, err = c.buildContent(&edited, nil); err != nil {
-		return fmt.Errorf("esta mensagem não pode ser editada: %w", err)
+		return fmt.Errorf(i18n.T("esta mensagem não pode ser editada: %w"), err)
 	}
 	ctx, cancel := c.opCtx()
 	defer cancel()
@@ -833,7 +834,7 @@ func (c *Client) ForwardMessage(fromChatJID, msgID, toChatJID string) error {
 	m.QuotedID, m.QuotedSender, m.QuotedPreview = "", "", ""
 	m.Reactions, m.Starred, m.Edited, m.Transcript, m.Mentions = nil, false, false, "", nil
 	if m.Type == model.TypePoll {
-		return errors.New("enquetes não podem ser reencaminhadas")
+		return errors.New(i18n.T("enquetes não podem ser reencaminhadas"))
 	}
 	return c.sendTracked(cli, to, m, msg)
 }

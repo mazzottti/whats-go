@@ -12,6 +12,7 @@ import (
 	"github.com/diamondburned/gotk4/pkg/gdk/v4"
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -481,6 +482,16 @@ func (t *uiTest) extras(active *bool) {
 		}
 		gs.ResetProperty(colorScheme)
 		gs.SetObjectProperty(name, theme)
+	})
+	t.do("idioma: escolher inglês oferece o reinício", func() {
+		st := a.dlg.settings
+		st.open("language")
+		t.ok(st.current == "language" && st.appLang[""].Active(), "seção Idioma não abriu no Automático")
+		st.appLang[i18n.EN].SetActive(true)
+		t.ok(a.setting(model.SetAppLang, "") == i18n.EN && findText(st.langBox, "Restart now") && !st.langNote.Visible(), "inglês não ofereceu o reinício")
+		st.appLang[""].SetActive(true)
+		t.ok(a.setting(model.SetAppLang, "") == "" && (st.langBox.FirstChild() == nil) == (i18n.SystemLang() == i18n.Lang()), "Automático não desfez a oferta de reinício")
+		st.open("appearance")
 	})
 	var bubble0 string
 	t.do("balão enviado azul", func() {

@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"math"
 	"os"
@@ -13,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -50,7 +52,7 @@ func (r *Recorder) Start() error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.cmd != nil {
-		return errors.New("media: gravação já iniciada")
+		return errors.New(i18n.T("media: gravação já iniciada"))
 	}
 	path, err := r.t.tmpFile("rec", ".ogg")
 	if err != nil {
@@ -145,11 +147,11 @@ func (r *Recorder) finish(graceful bool) (*recProc, string, error) {
 	r.stopped = true
 	r.mu.Unlock()
 	if e == nil {
-		return nil, "", errors.New("media: gravação não iniciada")
+		return nil, "", errors.New(i18n.T("media: gravação não iniciada"))
 	}
 	if already {
 		<-e.done
-		return e, path, errors.New("media: gravação já encerrada")
+		return e, path, errors.New(i18n.T("media: gravação já encerrada"))
 	}
 	if graceful {
 		_, _ = io.WriteString(e.stdin, "q")
@@ -182,7 +184,7 @@ func (r *Recorder) Stop() (string, error) {
 		if msg == "" && e.err != nil {
 			msg = e.err.Error()
 		}
-		return "", errors.New("media: gravação falhou: " + msg)
+		return "", fmt.Errorf(i18n.T("media: gravação falhou: %s"), msg)
 	}
 	return path, nil
 }

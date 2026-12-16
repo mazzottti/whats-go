@@ -10,6 +10,7 @@ import (
 	"github.com/diamondburned/gotk4/pkg/gdk/v4"
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -51,16 +52,16 @@ func (nb *noteBar) load(jid string) {
 func (nb *noteBar) mount() {
 	a := nb.cv.a
 	nb.box = hbox(8, "cnote-bar")
-	key := label("Nota:", "cnote-bar-key")
+	key := label(i18n.T("Nota:"), "cnote-bar-key")
 	key.SetVAlign(gtk.AlignCenter)
 	nb.box.Append(key)
 	nb.text = ellipsized("", "cnote-bar-text")
 	nb.text.SetHExpand(true)
 	nb.text.SetVAlign(gtk.AlignCenter)
 	nb.box.Append(nb.text)
-	nb.box.SetTooltipText(noteBarTooltip)
+	nb.box.SetTooltipText(i18n.T(noteBarTooltip))
 	clickable(nb.box, func() { a.showContactNote(nb.jid) })
-	x := iconButton("window-close-symbolic", "Esconder a nota nesta conversa", func() {
+	x := iconButton("window-close-symbolic", i18n.T("Esconder a nota nesta conversa"), func() {
 		jid := nb.jid
 		if err := a.st.HideContactNoteBar(jid); err != nil {
 			a.showError("esconder a nota", err)
@@ -102,7 +103,7 @@ type noteSection struct {
 func (p *infoPanel) appendNote(jid string) {
 	s := &noteSection{p: p, jid: jid, box: vbox(8, "info-section", "cnote-section")}
 	head := hbox(8)
-	t := label("Sua nota", "cnote-title")
+	t := label(i18n.T("Sua nota"), "cnote-title")
 	t.SetHExpand(true)
 	t.SetVAlign(gtk.AlignCenter)
 	head.Append(t)
@@ -111,7 +112,7 @@ func (p *infoPanel) appendNote(jid string) {
 		label string
 		fn    func()
 	}{{"Apagar", s.askDelete}, {"Editar", s.startEdit}} {
-		btn := gtk.NewButtonWithLabel(b.label)
+		btn := gtk.NewButtonWithLabel(i18n.T(b.label))
 		btn.AddCSSClass("flat")
 		btn.AddCSSClass("cnote-link")
 		btn.SetVAlign(gtk.AlignCenter)
@@ -122,7 +123,7 @@ func (p *infoPanel) appendNote(jid string) {
 	s.box.Append(head)
 	s.body = vbox(8)
 	s.box.Append(s.body)
-	s.hint = label(noteHint, "cnote-hint")
+	s.hint = label(i18n.T(noteHint), "cnote-hint")
 	s.box.Append(s.hint)
 	p.note = s
 	s.show()
@@ -139,7 +140,7 @@ func (s *noteSection) show() {
 	s.clearBody()
 	n, err := a.st.ContactNote(s.jid)
 	if err != nil || n == nil {
-		add := gtk.NewButtonWithLabel("Adicionar nota")
+		add := gtk.NewButtonWithLabel(i18n.T("Adicionar nota"))
 		add.AddCSSClass("flat")
 		add.AddCSSClass("cnote-add")
 		add.SetHAlign(gtk.AlignStart)
@@ -180,7 +181,7 @@ func (s *noteSection) startEdit() {
 	s.tv.SetWrapMode(gtk.WrapWordChar)
 	s.tv.SetAcceptsTab(false)
 	s.tv.AddCSSClass("cnote-edit")
-	setAccessibleLabel(s.tv, "Sua nota")
+	setAccessibleLabel(s.tv, i18n.T("Sua nota"))
 	buf := s.tv.Buffer()
 	buf.SetText(cur)
 	s.body.Append(s.tv)
@@ -189,11 +190,11 @@ func (s *noteSection) startEdit() {
 	s.count.SetHExpand(true)
 	s.count.SetVAlign(gtk.AlignCenter)
 	row.Append(s.count)
-	cancel := gtk.NewButtonWithLabel("Cancelar")
+	cancel := gtk.NewButtonWithLabel(i18n.T("Cancelar"))
 	cancel.AddCSSClass("secondary")
 	cancel.ConnectClicked(s.show)
 	row.Append(cancel)
-	s.save = gtk.NewButtonWithLabel("Salvar")
+	s.save = gtk.NewButtonWithLabel(i18n.T("Salvar"))
 	s.save.AddCSSClass("primary")
 	s.save.ConnectClicked(s.commit)
 	row.Append(s.save)
@@ -248,7 +249,7 @@ func (s *noteSection) commit() {
 
 // askDelete apaga a nota depois de confirmar.
 func (s *noteSection) askDelete() {
-	s.p.a.confirm("Apagar nota", "A nota será apagada deste computador. Não dá para desfazer.", "Apagar",
+	s.p.a.confirm(i18n.T("Apagar nota"), i18n.T("A nota será apagada deste computador. Não dá para desfazer."), i18n.T("Apagar"),
 		func() { s.put("") })
 }
 
@@ -265,7 +266,7 @@ func (s *noteSection) put(text string) {
 	}
 	if changed {
 		if text == "" {
-			a.toast.show("Nota apagada")
+			a.toast.show(i18n.T("Nota apagada"))
 		}
 		a.contactNoteChanged(s.jid)
 	}
@@ -313,7 +314,7 @@ func (a *App) shotNote(edit bool) {
 	if jid == "" {
 		return
 	}
-	_, _ = a.st.SetContactNote(jid, "Dono da Oficina Central.\nPrefere falar de manhã.\nFilha se chama Júlia.", time.Now().Unix())
+	_, _ = a.st.SetContactNote(jid, "Dono da Oficina Central.\nPrefere falar de manhã.\nFilha se chama Júlia.", time.Now().Unix()) // i18n: não traduz
 	a.contactNoteChanged(jid)
 	a.showContactNote(jid)
 	if s := a.info.note; edit && s != nil {

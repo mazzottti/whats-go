@@ -8,6 +8,7 @@ import (
 	coreglib "github.com/diamondburned/gotk4/pkg/core/glib"
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -40,10 +41,7 @@ const (
 
 // labelCount é o contador "N conversas" (janelinha e linha Arquivadas).
 func labelCount(n int) string {
-	if n == 1 {
-		return "1 conversa"
-	}
-	return fmt.Sprintf("%d conversas", n)
+	return fmt.Sprintf(i18n.N(n, "%d conversa", "%d conversas"), n)
 }
 
 func labelClass(color int) string {
@@ -92,7 +90,7 @@ func (a *App) runLabel(action string, fn func() error) {
 		if err := fn(); err != nil {
 			coreglib.IdleAdd(func() {
 				if errors.Is(err, model.ErrLabelNotSynced) {
-					a.toast.show(labelNotSynced)
+					a.toast.show(i18n.T(labelNotSynced))
 					return
 				}
 				a.showError(action, err)
@@ -261,7 +259,7 @@ func (s *sidebar) labelEmpty() string {
 	if l := s.lab.byID[id]; l != nil {
 		name = l.Name
 	}
-	return fmt.Sprintf(labelEmptyFilter, name)
+	return fmt.Sprintf(i18n.T(labelEmptyFilter), name)
 }
 
 // bindTags mostra as etiquetas da conversa sob a prévia; as que não cabem viram "+N".
@@ -369,7 +367,7 @@ func (s *sidebar) showLabels(jid string) {
 		a.closeWindow(s.lab.dlg.win)
 		s.lab.dlg = nil
 	}
-	win, body := a.newDialog(fmt.Sprintf(labelTitle, a.chatName(jid)), 380, -1)
+	win, body := a.newDialog(fmt.Sprintf(i18n.T(labelTitle), a.chatName(jid)), 380, -1)
 	d := &labelDialog{s: s, jid: jid, win: win, rows: map[string]*labelDlgRow{}}
 	d.list = vbox(0)
 	body.Append(d.list)
@@ -404,7 +402,7 @@ func (d *labelDialog) fill() {
 		mine[id] = true
 	}
 	if len(s.lab.list) == 0 {
-		l := label(labelNoneText, "label-count")
+		l := label(i18n.T(labelNoneText), "label-count")
 		row := hbox(0, "label-row")
 		row.Append(l)
 		d.list.Append(row)
@@ -418,7 +416,7 @@ func (d *labelDialog) fill() {
 			r.dot.AddCSSClass("flat")
 			r.dot.AddCSSClass("label-swatch")
 			r.dot.SetChild(labelDot(color, true))
-			r.dot.SetTooltipText(labelColorTip)
+			r.dot.SetTooltipText(i18n.T(labelColorTip))
 			r.dot.SetVAlign(gtk.AlignCenter)
 			dot := r.dot
 			r.dot.ConnectClicked(func() { d.pickColor(dot, id, name, color) })
@@ -429,11 +427,11 @@ func (d *labelDialog) fill() {
 			if t, ok := typed[id]; ok {
 				r.entry.SetText(t)
 			}
-			setAccessibleLabel(r.entry, labelNamePH)
+			setAccessibleLabel(r.entry, i18n.T(labelNamePH))
 			e := r.entry
 			r.entry.ConnectActivate(func() { d.rename(id, e.Text(), color) })
 			row.Append(r.entry)
-			r.del = iconButton("user-trash-symbolic", labelDelTip, func() { d.remove(id, name, lab.Count) })
+			r.del = iconButton("user-trash-symbolic", i18n.T(labelDelTip), func() { d.remove(id, name, lab.Count) })
 			row.Append(r.del)
 		} else {
 			r.check = gtk.NewCheckButton()
@@ -471,7 +469,7 @@ func (d *labelDialog) fillFoot() {
 	removeAll(d.foot)
 	d.newEntry, d.newBtn, d.swatches = nil, nil, nil
 	link := func(text, cls string, fn func()) *gtk.Button {
-		b := gtk.NewButtonWithLabel(text)
+		b := gtk.NewButtonWithLabel(i18n.T(text))
 		b.AddCSSClass("flat")
 		b.AddCSSClass(cls)
 		if l, ok := b.Child().(*gtk.Label); ok {
@@ -488,8 +486,8 @@ func (d *labelDialog) fillFoot() {
 	case d.form:
 		form := vbox(10, "label-form")
 		d.newEntry = gtk.NewEntry()
-		d.newEntry.SetPlaceholderText(labelNamePH)
-		setAccessibleLabel(d.newEntry, labelNamePH)
+		d.newEntry.SetPlaceholderText(i18n.T(labelNamePH))
+		setAccessibleLabel(d.newEntry, i18n.T(labelNamePH))
 		d.newEntry.ConnectActivate(d.create)
 		form.Append(d.newEntry)
 		pal := hbox(4)
@@ -514,10 +512,10 @@ func (d *labelDialog) fillFoot() {
 		form.Append(pal)
 		btns := hbox(10)
 		btns.SetHAlign(gtk.AlignEnd)
-		cancel := gtk.NewButtonWithLabel("Cancelar")
+		cancel := gtk.NewButtonWithLabel(i18n.T("Cancelar"))
 		cancel.AddCSSClass("secondary")
 		cancel.ConnectClicked(func() { d.form = false; d.fillFoot() })
-		d.newBtn = gtk.NewButtonWithLabel(labelCreateText)
+		d.newBtn = gtk.NewButtonWithLabel(i18n.T(labelCreateText))
 		d.newBtn.AddCSSClass("primary")
 		d.newBtn.ConnectClicked(d.create)
 		btns.Append(cancel)
@@ -613,7 +611,7 @@ func (d *labelDialog) pickColor(anchor *gtk.Button, id, name string, cur int) {
 
 func (d *labelDialog) remove(id, name string, count int) {
 	a := d.s.a
-	a.confirm(labelDelTitle, fmt.Sprintf(labelDelText, name, labelCount(count)), labelDelAction, func() {
+	a.confirm(i18n.T(labelDelTitle), fmt.Sprintf(i18n.T(labelDelText), name, labelCount(count)), i18n.T(labelDelAction), func() {
 		if lb := a.labels(); lb != nil {
 			a.runLabel("excluir a etiqueta", func() error { return lb.DeleteLabel(id) })
 		}
@@ -641,6 +639,6 @@ func (a *App) shotLabels(name string) {
 	case "labels-new":
 		d.form = true
 		d.fillFoot()
-		d.newEntry.SetText("Viagem de férias")
+		d.newEntry.SetText("Viagem de férias") // i18n: não traduz
 	}
 }

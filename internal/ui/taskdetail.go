@@ -11,6 +11,7 @@ import (
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 	"github.com/diamondburned/gotk4/pkg/pango"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -23,7 +24,7 @@ import (
 // temporário colado vão junto). A conversa que estava aberta fica guardada no painel
 // (tasksUI.prev) e volta quando o painel fecha.
 
-// Textos e medidas das anotações.
+// Textos e medidas das anotações (os textos são traduzidos no ponto de uso).
 const (
 	noteImageSide   = 280 // lado máximo da miniatura da imagem no balão
 	notePreviewSide = 64  // lado da prévia da imagem pendente, acima do campo
@@ -142,24 +143,24 @@ func newTaskDetail(a *App, t model.Task) *taskDetail {
 	d.due = label("", "task-due")
 	d.due.SetVAlign(gtk.AlignCenter)
 	head.Append(d.due)
-	d.cal = iconButton("x-office-calendar-symbolic", "Prazo", func() { a.pickDue(d.cal, d.t) })
-	setAccessibleLabel(d.cal, "Prazo")
+	d.cal = iconButton("x-office-calendar-symbolic", i18n.T("Prazo"), func() { a.pickDue(d.cal, d.t) })
+	setAccessibleLabel(d.cal, i18n.T("Prazo"))
 	head.Append(d.cal)
-	d.trash = iconButton("user-trash-symbolic", "Excluir tarefa", func() { a.deleteTask(d.t) })
-	setAccessibleLabel(d.trash, "Excluir tarefa")
+	d.trash = iconButton("user-trash-symbolic", i18n.T("Excluir tarefa"), func() { a.deleteTask(d.t) })
+	setAccessibleLabel(d.trash, i18n.T("Excluir tarefa"))
 	head.Append(d.trash)
-	d.more = iconButton("view-more-symbolic", "Mais opções", func() {
+	d.more = iconButton("view-more-symbolic", i18n.T("Mais opções"), func() {
 		x, y := below(d.more)
 		a.popup(d.more, x, y, nil, a.taskItems(d.more, d.t))
 	})
-	setAccessibleLabel(d.more, "Mais opções")
+	setAccessibleLabel(d.more, i18n.T("Mais opções"))
 	head.Append(d.more)
-	cls := iconButton("window-close-symbolic", "Fechar (Esc)", func() {
+	cls := iconButton("window-close-symbolic", i18n.T("Fechar (Esc)"), func() {
 		if u := a.dlg.tasks; u != nil {
 			u.closeDetail(a)
 		}
 	})
-	setAccessibleLabel(cls, "Fechar a tarefa")
+	setAccessibleLabel(cls, i18n.T("Fechar a tarefa"))
 	head.Append(cls)
 	d.box.Append(head)
 
@@ -185,12 +186,12 @@ func newTaskDetail(a *App, t model.Task) *taskDetail {
 	d.pendPic.SetOverflow(gtk.OverflowHidden)
 	d.pendPic.AddCSSClass("note-attach-pic")
 	d.pendBox.Append(d.pendPic)
-	pl := label("Imagem anexada", "note-attach-text")
+	pl := label(i18n.T("Imagem anexada"), "note-attach-text")
 	pl.SetVAlign(gtk.AlignCenter)
 	pl.SetHExpand(true)
 	d.pendBox.Append(pl)
-	drop := iconButton("window-close-symbolic", tipDropImage, func() { d.setPending("") })
-	setAccessibleLabel(drop, tipDropImage)
+	drop := iconButton("window-close-symbolic", i18n.T(tipDropImage), func() { d.setPending("") })
+	setAccessibleLabel(drop, i18n.T(tipDropImage))
 	d.pendBox.Append(drop)
 	clickable(d.pendBox, func() { d.grow.tv.GrabFocus() })
 	d.pendBox.SetVisible(false)
@@ -204,16 +205,16 @@ func newTaskDetail(a *App, t model.Task) *taskDetail {
 	entry := gtk.NewOverlay()
 	entry.AddCSSClass("composer-entry")
 	entry.SetHExpand(true)
-	d.grow = newGrowBox("Anotação")
+	d.grow = newGrowBox(i18n.T("Anotação"))
 	entry.SetChild(d.grow.sc)
-	d.ph = label(notePrompt, "composer-placeholder")
+	d.ph = label(i18n.T(notePrompt), "composer-placeholder")
 	d.ph.SetCanTarget(false)
 	d.ph.SetVAlign(gtk.AlignCenter)
 	entry.AddOverlay(d.ph)
 	bar.Append(entry)
-	d.list = iconButton(iconCheck, tipNoteCheck, d.toggleList)
-	d.code = iconButton(iconCode, tipNoteCode, d.insertCode)
-	d.image = iconButton(iconImage, tipNoteImage, d.pickImage)
+	d.list = iconButton(iconCheck, i18n.T(tipNoteCheck), d.toggleList)
+	d.code = iconButton(iconCode, i18n.T(tipNoteCode), d.insertCode)
+	d.image = iconButton(iconImage, i18n.T(tipNoteImage), d.pickImage)
 	for _, b := range []*gtk.Button{d.list, d.code, d.image} {
 		setAccessibleLabel(b, b.TooltipText())
 		b.SetVAlign(gtk.AlignEnd)
@@ -225,8 +226,8 @@ func newTaskDetail(a *App, t model.Task) *taskDetail {
 	d.add.AddCSSClass("send-btn")
 	d.add.SetVAlign(gtk.AlignEnd)
 	d.add.SetChild(icon(iconSend, 20))
-	d.add.SetTooltipText("Gravar anotação")
-	setAccessibleLabel(d.add, "Gravar anotação")
+	d.add.SetTooltipText(i18n.T("Gravar anotação"))
+	setAccessibleLabel(d.add, i18n.T("Gravar anotação"))
 	d.add.SetFocusOnClick(false)
 	d.add.SetSensitive(false)
 	d.add.ConnectClicked(d.addNote)
@@ -346,7 +347,7 @@ func (d *taskDetail) insertCode() {
 
 // pickImage abre o seletor de imagens para a próxima anotação.
 func (d *taskDetail) pickImage() {
-	d.a.chooseFile("Anexar imagem", []string{"image/*"}, d.attach)
+	d.a.chooseFile(i18n.T("Anexar imagem"), []string{"image/*"}, d.attach)
 }
 
 // attach deixa a imagem escolhida ou colada pendente e põe o cursor no campo para o
@@ -371,9 +372,9 @@ func (d *taskDetail) setPending(path string) {
 	if path != "" {
 		var tex *gdk.Texture
 		if fi, err := os.Stat(path); err == nil && fi.Size() > model.MaxNoteImage {
-			d.a.toast.show(fmt.Sprintf("A imagem passa de %d MB", model.MaxNoteImage>>20))
+			d.a.toast.show(fmt.Sprintf(i18n.T("A imagem passa de %d MB"), model.MaxNoteImage>>20))
 		} else if tex = fileTexture(path, notePreviewSide, notePreviewSide); tex == nil {
-			d.a.toast.show("Não foi possível abrir a imagem")
+			d.a.toast.show(i18n.T("Não foi possível abrir a imagem"))
 		}
 		if tex == nil {
 			d.a.dropTempFile(path)
@@ -385,9 +386,9 @@ func (d *taskDetail) setPending(path string) {
 	}
 	d.pendBox.SetVisible(d.pend != "")
 	if d.pend != "" {
-		d.ph.SetText(noteImagePrompt)
+		d.ph.SetText(i18n.T(noteImagePrompt))
 	} else {
-		d.ph.SetText(notePrompt)
+		d.ph.SetText(i18n.T(notePrompt))
 	}
 	d.updateAdd()
 }
@@ -408,7 +409,7 @@ func (d *taskDetail) updateAdd() {
 func (d *taskDetail) source() gtk.Widgetter {
 	t := &d.t
 	if t.ChatJID == "" {
-		p := label("Tarefa avulsa criada em "+fullDate(t.Created), "system-pill")
+		p := label(fmt.Sprintf(i18n.T("Tarefa avulsa criada em %s"), fullDate(t.Created)), "system-pill")
 		p.SetHAlign(gtk.AlignCenter)
 		p.SetMarginTop(14)
 		return p
@@ -416,7 +417,7 @@ func (d *taskDetail) source() gtk.Widgetter {
 	line := hbox(0, "msg-line", "first")
 	line.SetHAlign(gtk.AlignStart)
 	b := vbox(2, "bubble", "in", "tail", "task-source")
-	b.Append(ellipsized(t.Sender, "sender", senderClass(t.Sender)))
+	b.Append(ellipsized(taskSender(t), "sender", senderClass(t.Sender)))
 	pic := starredPreview(&model.Message{Type: t.MsgType, Thumb: t.Thumb})
 	if pic != nil {
 		b.Append(pic)
@@ -431,7 +432,7 @@ func (d *taskDetail) source() gtk.Widgetter {
 	meta.SetHAlign(gtk.AlignEnd)
 	b.Append(meta)
 	b.Append(vbox(0, "card-sep"))
-	d.goBtn = gtk.NewButtonWithLabel("Ir para a conversa")
+	d.goBtn = gtk.NewButtonWithLabel(i18n.T("Ir para a conversa"))
 	d.goBtn.AddCSSClass("flat")
 	d.goBtn.AddCSSClass("card-btn")
 	d.goBtn.ConnectClicked(func() { d.a.openTask(&d.t) })
@@ -458,9 +459,9 @@ func (d *taskDetail) update(t model.Task) {
 	switch {
 	case t.Done > 0:
 		d.box.AddCSSClass("task-done")
-		d.due.SetText("Concluída em " + fullDate(t.Done))
+		d.due.SetText(fmt.Sprintf(i18n.T("Concluída em %s"), fullDate(t.Done)))
 	case t.Due > 0:
-		d.due.SetText("Prazo: " + dueText(t.Due, false))
+		d.due.SetText(fmt.Sprintf(i18n.T("Prazo: %s"), dueText(t.Due, false)))
 		if t.Due < dayStart(time.Now()).Unix() {
 			d.due.AddCSSClass("overdue")
 		}
@@ -489,7 +490,7 @@ func (d *taskDetail) loadNotes() {
 		d.a.releaseLater(c)
 	}
 	if len(ns) == 0 {
-		p := wrapped("Escreva abaixo para anotar o andamento desta tarefa. As anotações ficam só neste computador; nada é enviado.", "system-pill", "task-hint")
+		p := wrapped(i18n.T("Escreva abaixo para anotar o andamento desta tarefa. As anotações ficam só neste computador; nada é enviado."), "system-pill", "task-hint")
 		p.SetJustify(gtk.JustifyCenter)
 		p.SetXAlign(0.5)
 		p.SetHAlign(gtk.AlignCenter)
@@ -497,7 +498,7 @@ func (d *taskDetail) loadNotes() {
 		d.notes.Append(p)
 		return
 	}
-	pill := label("Anotações", "date-pill")
+	pill := label(i18n.T("Anotações"), "date-pill")
 	pill.SetHAlign(gtk.AlignCenter)
 	d.notes.Append(pill)
 	for _, n := range ns {
@@ -624,12 +625,12 @@ func (d *taskDetail) codeBlock(p textPart) gtk.Widgetter {
 	lang.SetVAlign(gtk.AlignCenter)
 	head.Append(lang)
 	code := p.text
-	cp := iconButton("edit-copy-symbolic", tipCopyCode, func() {
+	cp := iconButton("edit-copy-symbolic", i18n.T(tipCopyCode), func() {
 		gdk.DisplayGetDefault().Clipboard().SetText(code)
-		d.a.toast.show("Código copiado")
+		d.a.toast.show(i18n.T("Código copiado"))
 	})
 	cp.AddCSSClass("code-copy")
-	setAccessibleLabel(cp, tipCopyCode)
+	setAccessibleLabel(cp, i18n.T(tipCopyCode))
 	head.Append(cp)
 	box.Append(head)
 	l := label(code, "code-text")
@@ -649,7 +650,7 @@ func (d *taskDetail) noteImage(n model.TaskNote) gtk.Widgetter {
 	if tex == nil {
 		box := hbox(6, "note-missing")
 		box.Append(icon("image-missing-symbolic", 16))
-		box.Append(label("Imagem não encontrada neste computador"))
+		box.Append(label(i18n.T("Imagem não encontrada neste computador")))
 		return box
 	}
 	pic := gtk.NewPictureForPaintable(tex)
@@ -659,8 +660,8 @@ func (d *taskDetail) noteImage(n model.TaskNote) gtk.Widgetter {
 	pic.SetHAlign(gtk.AlignStart)
 	pic.SetOverflow(gtk.OverflowHidden)
 	pic.AddCSSClass("media-pic")
-	pic.SetTooltipText("Abrir a imagem")
-	setAccessibleLabel(pic, "Imagem da anotação")
+	pic.SetTooltipText(i18n.T("Abrir a imagem"))
+	setAccessibleLabel(pic, i18n.T("Imagem da anotação"))
 	d.pics = append(d.pics, pic)
 	clickable(pic, func() { d.a.showNoteImage(n) })
 	return pic
@@ -670,7 +671,7 @@ func (d *taskDetail) noteImage(n model.TaskNote) gtk.Widgetter {
 // vizinhas nem download).
 func (a *App) showNoteImage(n model.TaskNote) {
 	if !fileExists(n.Image) {
-		a.toast.show("A imagem não está mais neste computador")
+		a.toast.show(i18n.T("A imagem não está mais neste computador"))
 		return
 	}
 	m := model.Message{ID: fmt.Sprintf("anotacao-%d", n.ID), Type: model.TypeImage, FromMe: true, TS: n.TS, MediaPath: n.Image}
@@ -681,10 +682,10 @@ func (a *App) showNoteImage(n model.TaskNote) {
 func (a *App) noteItems(n model.TaskNote) []menuItem {
 	var items []menuItem
 	if n.Text != "" {
-		items = append(items, menuItem{label: "Copiar", icon: "edit-copy-symbolic", fn: func() { gdk.DisplayGetDefault().Clipboard().SetText(n.Text) }}, menuItem{})
+		items = append(items, menuItem{label: i18n.T("Copiar"), icon: "edit-copy-symbolic", fn: func() { gdk.DisplayGetDefault().Clipboard().SetText(n.Text) }}, menuItem{})
 	}
-	return append(items, menuItem{label: "Excluir anotação", icon: "user-trash-symbolic", danger: true, fn: func() {
-		a.confirm("Excluir anotação?", "A anotação será apagada deste computador.", "Excluir", func() {
+	return append(items, menuItem{label: i18n.T("Excluir anotação"), icon: "user-trash-symbolic", danger: true, fn: func() {
+		a.confirm(i18n.T("Excluir anotação?"), i18n.T("A anotação será apagada deste computador."), i18n.T("Excluir"), func() {
 			if err := a.st.DeleteTaskNote(n.ID); err != nil {
 				a.showError("excluir a anotação", err)
 				return

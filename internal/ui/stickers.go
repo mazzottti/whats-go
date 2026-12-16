@@ -12,6 +12,7 @@ import (
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 
 	"whats-go/internal/anim"
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -218,8 +219,8 @@ func (c *composer) pickerTabs(active string, tabs map[string]*gtk.Button) *gtk.B
 		tabs[name] = b
 		row.Append(b)
 	}
-	mk(tabStickers, "Figurinhas")
-	mk(tabEmoji, "Emojis")
+	mk(tabStickers, i18n.T("Figurinhas"))
+	mk(tabEmoji, i18n.T("Emojis"))
 	return row
 }
 
@@ -304,8 +305,8 @@ func (c *composer) openStickers() {
 		b := gtk.NewButtonFromIconName(ct.icon)
 		b.AddCSSClass("flat")
 		b.AddCSSClass("sticker-cat")
-		b.SetTooltipText(ct.title)
-		setAccessibleLabel(b, ct.title)
+		b.SetTooltipText(i18n.T(ct.title))
+		setAccessibleLabel(b, i18n.T(ct.title))
 		id := ct.id
 		b.ConnectClicked(func() { pk.setCat(id) })
 		pk.catBtns[id] = b
@@ -335,7 +336,7 @@ func (c *composer) openStickers() {
 	pk.grid.SetMinColumns(cols)
 	pk.grid.SetMaxColumns(cols)
 	pk.grid.SetSingleClickActivate(true)
-	setAccessibleLabel(pk.grid, "Figurinhas")
+	setAccessibleLabel(pk.grid, i18n.T("Figurinhas"))
 	pk.grid.ConnectActivate(func(pos uint) {
 		if int(pos) < len(pk.shown) {
 			pk.choose(pk.byKey[pk.shown[pos]])
@@ -375,11 +376,11 @@ func (c *composer) openStickers() {
 	pk.missBox = hbox(8, "sticker-miss")
 	pk.missLbl = label("", "sticker-hint")
 	pk.missLbl.SetHExpand(true)
-	pk.missBtn = gtk.NewButtonWithLabel("Tentar de novo")
+	pk.missBtn = gtk.NewButtonWithLabel(i18n.T("Tentar de novo"))
 	pk.missBtn.AddCSSClass("flat")
 	pk.missBtn.AddCSSClass("sticker-retry")
 	pk.missBtn.ConnectClicked(pk.retry)
-	pk.missAsk = label("Pedindo ao celular…", "sticker-hint")
+	pk.missAsk = label(i18n.T("Pedindo ao celular…"), "sticker-hint")
 	pk.missBox.Append(pk.missLbl)
 	pk.missBox.Append(pk.missBtn)
 	pk.missBox.Append(pk.missAsk)
@@ -407,7 +408,7 @@ func (c *composer) openStickers() {
 	c.picker = pk
 	pop.Popup()
 	if pk.sb == nil {
-		pk.showEmpty("Figurinhas indisponíveis", "Este modo não oferece figurinhas.")
+		pk.showEmpty(i18n.T("Figurinhas indisponíveis"), i18n.T("Este modo não oferece figurinhas."))
 		pk.ready = true
 		return
 	}
@@ -465,7 +466,7 @@ func (pk *stickerPicker) setCat(id string) {
 			b.RemoveCSSClass("active")
 		}
 	}
-	pk.title.SetText(ct.title)
+	pk.title.SetText(i18n.T(ct.title))
 	if pk.cat != ct.id {
 		pk.cat = ct.id
 		pk.gen++
@@ -541,7 +542,7 @@ func (pk *stickerPicker) build(items []*pickerItem, err error) {
 	}
 	pk.ready = true
 	if err != nil {
-		pk.showEmpty("Não foi possível carregar as figurinhas", friendlyErr(err))
+		pk.showEmpty(i18n.T("Não foi possível carregar as figurinhas"), friendlyErr(err))
 		return
 	}
 	byKey := make(map[string]*pickerItem, len(items))
@@ -562,7 +563,7 @@ func (pk *stickerPicker) build(items []*pickerItem, err error) {
 	pk.sync()
 	pk.updateMiss()
 	if len(items) == 0 {
-		pk.showEmpty(ct.empty, ct.emptyText)
+		pk.showEmpty(i18n.T(ct.empty), i18n.T(ct.emptyText))
 		return
 	}
 	pk.stack.SetVisibleChildName("grid")
@@ -623,7 +624,7 @@ func (pk *stickerPicker) setupCell(obj *coreglib.Object) {
 		}
 	})
 	li.SetChild(cl.box)
-	li.SetAccessibleLabel("Enviar figurinha")
+	li.SetAccessibleLabel(i18n.T("Enviar figurinha"))
 	pk.cells[objPtr(li)] = cl
 }
 
@@ -926,7 +927,7 @@ func (pk *stickerPicker) fetch(it *pickerItem) {
 				if len(it.s.Thumb) == 0 {
 					pk.hide(it)
 				} else if it.cell != nil {
-					it.cell.box.SetTooltipText("Não foi possível baixar: " + err.Error())
+					it.cell.box.SetTooltipText(fmt.Sprintf(i18n.T("Não foi possível baixar: %s"), err.Error()))
 				}
 			}
 		})
@@ -1028,11 +1029,7 @@ func (pk *stickerPicker) updateMiss() {
 	if n == 0 {
 		return
 	}
-	if n == 1 {
-		pk.missLbl.SetText("1 ainda não chegou do celular")
-	} else {
-		pk.missLbl.SetText(fmt.Sprintf("%d ainda não chegaram do celular", n))
-	}
+	pk.missLbl.SetText(fmt.Sprintf(i18n.N(n, "%d ainda não chegou do celular", "%d ainda não chegaram do celular"), n))
 	pk.missBtn.SetVisible(!asking)
 	pk.missAsk.SetVisible(asking)
 }
@@ -1108,7 +1105,7 @@ func (c *composer) sendSticker(jid string, s model.Sticker, opts model.SendOpts)
 func (pk *stickerPicker) menuFor(it *pickerItem) []menuItem {
 	cv, key := pk.c.cv, it.s.Key
 	remove := func(fn func()) []menuItem {
-		return []menuItem{{label: "Remover das figurinhas favoritas", icon: "non-starred-symbolic", fn: fn}}
+		return []menuItem{{label: i18n.T("Remover das figurinhas favoritas"), icon: "non-starred-symbolic", fn: fn}}
 	}
 	if pk.cat == catFav {
 		return remove(func() { cv.removeStickerFav(key) })
@@ -1120,7 +1117,7 @@ func (pk *stickerPicker) menuFor(it *pickerItem) []menuItem {
 	if pk.sb.IsFavoriteSticker(chat, id) {
 		return remove(func() { cv.setStickerFav(chat, id, false) })
 	}
-	return []menuItem{{label: "Adicionar às figurinhas favoritas", icon: iconStar,
+	return []menuItem{{label: i18n.T("Adicionar às figurinhas favoritas"), icon: iconStar,
 		fn: func() { cv.setStickerFav(chat, id, true) }}}
 }
 
@@ -1163,9 +1160,9 @@ func (cv *chatView) stickerFavDone(fav bool, fn func() error) {
 			case err != nil:
 				a.showError("atualizar as figurinhas favoritas", err)
 			case fav:
-				a.toast.show("Figurinha adicionada às favoritas")
+				a.toast.show(i18n.T("Figurinha adicionada às favoritas"))
 			default:
-				a.toast.show("Figurinha removida das favoritas")
+				a.toast.show(i18n.T("Figurinha removida das favoritas"))
 			}
 		})
 	}()
@@ -1179,9 +1176,9 @@ func (cv *chatView) stickerFavItem(m *model.Message) *menuItem {
 	}
 	chat, id := m.ChatJID, m.ID
 	if sb.IsFavoriteSticker(chat, id) {
-		return &menuItem{label: "Remover das figurinhas favoritas", icon: "non-starred-symbolic",
+		return &menuItem{label: i18n.T("Remover das figurinhas favoritas"), icon: "non-starred-symbolic",
 			fn: func() { cv.setStickerFav(chat, id, false) }}
 	}
-	return &menuItem{label: "Adicionar às figurinhas favoritas", icon: iconSticker,
+	return &menuItem{label: i18n.T("Adicionar às figurinhas favoritas"), icon: iconSticker,
 		fn: func() { cv.setStickerFav(chat, id, true) }}
 }

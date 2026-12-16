@@ -11,6 +11,7 @@ import (
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 	"github.com/diamondburned/gotk4/pkg/pango"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -97,10 +98,10 @@ func newSidebar(a *App) *sidebar {
 
 	// cabeçalho
 	head := hbox(4, "side-header")
-	s.backBtn = iconButton("go-previous-symbolic", "Voltar", func() { s.setArchived(false) })
+	s.backBtn = iconButton("go-previous-symbolic", i18n.T("Voltar"), func() { s.setArchived(false) })
 	s.backBtn.SetVisible(false)
 	head.Append(s.backBtn)
-	s.title = label("Conversas", "side-title")
+	s.title = label(i18n.T("Conversas"), "side-title")
 	s.title.SetHExpand(true)
 	s.title.SetVAlign(gtk.AlignCenter)
 	head.Append(s.title)
@@ -110,37 +111,37 @@ func newSidebar(a *App) *sidebar {
 	s.menuBtn.SetIconName("view-more-symbolic")
 	s.menuBtn.AddCSSClass("flat")
 	s.menuBtn.AddCSSClass("icon-btn")
-	s.menuBtn.SetTooltipText("Menu")
+	s.menuBtn.SetTooltipText(i18n.T("Menu"))
 	s.menuBtn.SetVAlign(gtk.AlignCenter)
-	setAccessibleLabel(s.menuBtn, "Menu")
+	setAccessibleLabel(s.menuBtn, i18n.T("Menu"))
 	menu := gio.NewMenu()
 	ex := a.ex() != nil
-	menu.Append("Nova conversa", "app.new-chat")
+	menu.Append(i18n.T("Nova conversa"), "app.new-chat")
 	if ex {
-		menu.Append("Novo grupo", "app.new-group")
+		menu.Append(i18n.T("Novo grupo"), "app.new-group")
 	}
-	menu.Append("Mensagens favoritas", "app.starred")
+	menu.Append(i18n.T("Mensagens favoritas"), "app.starred")
 	if ex {
-		menu.Append("Status", "app.status")
+		menu.Append(i18n.T("Status"), "app.status")
 	}
-	menu.Append("Arquivadas", "app.archived")
+	menu.Append(i18n.T("Arquivadas"), "app.archived")
 	sec := gio.NewMenu()
-	sec.Append("Configurações", "app.settings")
+	sec.Append(i18n.T("Configurações"), "app.settings")
 	if ex {
-		sec.Append("Perfil", "app.profile")
+		sec.Append(i18n.T("Perfil"), "app.profile")
 	}
 	menu.AppendSection("", sec)
 	sec2 := gio.NewMenu()
-	sec2.Append("Desconectar", "app.logout")
-	sec2.Append("Sobre", "app.about")
-	sec2.Append("Sair", "app.quit")
+	sec2.Append(i18n.T("Desconectar"), "app.logout")
+	sec2.Append(i18n.T("Sobre"), "app.about")
+	sec2.Append(i18n.T("Sair"), "app.quit")
 	menu.AppendSection("", sec2)
 	s.menuBtn.SetMenuModel(menu)
 	head.Append(s.menuBtn)
-	s.newBtn = iconButton(iconNewChat, "Nova conversa (Ctrl+N)", func() { a.showNewChat() })
+	s.newBtn = iconButton(iconNewChat, i18n.T("Nova conversa (Ctrl+N)"), func() { a.showNewChat() })
 	s.newBtn.AddCSSClass("new-chat-btn")
 	s.newBtn.SetVAlign(gtk.AlignCenter)
-	setAccessibleLabel(s.newBtn, "Nova conversa")
+	setAccessibleLabel(s.newBtn, i18n.T("Nova conversa"))
 	head.Append(s.newBtn)
 	s.box.Append(head)
 
@@ -162,8 +163,8 @@ func newSidebar(a *App) *sidebar {
 	sw := hbox(0, "search-wrap")
 	s.search = gtk.NewSearchEntry()
 	s.search.SetHExpand(true)
-	s.search.SetObjectProperty("placeholder-text", "Pesquisar ou começar uma nova conversa")
-	setAccessibleLabel(s.search, "Pesquisar conversas e mensagens")
+	s.search.SetObjectProperty("placeholder-text", i18n.T("Pesquisar ou começar uma nova conversa"))
+	setAccessibleLabel(s.search, i18n.T("Pesquisar conversas e mensagens"))
 	s.search.ConnectSearchChanged(s.onSearchChanged)
 	s.search.ConnectActivate(func() {
 		if s.resultsList != nil {
@@ -207,7 +208,7 @@ func newSidebar(a *App) *sidebar {
 	s.filters = hbox(8, "filters")
 	var first *gtk.ToggleButton
 	for _, f := range []struct{ key, name string }{{"", "Todas"}, {"unread", "Não lidas"}, {"groups", "Grupos"}} {
-		b := gtk.NewToggleButtonWithLabel(f.name)
+		b := gtk.NewToggleButtonWithLabel(i18n.T(f.name))
 		b.AddCSSClass("chip")
 		if first == nil {
 			first = b
@@ -257,7 +258,7 @@ func newSidebar(a *App) *sidebar {
 	s.view = gtk.NewListView(s.sel, &factory.ListItemFactory)
 	s.view.AddCSSClass("chat-list")
 	s.view.SetSingleClickActivate(true)
-	setAccessibleLabel(s.view, "Lista de conversas")
+	setAccessibleLabel(s.view, i18n.T("Lista de conversas"))
 	s.view.ConnectActivate(func(pos uint) {
 		jid := s.model.String(pos)
 		if jid == archivedKey {
@@ -345,7 +346,7 @@ func (s *sidebar) bindRow(obj *coreglib.Object) {
 	if jid == archivedKey {
 		r.av.setIcon("folder-symbolic")
 		r.av.box.AddCSSClass("archived-icon")
-		r.name.SetText("Arquivadas")
+		r.name.SetText(i18n.T("Arquivadas"))
 		r.time.SetText("")
 		r.tick.da.SetVisible(false)
 		r.preview.SetText(labelCount(s.archInfo.count)) // segunda linha, como nas outras conversas
@@ -377,12 +378,17 @@ func (s *sidebar) bindRow(obj *coreglib.Object) {
 		r.time.RemoveCSSClass("unread")
 	}
 	if t, ok := s.typing[jid]; ok && time.Now().Before(t.until) {
-		txt := "digitando…"
+		txt := i18n.T("digitando…")
 		if t.audio {
-			txt = "gravando áudio…"
+			txt = i18n.T("gravando áudio…")
 		}
 		if c.IsGroup {
-			txt = firstName(s.a.senderName(t.sender, "")) + " está " + txt
+			name := firstName(s.a.senderName(t.sender, ""))
+			if t.audio {
+				txt = fmt.Sprintf(i18n.T("%s está gravando áudio…"), name)
+			} else {
+				txt = fmt.Sprintf(i18n.T("%s está digitando…"), name)
+			}
 		}
 		r.preview.SetText(txt)
 		r.preview.AddCSSClass("typing")
@@ -453,7 +459,7 @@ func (s *sidebar) reload() {
 	s.ensureLabels()
 	cs, err := s.a.st.Chats(s.archived)
 	if err != nil {
-		s.a.toast.show("Erro ao ler conversas: " + err.Error())
+		s.a.toast.show(fmt.Sprintf(i18n.T("Erro ao ler conversas: %s"), err.Error()))
 		return
 	}
 	newChats := make(map[string]*model.Chat, len(cs))
@@ -504,19 +510,19 @@ func (s *sidebar) reload() {
 			s.stack.SetVisibleChildName("list")
 		}
 	case s.archived:
-		s.empty.SetText("Nenhuma conversa arquivada")
+		s.empty.SetText(i18n.T("Nenhuma conversa arquivada"))
 		s.stack.SetVisibleChildName("empty")
 	case s.filter == "unread":
-		s.empty.SetText("Nenhuma conversa não lida")
+		s.empty.SetText(i18n.T("Nenhuma conversa não lida"))
 		s.stack.SetVisibleChildName("empty")
 	case s.filter == "groups":
-		s.empty.SetText("Nenhum grupo")
+		s.empty.SetText(i18n.T("Nenhum grupo"))
 		s.stack.SetVisibleChildName("empty")
 	case s.labelEmpty() != "":
 		s.empty.SetText(s.labelEmpty())
 		s.stack.SetVisibleChildName("empty")
 	default:
-		s.empty.SetText("Nenhuma conversa ainda.\nAs conversas aparecem aqui quando chegarem mensagens.")
+		s.empty.SetText(i18n.T("Nenhuma conversa ainda.\nAs conversas aparecem aqui quando chegarem mensagens."))
 		s.stack.SetVisibleChildName("empty")
 	}
 }
@@ -622,9 +628,9 @@ func (s *sidebar) setArchived(on bool) {
 	s.newBtn.SetVisible(!on)
 	s.filters.SetVisible(!on)
 	if on {
-		s.title.SetText("Arquivadas")
+		s.title.SetText(i18n.T("Arquivadas"))
 	} else {
-		s.title.SetText("Conversas")
+		s.title.SetText(i18n.T("Conversas"))
 	}
 	s.order = nil
 	s.reload()
@@ -640,16 +646,16 @@ func (s *sidebar) setBanner(kind string) {
 		s.bannerSpin.Stop()
 		return
 	case "connecting":
-		s.bannerTitle.SetText("Conectando…")
-		s.bannerText.SetText("Aguarde enquanto o aplicativo se conecta.")
+		s.bannerTitle.SetText(i18n.T("Conectando…"))
+		s.bannerText.SetText(i18n.T("Aguarde enquanto o aplicativo se conecta."))
 		s.bannerBox.RemoveCSSClass("syncing")
 	case "syncing":
-		s.bannerTitle.SetText("Sincronizando mensagens")
-		s.bannerText.SetText("As conversas recentes estão chegando do celular. Mantenha-o conectado à internet.")
+		s.bannerTitle.SetText(i18n.T("Sincronizando mensagens"))
+		s.bannerText.SetText(i18n.T("As conversas recentes estão chegando do celular. Mantenha-o conectado à internet."))
 		s.bannerBox.AddCSSClass("syncing")
 	case "disconnected":
-		s.bannerTitle.SetText("Sem conexão — reconectando…")
-		s.bannerText.SetText("Verifique a conexão do computador com a internet.")
+		s.bannerTitle.SetText(i18n.T("Sem conexão — reconectando…"))
+		s.bannerText.SetText(i18n.T("Verifique a conexão do computador com a internet."))
 		s.bannerBox.RemoveCSSClass("syncing")
 	}
 	s.bannerSpin.Start()
@@ -722,16 +728,16 @@ func (s *sidebar) chatActions(jid string) []menuItem {
 	be := a.be
 	var items []menuItem
 	if c.Archived {
-		items = append(items, menuItem{label: "Desarquivar conversa", icon: "document-revert-symbolic", fn: func() {
+		items = append(items, menuItem{label: i18n.T("Desarquivar conversa"), icon: "document-revert-symbolic", fn: func() {
 			a.run("desarquivar a conversa", func() error { return be.ArchiveChat(jid, false) })
 		}})
 	} else {
-		items = append(items, menuItem{label: "Arquivar conversa", icon: "folder-symbolic", fn: func() {
+		items = append(items, menuItem{label: i18n.T("Arquivar conversa"), icon: "folder-symbolic", fn: func() {
 			a.run("arquivar a conversa", func() error { return be.ArchiveChat(jid, true) })
 		}})
 	}
 	if isMuted(c) {
-		items = append(items, menuItem{label: "Reativar notificações", icon: "audio-volume-high-symbolic", fn: func() {
+		items = append(items, menuItem{label: i18n.T("Reativar notificações"), icon: "audio-volume-high-symbolic", fn: func() {
 			a.run("reativar as notificações", func() error { return be.MuteChat(jid, 0) })
 		}})
 	} else {
@@ -740,26 +746,26 @@ func (s *sidebar) chatActions(jid string) []menuItem {
 			return func() { a.run("silenciar a conversa", func() error { return be.MuteChat(jid, until) }) }
 		}
 		items = append(items,
-			menuItem{label: "Silenciar por 8 horas", icon: "audio-volume-muted-symbolic", fn: mute(now.Add(8 * time.Hour).Unix())},
-			menuItem{label: "Silenciar por 1 semana", icon: "audio-volume-muted-symbolic", fn: mute(now.Add(7 * 24 * time.Hour).Unix())},
-			menuItem{label: "Silenciar sempre", icon: "audio-volume-muted-symbolic", fn: mute(-1)},
+			menuItem{label: i18n.T("Silenciar por 8 horas"), icon: "audio-volume-muted-symbolic", fn: mute(now.Add(8 * time.Hour).Unix())},
+			menuItem{label: i18n.T("Silenciar por 1 semana"), icon: "audio-volume-muted-symbolic", fn: mute(now.Add(7 * 24 * time.Hour).Unix())},
+			menuItem{label: i18n.T("Silenciar sempre"), icon: "audio-volume-muted-symbolic", fn: mute(-1)},
 		)
 	}
 	if c.Pinned {
-		items = append(items, menuItem{label: "Desafixar conversa", icon: "view-pin-symbolic", fn: func() {
+		items = append(items, menuItem{label: i18n.T("Desafixar conversa"), icon: "view-pin-symbolic", fn: func() {
 			a.run("desafixar a conversa", func() error { return be.PinChat(jid, false) })
 		}})
 	} else {
-		items = append(items, menuItem{label: "Fixar conversa", icon: "view-pin-symbolic", fn: func() {
+		items = append(items, menuItem{label: i18n.T("Fixar conversa"), icon: "view-pin-symbolic", fn: func() {
 			a.run("fixar a conversa", func() error { return be.PinChat(jid, true) })
 		}})
 	}
 	if c.Unread != 0 {
-		items = append(items, menuItem{label: "Marcar como lida", icon: "mail-read-symbolic", fn: func() {
+		items = append(items, menuItem{label: i18n.T("Marcar como lida"), icon: "mail-read-symbolic", fn: func() {
 			a.run("marcar como lida", func() error { return be.MarkRead(jid) })
 		}})
 	} else {
-		items = append(items, menuItem{label: "Marcar como não lida", icon: "mail-unread-symbolic", fn: func() {
+		items = append(items, menuItem{label: i18n.T("Marcar como não lida"), icon: "mail-unread-symbolic", fn: func() {
 			a.run("marcar como não lida", func() error { return be.MarkUnread(jid) })
 			if a.chat.jid == jid {
 				a.closeChat()
@@ -767,10 +773,10 @@ func (s *sidebar) chatActions(jid string) []menuItem {
 		}})
 	}
 	if a.labels() != nil {
-		items = append(items, menuItem{label: labelMenuText, icon: iconLabel, fn: func() { s.showLabels(jid) }})
+		items = append(items, menuItem{label: i18n.T(labelMenuText), icon: iconLabel, fn: func() { s.showLabels(jid) }})
 	}
-	items = append(items, menuItem{}, menuItem{label: "Apagar conversa", icon: "user-trash-symbolic", danger: true, fn: func() {
-		a.confirm("Apagar esta conversa?", "As mensagens serão removidas deste computador.", "Apagar conversa", func() {
+	items = append(items, menuItem{}, menuItem{label: i18n.T("Apagar conversa"), icon: "user-trash-symbolic", danger: true, fn: func() {
+		a.confirm(i18n.T("Apagar esta conversa?"), i18n.T("As mensagens serão removidas deste computador."), i18n.T("Apagar conversa"), func() {
 			a.run("apagar a conversa", func() error { return be.DeleteChat(jid) })
 		})
 	}})
@@ -834,7 +840,7 @@ func (s *sidebar) runSearch(q string) {
 	}
 	var hits []hit
 	if len(chats) > 0 {
-		h := label("Conversas", "search-section")
+		h := label(i18n.T("Conversas"), "search-section")
 		row := gtk.NewListBoxRow()
 		row.SetChild(h)
 		row.SetActivatable(false)
@@ -864,7 +870,7 @@ func (s *sidebar) runSearch(q string) {
 		}
 	}
 	if len(msgs) > 0 {
-		h := label("Mensagens", "search-section")
+		h := label(i18n.T("Mensagens"), "search-section")
 		row := gtk.NewListBoxRow()
 		row.SetChild(h)
 		row.SetActivatable(false)
@@ -882,7 +888,7 @@ func (s *sidebar) runSearch(q string) {
 			box.Append(l1)
 			prefix := ""
 			if m.FromMe {
-				prefix = "Você: "
+				prefix = i18n.T("Você: ")
 			} else if isGroupJID(m.ChatJID) {
 				prefix = firstName(a.senderName(m.SenderJID, m.SenderName)) + ": "
 			}
@@ -895,7 +901,7 @@ func (s *sidebar) runSearch(q string) {
 		}
 	}
 	if len(chats) == 0 && len(msgs) == 0 {
-		l := wrapped("Nenhuma conversa, contato ou mensagem encontrada", "side-empty")
+		l := wrapped(i18n.T("Nenhuma conversa, contato ou mensagem encontrada"), "side-empty")
 		l.SetXAlign(0.5)
 		l.SetJustify(gtk.JustifyCenter)
 		s.results.Append(l)

@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -11,6 +12,7 @@ import (
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 	"github.com/diamondburned/gotk4/pkg/pango"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -25,7 +27,7 @@ func (a *App) newDialog(title string, w, h int) (*gtk.Window, *gtk.Box) {
 	win.AddCSSClass("wm-dialog")
 	outer := vbox(0)
 	head := hbox(12, "dialog-header")
-	head.Append(iconButton("window-close-symbolic", "Fechar", func() { a.closeWindow(win) }))
+	head.Append(iconButton("window-close-symbolic", i18n.T("Fechar"), func() { a.closeWindow(win) }))
 	t := label(title, "dialog-title")
 	t.SetVAlign(gtk.AlignCenter)
 	head.Append(t)
@@ -111,8 +113,8 @@ func (a *App) confirmWord(title, text, action, word string, fn func()) {
 	if word != "" {
 		e := gtk.NewEntry()
 		e.AddCSSClass("wm-search")
-		e.SetPlaceholderText("Digite " + word + " para confirmar")
-		setAccessibleLabel(e, "Digite "+word+" para confirmar")
+		e.SetPlaceholderText(fmt.Sprintf(i18n.T("Digite %s para confirmar"), word))
+		setAccessibleLabel(e, fmt.Sprintf(i18n.T("Digite %s para confirmar"), word))
 		ok.SetSensitive(false)
 		e.ConnectChanged(func() { ok.SetSensitive(strings.EqualFold(strings.TrimSpace(e.Text()), word)) })
 		e.ConnectActivate(func() {
@@ -125,7 +127,7 @@ func (a *App) confirmWord(title, text, action, word string, fn func()) {
 	}
 	btns := hbox(10)
 	btns.SetHAlign(gtk.AlignEnd)
-	cancel := gtk.NewButtonWithLabel("Cancelar")
+	cancel := gtk.NewButtonWithLabel(i18n.T("Cancelar"))
 	cancel.AddCSSClass("secondary")
 	cancel.ConnectClicked(func() { a.closeWindow(win) })
 	ok.ConnectClicked(func() {
@@ -201,7 +203,7 @@ func (a *App) pickList(body *gtk.Box, items []pickItem, multi bool, onPick func(
 	search.SetMarginEnd(12)
 	search.SetMarginTop(10)
 	search.SetMarginBottom(6)
-	setAccessibleLabel(search, "Pesquisar")
+	setAccessibleLabel(search, i18n.T("Pesquisar"))
 	body.Append(search)
 	list := gtk.NewListBox()
 	list.AddCSSClass("pick-list")
@@ -267,7 +269,7 @@ func (a *App) chatItems() []pickItem {
 	for _, c := range cs {
 		sub := ""
 		if c.IsGroup {
-			sub = "Grupo"
+			sub = i18n.T("Grupo")
 		} else {
 			sub = phoneOf(c.JID)
 		}
@@ -278,16 +280,16 @@ func (a *App) chatItems() []pickItem {
 
 // showForward escolhe conversas para encaminhar a mensagem.
 func (a *App) showForward(chat, id string) {
-	win, body := a.newDialog("Encaminhar mensagem para", 440, 600)
+	win, body := a.newDialog(i18n.T("Encaminhar mensagem para"), 440, 600)
 	p := a.pickList(body, a.chatItems(), true, nil)
 	foot := hbox(0, "dialog-body")
 	foot.Append(spacer())
-	send := gtk.NewButtonWithLabel("Encaminhar")
+	send := gtk.NewButtonWithLabel(i18n.T("Encaminhar"))
 	send.AddCSSClass("primary")
 	send.ConnectClicked(func() {
 		sel := p.selected()
 		if len(sel) == 0 {
-			a.toast.show("Escolha pelo menos uma conversa")
+			a.toast.show(i18n.T("Escolha pelo menos uma conversa"))
 			return
 		}
 		a.closeWindow(win)
@@ -299,7 +301,7 @@ func (a *App) showForward(chat, id string) {
 					return err
 				}
 			}
-			coreglib.IdleAdd(func() { a.toast.show("Mensagem encaminhada") })
+			coreglib.IdleAdd(func() { a.toast.show(i18n.T("Mensagem encaminhada")) })
 			return nil
 		})
 	})
@@ -312,32 +314,32 @@ func (a *App) showForward(chat, id string) {
 
 // showNewChat lista os contatos para começar uma conversa.
 func (a *App) showNewChat() {
-	win, body := a.newDialog("Nova conversa", 420, 620)
+	win, body := a.newDialog(i18n.T("Nova conversa"), 420, 620)
 	if a.ex() != nil {
 		// número de telefone (CheckPhone) e atalhos para grupos
 		ph := hbox(8, "newchat-phone")
 		e := gtk.NewEntry()
 		e.SetHExpand(true)
-		e.SetPlaceholderText("Número de telefone com DDD")
+		e.SetPlaceholderText(i18n.T("Número de telefone com DDD"))
 		e.SetInputPurpose(gtk.InputPurposePhone)
 		e.AddCSSClass("wm-search")
-		setAccessibleLabel(e, "Número de telefone")
+		setAccessibleLabel(e, i18n.T("Número de telefone"))
 		ph.Append(e)
-		gob := gtk.NewButtonWithLabel("Conversar")
+		gob := gtk.NewButtonWithLabel(i18n.T("Conversar"))
 		gob.AddCSSClass("primary")
 		ph.Append(gob)
 		do := func() { a.checkPhoneChat(e.Text(), win, gob) }
 		e.ConnectActivate(do)
 		gob.ConnectClicked(do)
 		body.Append(ph)
-		ng := infoRow("system-users-symbolic", "Novo grupo", nil, nil, func() {
+		ng := infoRow("system-users-symbolic", i18n.T("Novo grupo"), nil, nil, func() {
 			a.closeWindow(win)
 			a.dlg.newChat, a.dlg.newChatWin, a.dlg.newChatPhone, a.dlg.newChatGo = nil, nil, nil, nil
 			a.showNewGroup()
 		})
 		ng.AddCSSClass("dialog-row")
 		body.Append(ng)
-		body.Append(label("Contatos", "info-label", "dialog-sub"))
+		body.Append(label(i18n.T("Contatos"), "info-label", "dialog-sub"))
 		a.dlg.newChatPhone, a.dlg.newChatGo = e, gob
 	}
 	inBackground(func() ([]model.Contact, error) { return a.be.Contacts() }, func(cs []model.Contact, err error) {
@@ -388,7 +390,7 @@ func (a *App) showSendContact(chat string) {
 	if chat == "" {
 		return
 	}
-	win, body := a.newDialog("Enviar contato", 420, 620)
+	win, body := a.newDialog(i18n.T("Enviar contato"), 420, 620)
 	inBackground(func() ([]model.Contact, error) { return a.be.Contacts() }, func(cs []model.Contact, err error) {
 		if err != nil {
 			a.showError("listar os contatos", err)
@@ -460,9 +462,9 @@ func (a *App) showStarred(chatJID string) {
 		a.showError("ler as favoritas", err)
 		return
 	}
-	title := "Mensagens favoritas"
+	title := i18n.T("Mensagens favoritas")
 	if chatJID != "" {
-		title = "Favoritas da conversa"
+		title = i18n.T("Favoritas da conversa")
 	}
 	p := a.openPanel("starred", title, false)
 	body := p.body
@@ -473,11 +475,11 @@ func (a *App) showStarred(chatJID string) {
 	})
 	a.dlg.starredPnl, a.dlg.starred, a.dlg.starredN = p, nil, len(ms)
 	if len(ms) == 0 {
-		txt := "Nenhuma mensagem favorita."
+		txt := i18n.T("Nenhuma mensagem favorita.")
 		if chatJID != "" {
-			txt = "Nenhuma mensagem favorita nesta conversa."
+			txt = i18n.T("Nenhuma mensagem favorita nesta conversa.")
 		}
-		l := wrapped(txt+"\nPasse o mouse numa mensagem, clique na setinha e escolha \"Favoritar\".", "side-empty")
+		l := wrapped(txt+"\n"+i18n.T("Passe o mouse numa mensagem, clique na setinha e escolha \"Favoritar\"."), "side-empty")
 		l.SetJustify(gtk.JustifyCenter)
 		l.SetXAlign(0.5)
 		body.Append(l)
@@ -495,7 +497,7 @@ func (a *App) showStarred(chatJID string) {
 		l1 := hbox(6)
 		who := a.senderName(m.SenderJID, m.SenderName)
 		if m.FromMe {
-			who = "Você"
+			who = i18n.T("Você")
 		}
 		head := who + " ▸ " + a.chatName(m.ChatJID)
 		if chatJID != "" {
@@ -556,7 +558,7 @@ func (a *App) showAttachPreview(chat, path string, kind model.MsgType, reply *mo
 	case model.TypeSticker:
 		title = "Enviar figurinha"
 	}
-	win, body := a.newDialog(title, 560, 600)
+	win, body := a.newDialog(i18n.T(title), 560, 600)
 	body.AddCSSClass("dialog-body")
 	body.SetSpacing(12)
 	prev := vbox(8, "attach-preview")
@@ -572,7 +574,7 @@ func (a *App) showAttachPreview(chat, path string, kind model.MsgType, reply *mo
 			pic.SetPaintable(t)
 		} else {
 			pic.SetVisible(false)
-			l := label("Não foi possível mostrar a imagem", "dim")
+			l := label(i18n.T("Não foi possível mostrar a imagem"), "dim")
 			l.SetXAlign(0.5)
 			l.SetVExpand(true)
 			prev.Append(l)
@@ -608,13 +610,13 @@ func (a *App) showAttachPreview(chat, path string, kind model.MsgType, reply *mo
 
 	d := &attachDialog{win: win}
 	if kind == model.TypeImage {
-		d.asSticker = gtk.NewCheckButtonWithLabel("Enviar como figurinha")
+		d.asSticker = gtk.NewCheckButtonWithLabel(i18n.T("Enviar como figurinha"))
 		body.Append(d.asSticker)
 	}
 	caption := gtk.NewEntry()
-	caption.SetPlaceholderText("Adicione uma legenda…")
+	caption.SetPlaceholderText(i18n.T("Adicione uma legenda…"))
 	caption.AddCSSClass("wm-search")
-	setAccessibleLabel(caption, "Legenda")
+	setAccessibleLabel(caption, i18n.T("Legenda"))
 	if kind == model.TypeSticker || kind == model.TypeAudio {
 		caption.SetVisible(false)
 	}
@@ -622,7 +624,7 @@ func (a *App) showAttachPreview(chat, path string, kind model.MsgType, reply *mo
 	row := hbox(10)
 	caption.SetHExpand(true)
 	row.Append(caption)
-	send := gtk.NewButtonWithLabel("Enviar")
+	send := gtk.NewButtonWithLabel(i18n.T("Enviar"))
 	send.AddCSSClass("primary")
 	row.Append(send)
 	body.Append(row)
@@ -740,10 +742,10 @@ func newEmptyView() *emptyView {
 	center.SetVExpand(true)
 	e.art = icon(model.AppID, 120)
 	center.Append(e.art)
-	e.title = label(emptyTitle, "empty-title")
+	e.title = label(i18n.T(emptyTitle), "empty-title")
 	e.title.SetXAlign(0.5)
 	center.Append(e.title)
-	e.text = wrapped(emptyText, "empty-text")
+	e.text = wrapped(i18n.T(emptyText), "empty-text")
 	e.text.SetJustify(gtk.JustifyCenter)
 	e.text.SetXAlign(0.5)
 	e.text.SetMaxWidthChars(56)
@@ -752,7 +754,7 @@ func newEmptyView() *emptyView {
 	e.foot = hbox(6)
 	e.foot.SetHAlign(gtk.AlignCenter)
 	e.foot.Append(icon("system-lock-screen-symbolic", 13, "empty-foot"))
-	fl := wrapped("Suas mensagens pessoais são protegidas com a criptografia de ponta a ponta", "empty-foot")
+	fl := wrapped(i18n.T("Suas mensagens pessoais são protegidas com a criptografia de ponta a ponta"), "empty-foot")
 	fl.SetJustify(gtk.JustifyCenter)
 	fl.SetMaxWidthChars(70)
 	e.foot.Append(fl)
@@ -779,7 +781,7 @@ func (e *emptyView) setTasks(on, none bool) {
 	}
 	e.art.SetFromIconName(art)
 	e.art.SetPixelSize(size)
-	e.title.SetText(title)
-	e.text.SetText(text)
+	e.title.SetText(i18n.T(title))
+	e.text.SetText(i18n.T(text))
 	e.foot.SetVisible(!on)
 }

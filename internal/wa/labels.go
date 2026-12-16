@@ -139,7 +139,7 @@ func (c *Client) readLabels(ctx context.Context, name appstate.WAPatchName) bool
 		return false
 	}
 	dev := &store.Device{AppStateKeys: cli.Store.AppStateKeys, AppState: noAppStateStore{}}
-	proc := appstate.NewProcessor(dev, c.log.Sub("Etiquetas"))
+	proc := appstate.NewProcessor(dev, c.log.Sub("Etiquetas")) // i18n: não traduz
 	var muts []appstate.Mutation
 	state := appstate.HashState{}
 	list, err := cli.DangerousInternals().FetchAppStatePatches(ctx, name, 0, true)

@@ -1,11 +1,13 @@
 package ui
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/diamondburned/gotk4/pkg/gdk/v4"
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -246,15 +248,15 @@ func (cv *chatView) cellPill(m *model.Message) gtk.Widgetter {
 		sp.SetSizeRequest(18, 18)
 		sp.Start()
 		p.Append(sp)
-		p.SetTooltipText("Baixando…")
+		p.SetTooltipText(i18n.T("Baixando…"))
 	case dlError:
 		p.Append(icon("view-refresh-symbolic", 18))
 		p.AddCSSClass("error")
-		p.SetTooltipText("Não foi possível baixar. Clique para tentar de novo.")
+		p.SetTooltipText(i18n.T("Não foi possível baixar. Clique para tentar de novo."))
 	default:
 		p.Append(icon(iconDownload, 18))
 		if s := humanSize(m.FileSize); s != "" {
-			p.SetTooltipText("Baixar (" + s + ")")
+			p.SetTooltipText(fmt.Sprintf(i18n.T("Baixar (%s)"), s))
 		}
 	}
 	p.SetHAlign(gtk.AlignCenter)

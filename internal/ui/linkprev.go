@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"fmt"
 	"net/url"
 	"regexp"
 	"strings"
@@ -10,6 +11,8 @@ import (
 	coreglib "github.com/diamondburned/gotk4/pkg/core/glib"
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 	"github.com/diamondburned/gotk4/pkg/pango"
+
+	"whats-go/internal/i18n"
 )
 
 // Prévia de link no compositor: ao digitar/colar uma URL, busca título, descrição e
@@ -123,10 +126,10 @@ func (c *composer) showLinkLoading(u string) {
 	sp := gtk.NewSpinner()
 	sp.Start()
 	lp.box.Append(sp)
-	l := ellipsized("Carregando a prévia de "+linkHost(u)+"…", "link-desc")
+	l := ellipsized(fmt.Sprintf(i18n.T("Carregando a prévia de %s…"), linkHost(u)), "link-desc")
 	l.SetHExpand(true)
 	lp.box.Append(l)
-	lp.box.Append(iconButton("window-close-symbolic", "Sem prévia", c.dismissLink))
+	lp.box.Append(iconButton("window-close-symbolic", i18n.T("Sem prévia"), c.dismissLink))
 	lp.shown = false
 	lp.rev.SetRevealChild(true)
 }
@@ -158,7 +161,7 @@ func (c *composer) showLinkCard(u, title, desc string, thumb []byte) {
 	}
 	col.Append(ellipsized(linkHost(u), "link-host"))
 	lp.box.Append(col)
-	cl := iconButton("window-close-symbolic", "Remover a prévia", c.dismissLink)
+	cl := iconButton("window-close-symbolic", i18n.T("Remover a prévia"), c.dismissLink)
 	cl.SetVAlign(gtk.AlignStart)
 	lp.box.Append(cl)
 	lp.shown = true

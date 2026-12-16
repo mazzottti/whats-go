@@ -16,6 +16,7 @@ import (
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 	"github.com/diamondburned/gotk4/pkg/pango"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -40,24 +41,24 @@ func (a *App) showStatus() {
 		return
 	}
 	l := &statusList{}
-	l.panel = a.openPanel("status", "Status", false)
+	l.panel = a.openPanel("status", i18n.T("Status"), false)
 	body := l.panel.body
 	head := hbox(8, "status-actions")
 	t := gtk.NewButton()
 	t.AddCSSClass("secondary")
 	tr := hbox(8)
 	tr.Append(icon("document-edit-symbolic", 16))
-	tr.Append(label("Texto"))
+	tr.Append(label(i18n.T("Texto")))
 	t.SetChild(tr)
 	t.ConnectClicked(func() { a.showTextStatus() })
 	m := gtk.NewButton()
 	m.AddCSSClass("secondary")
 	mr := hbox(8)
 	mr.Append(icon("camera-photo-symbolic", 16))
-	mr.Append(label("Foto ou vídeo"))
+	mr.Append(label(i18n.T("Foto ou vídeo")))
 	m.SetChild(mr)
 	m.ConnectClicked(func() { a.pickStatusMedia() })
-	head.Append(label("Publicar:", "dim"))
+	head.Append(label(i18n.T("Publicar:"), "dim"))
 	head.Append(t)
 	head.Append(m)
 	body.Append(head)
@@ -101,18 +102,18 @@ func feedUnseen(f *model.StatusFeed) bool {
 
 // relTime: "hoje às 14:32", "ontem às 09:10".
 func relTime(ts int64) string {
-	t := time.Unix(ts, 0)
+	t := time.Unix(ts, 0).Format("15:04")
 	if daysAgo(ts) <= 0 {
-		return "hoje às " + t.Format("15:04")
+		return fmt.Sprintf(i18n.T("hoje às %s"), t)
 	}
-	return "ontem às " + t.Format("15:04")
+	return fmt.Sprintf(i18n.T("ontem às %s"), t)
 }
 
 func (l *statusList) reload(a *App) {
 	fs, err := a.ex().StatusFeeds()
 	removeAll(l.box)
 	if err != nil {
-		l.box.Append(wrapped("Não foi possível ler os status: "+friendlyErr(err), "side-empty"))
+		l.box.Append(wrapped(fmt.Sprintf(i18n.T("Não foi possível ler os status: %s"), friendlyErr(err)), "side-empty"))
 		return
 	}
 	l.feeds = fs
@@ -138,16 +139,16 @@ func (l *statusList) reload(a *App) {
 		ring.AddCSSClass("seen")
 	}
 	av := newAvatar(46)
-	av.set(a, self, "Você", "")
+	av.set(a, self, i18n.T("Você"), "")
 	ring.Append(av.box)
 	myRow.Append(ring)
 	col := vbox(2)
 	col.SetVAlign(gtk.AlignCenter)
 	col.SetHExpand(true)
-	col.Append(label("Meu status", "chat-name"))
+	col.Append(label(i18n.T("Meu status"), "chat-name"))
 	if mine != nil {
-		col.Append(label(fmt.Sprintf("%d %s · %s", len(mine.Items), plural(len(mine.Items), "atualização", "atualizações"),
-			relTime(mine.Items[len(mine.Items)-1].TS)), "chat-preview"))
+		n := len(mine.Items)
+		col.Append(label(fmt.Sprintf(i18n.N(n, "%d atualização · %s", "%d atualizações · %s"), n, relTime(mine.Items[n-1].TS)), "chat-preview"))
 		idx := 0
 		for i := range fs {
 			if fs[i].SenderJID == self {
@@ -156,7 +157,7 @@ func (l *statusList) reload(a *App) {
 		}
 		clickable(myRow, func() { a.openStatusViewer(l.feeds, idx, 0) })
 	} else {
-		col.Append(label("Toque em Texto ou Foto ou vídeo para publicar", "chat-preview"))
+		col.Append(label(i18n.T("Toque em Texto ou Foto ou vídeo para publicar"), "chat-preview"))
 	}
 	myRow.Append(col)
 	l.box.Append(myRow)
@@ -205,10 +206,10 @@ func (l *statusList) reload(a *App) {
 			l.box.Append(row)
 		}
 	}
-	section("Recentes", unseen, false)
-	section("Vistos", seen, true)
+	section(i18n.T("Recentes"), unseen, false)
+	section(i18n.T("Vistos"), seen, true)
 	if len(unseen)+len(seen) == 0 {
-		e := wrapped("Nenhuma atualização de status dos seus contatos nas últimas 24 horas.", "side-empty")
+		e := wrapped(i18n.T("Nenhuma atualização de status dos seus contatos nas últimas 24 horas."), "side-empty")
 		e.SetJustify(gtk.JustifyCenter)
 		e.SetXAlign(0.5)
 		l.box.Append(e)
@@ -288,7 +289,7 @@ func (v *statusViewer) build() {
 	win.SetDestroyWithParent(true)
 	win.SetModal(true)
 	win.SetDefaultSize(560, 820)
-	win.SetTitle("Status — " + model.AppName)
+	win.SetTitle(i18n.T("Status") + " — " + model.AppName)
 	win.AddCSSClass("viewer")
 	win.AddCSSClass("status-viewer")
 	box := vbox(0, "viewer")
@@ -308,13 +309,13 @@ func (v *statusViewer) build() {
 	v.pauseIcon = icon("media-playback-pause-symbolic", 18, "dim")
 	v.pauseIcon.SetVisible(false)
 	head.Append(v.pauseIcon)
-	head.Append(iconButton("window-close-symbolic", "Fechar (Esc)", v.close))
+	head.Append(iconButton("window-close-symbolic", i18n.T("Fechar (Esc)"), v.close))
 	box.Append(head)
 
 	mid := hbox(0)
 	mid.SetVExpand(true)
-	prev := iconButton("go-previous-symbolic", "Anterior (←)", func() { v.step(-1) })
-	next := iconButton("go-next-symbolic", "Próximo (→)", func() { v.step(1) })
+	prev := iconButton("go-previous-symbolic", i18n.T("Anterior (←)"), func() { v.step(-1) })
+	next := iconButton("go-next-symbolic", i18n.T("Próximo (→)"), func() { v.step(1) })
 	for _, b := range []*gtk.Button{prev, next} {
 		b.AddCSSClass("viewer-nav")
 		b.SetVAlign(gtk.AlignCenter)
@@ -393,7 +394,7 @@ func (v *statusViewer) build() {
 	v.reply.SetHAlign(gtk.AlignCenter)
 	rr := hbox(8)
 	rr.Append(icon("mail-reply-sender-symbolic", 16))
-	rr.Append(label("Responder"))
+	rr.Append(label(i18n.T("Responder")))
 	v.reply.SetChild(rr)
 	v.reply.ConnectClicked(v.replyTo)
 	foot.Append(v.reply)
@@ -554,7 +555,7 @@ func (v *statusViewer) showItem() {
 	self := a.be.SelfJID()
 	name := orStr(f.Name, a.senderName(f.SenderJID, ""))
 	if f.SenderJID == self {
-		name = "Meu status"
+		name = i18n.T("Meu status")
 	}
 	path := ""
 	if ch, _ := a.st.Chat(f.SenderJID); ch != nil {
@@ -592,7 +593,7 @@ func (v *statusViewer) showItem() {
 		return
 	case model.TypeImage, model.TypeVideo, model.TypeGIF, model.TypeVoice:
 	default:
-		v.waitMsg("Este tipo de status não é suportado aqui.", false)
+		v.waitMsg(i18n.T("Este tipo de status não é suportado aqui."), false)
 		return
 	}
 	if fileExists(it.MediaPath) {
@@ -604,7 +605,7 @@ func (v *statusViewer) showItem() {
 		v.pic.SetPaintable(t)
 		v.stage.SetVisibleChildName("pic")
 	} else {
-		v.waitMsg("Baixando…", true)
+		v.waitMsg(i18n.T("Baixando…"), true)
 	}
 	v.loading = true
 	v.spin.Start()
@@ -620,7 +621,7 @@ func (v *statusViewer) showItem() {
 		}
 		v.loading = false
 		if err != nil || !fileExists(p) {
-			v.waitMsg("Não foi possível baixar: "+friendlyErr(err), false)
+			v.waitMsg(fmt.Sprintf(i18n.T("Não foi possível baixar: %s"), friendlyErr(err)), false)
 			v.loading = true // fica parado até o usuário avançar
 			return
 		}
@@ -648,7 +649,7 @@ func (v *statusViewer) display(path string) {
 	v.release()
 	switch {
 	case it.Type == model.TypeVoice:
-		v.waitMsg("🎤 Status de voz", false)
+		v.waitMsg(i18n.T("🎤 Status de voz"), false)
 		if v.a.o.Media != nil {
 			v.dur = statusMaxV
 			seq := v.seq
@@ -667,7 +668,7 @@ func (v *statusViewer) display(path string) {
 		// GIF (vídeo do demo) é mostrado como imagem
 		t := fileTexture(path, 1440, 1440)
 		if t == nil {
-			v.waitMsg("Não foi possível mostrar a imagem.", false)
+			v.waitMsg(i18n.T("Não foi possível mostrar a imagem."), false)
 			return
 		}
 		v.tex = t
@@ -687,11 +688,11 @@ func (v *statusViewer) replyTo() {
 	q := it.Text
 	switch it.Type {
 	case model.TypeImage:
-		q = withCaption("📷 ", "Foto", it.Text)
+		q = withCaption("📷 ", i18n.T("Foto"), it.Text)
 	case model.TypeVideo, model.TypeGIF:
-		q = withCaption("🎥 ", "Vídeo", it.Text)
+		q = withCaption("🎥 ", i18n.T("Vídeo"), it.Text)
 	case model.TypeVoice:
-		q = "🎤 Áudio"
+		q = i18n.T("🎤 Áudio")
 	}
 	q = oneLine(q)
 	if utf8.RuneCountInString(q) > 80 {
@@ -750,7 +751,7 @@ func (a *App) showTextStatus() {
 		return
 	}
 	u := &textStatusUI{color: int(time.Now().UnixNano() % int64(len(statusColors)))}
-	win, body := a.newDialog("Status de texto", 460, 620)
+	win, body := a.newDialog(i18n.T("Status de texto"), 460, 620)
 	u.win = win
 	// fundo colorido por classe CSS (status-bg-N)
 	area := vbox(0, "status-compose-area", "status-bg-0")
@@ -769,7 +770,7 @@ func (a *App) showTextStatus() {
 	tv.SetJustification(gtk.JustifyCenter)
 	tv.SetMarginStart(28)
 	tv.SetMarginEnd(28)
-	setAccessibleLabel(tv, "Texto do status")
+	setAccessibleLabel(tv, i18n.T("Texto do status"))
 	u.buf = tv.Buffer()
 	// rolagem com altura natural: o TextView sozinho pode medir 0 de altura
 	tsc := gtk.NewScrolledWindow()
@@ -778,7 +779,7 @@ func (a *App) showTextStatus() {
 	tsc.SetMaxContentHeight(380)
 	tsc.SetChild(tv)
 	area.Append(tsc)
-	ph := label("Digite um status", "status-compose-ph")
+	ph := label(i18n.T("Digite um status"), "status-compose-ph")
 	ph.SetCanTarget(false)
 	area.Append(ph)
 	sp2 := vbox(0)
@@ -787,7 +788,7 @@ func (a *App) showTextStatus() {
 	clickable(area, func() { tv.GrabFocus() })
 	body.Append(area)
 	bar := hbox(10, "dialog-body")
-	cb := iconButton("color-select-symbolic", "Trocar a cor de fundo", func() {
+	cb := iconButton("color-select-symbolic", i18n.T("Trocar a cor de fundo"), func() {
 		old := u.color
 		u.color = (u.color + 1) % len(statusColors)
 		setBG(old)
@@ -796,13 +797,13 @@ func (a *App) showTextStatus() {
 	count := label("0/700", "dim3", "char-count")
 	count.SetHExpand(true)
 	bar.Append(count)
-	pub := gtk.NewButtonWithLabel("Publicar")
+	pub := gtk.NewButtonWithLabel(i18n.T("Publicar"))
 	pub.AddCSSClass("primary")
 	pub.SetSensitive(false)
 	bar.Append(pub)
 	body.Append(bar)
 	if _, ok := a.be.(textStatusBG); !ok {
-		body.Append(wrapped("A cor de fundo final é escolhida ao publicar.", "info-label", "dialog-note"))
+		body.Append(wrapped(i18n.T("A cor de fundo final é escolhida ao publicar."), "info-label", "dialog-note"))
 	}
 	u.buf.ConnectChanged(func() {
 		s, e := u.buf.Bounds()
@@ -820,7 +821,7 @@ func (a *App) showTextStatus() {
 		}
 		u.busy = true
 		pub.SetSensitive(false)
-		pub.SetLabel("Publicando…")
+		pub.SetLabel(i18n.T("Publicando…"))
 		color := statusColors[u.color]
 		inBackground(func() (struct{}, error) {
 			ctx, cancel := a.opCtx(2 * time.Minute)
@@ -834,12 +835,12 @@ func (a *App) showTextStatus() {
 				a.showError("publicar o status", err)
 				if !u.closed {
 					u.busy = false
-					pub.SetLabel("Publicar")
+					pub.SetLabel(i18n.T("Publicar"))
 					pub.SetSensitive(true)
 				}
 				return
 			}
-			a.toast.show("Status publicado")
+			a.toast.show(i18n.T("Status publicado"))
 			if !u.closed {
 				a.closeWindow(win)
 			}
@@ -867,9 +868,9 @@ type mediaStatusUI struct {
 // pickStatusMedia escolhe uma foto ou vídeo para publicar como status.
 func (a *App) pickStatusMedia() {
 	d := gtk.NewFileDialog()
-	d.SetTitle("Foto ou vídeo para o status")
+	d.SetTitle(i18n.T("Foto ou vídeo para o status"))
 	f := gtk.NewFileFilter()
-	f.SetName("Fotos e vídeos")
+	f.SetName(i18n.T("Fotos e vídeos"))
 	f.AddMIMEType("image/*")
 	f.AddMIMEType("video/*")
 	d.SetDefaultFilter(f)
@@ -889,11 +890,11 @@ func (a *App) showMediaStatus(path string) *mediaStatusUI {
 	switch kind {
 	case model.TypeImage, model.TypeVideo, model.TypeGIF:
 	default:
-		a.toast.show("Escolha uma foto ou um vídeo")
+		a.toast.show(i18n.T("Escolha uma foto ou um vídeo"))
 		return nil
 	}
 	u := &mediaStatusUI{}
-	win, body := a.newDialog("Publicar status", 520, 640)
+	win, body := a.newDialog(i18n.T("Publicar status"), 520, 640)
 	u.win = win
 	body.AddCSSClass("dialog-body")
 	body.SetSpacing(12)
@@ -925,13 +926,13 @@ func (a *App) showMediaStatus(path string) *mediaStatusUI {
 	body.Append(prev)
 	row := hbox(10)
 	u.caption = gtk.NewEntry()
-	u.caption.SetPlaceholderText("Adicione uma legenda…")
+	u.caption.SetPlaceholderText(i18n.T("Adicione uma legenda…"))
 	u.caption.SetHExpand(true)
 	u.caption.SetMaxLength(700)
 	u.caption.AddCSSClass("wm-search")
-	setAccessibleLabel(u.caption, "Legenda")
+	setAccessibleLabel(u.caption, i18n.T("Legenda"))
 	row.Append(u.caption)
-	pub := gtk.NewButtonWithLabel("Publicar")
+	pub := gtk.NewButtonWithLabel(i18n.T("Publicar"))
 	pub.AddCSSClass("primary")
 	row.Append(pub)
 	body.Append(row)
@@ -942,7 +943,7 @@ func (a *App) showMediaStatus(path string) *mediaStatusUI {
 		}
 		busy = true
 		pub.SetSensitive(false)
-		pub.SetLabel("Publicando…")
+		pub.SetLabel(i18n.T("Publicando…"))
 		capt := strings.TrimSpace(u.caption.Text())
 		inBackground(func() (struct{}, error) {
 			ctx, cancel := a.opCtx(10 * time.Minute)
@@ -953,12 +954,12 @@ func (a *App) showMediaStatus(path string) *mediaStatusUI {
 				a.showError("publicar o status", err)
 				if !u.closed {
 					busy = false
-					pub.SetLabel("Publicar")
+					pub.SetLabel(i18n.T("Publicar"))
 					pub.SetSensitive(true)
 				}
 				return
 			}
-			a.toast.show("Status publicado")
+			a.toast.show(i18n.T("Status publicado"))
 			if !u.closed {
 				a.closeWindow(win)
 			}

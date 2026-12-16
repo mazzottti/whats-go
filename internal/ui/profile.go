@@ -7,6 +7,7 @@ import (
 
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -41,7 +42,7 @@ func (a *App) showProfile() {
 	u := &profileUI{}
 	// aberto a partir das configurações: empilha (seta de voltar leva de volta a elas)
 	nested := a.topPanel() != nil && a.topPanel().kind == "settings"
-	u.panel = a.openPanel("profile", "Perfil", nested)
+	u.panel = a.openPanel("profile", i18n.T("Perfil"), nested)
 	body := u.panel.body
 	sc := gtk.NewScrolledWindow()
 	sc.SetPolicy(gtk.PolicyNever, gtk.PolicyAutomatic)
@@ -57,14 +58,14 @@ func (a *App) showProfile() {
 	top.Append(u.av.box)
 	pb := hbox(10)
 	pb.SetHAlign(gtk.AlignCenter)
-	ch := gtk.NewButtonWithLabel("Trocar foto")
+	ch := gtk.NewButtonWithLabel(i18n.T("Trocar foto"))
 	ch.AddCSSClass("secondary")
-	ch.ConnectClicked(func() { a.pickImage("Foto do perfil", func(p string) { u.setPhoto(a, p) }) })
-	u.rmPhoto = gtk.NewButtonWithLabel("Remover")
+	ch.ConnectClicked(func() { a.pickImage(i18n.T("Foto do perfil"), func(p string) { u.setPhoto(a, p) }) })
+	u.rmPhoto = gtk.NewButtonWithLabel(i18n.T("Remover"))
 	u.rmPhoto.AddCSSClass("secondary")
 	u.rmPhoto.SetVisible(false)
 	u.rmPhoto.ConnectClicked(func() {
-		a.confirm("Remover a foto do perfil?", "", "Remover", func() { u.setPhoto(a, "") })
+		a.confirm(i18n.T("Remover a foto do perfil?"), "", i18n.T("Remover"), func() { u.setPhoto(a, "") })
 	})
 	pb.Append(ch)
 	pb.Append(u.rmPhoto)
@@ -72,6 +73,7 @@ func (a *App) showProfile() {
 	col.Append(top)
 
 	field := func(title, hint string, max int, save func(string)) (*gtk.Entry, *gtk.Label, func()) {
+		title = i18n.T(title)
 		sec := vbox(6, "info-section")
 		sec.Append(label(title, "info-label", "accent"))
 		row := hbox(8)
@@ -86,11 +88,11 @@ func (a *App) showProfile() {
 		n.SetVAlign(gtk.AlignCenter)
 		row.Append(n)
 		do := func() { save(e.Text()) }
-		ok := iconButton("object-select-symbolic", "Salvar", do)
+		ok := iconButton("object-select-symbolic", i18n.T("Salvar"), do)
 		row.Append(ok)
 		sec.Append(row)
 		if hint != "" {
-			sec.Append(wrapped(hint, "info-label"))
+			sec.Append(wrapped(i18n.T(hint), "info-label"))
 		}
 		e.ConnectChanged(func() { n.SetText(fmt.Sprintf("%d/%d", utf8.RuneCountInString(e.Text()), max)) })
 		e.ConnectActivate(do)
@@ -100,7 +102,7 @@ func (a *App) showProfile() {
 	u.name, u.nameN, u.saveName = field("Seu nome", "Esse nome aparece para quem não tem você na agenda.", maxMyName, func(v string) { u.save(a, "name", v) })
 	u.about, u.aboutN, u.saveAbt = field("Recado", "", maxMyAbout, func(v string) { u.save(a, "about", v) })
 	ps := vbox(6, "info-section")
-	ps.Append(label("Telefone", "info-label", "accent"))
+	ps.Append(label(i18n.T("Telefone"), "info-label", "accent"))
 	u.phone = label(phoneOf(a.be.SelfJID()), "info-value")
 	u.phone.SetSelectable(true)
 	ps.Append(u.phone)
@@ -140,7 +142,7 @@ func (u *profileUI) load(a *App) {
 			u.phone.SetText(p.Phone)
 		}
 		path := existingPath(p.Avatar)
-		u.av.set(a, p.JID, orStr(p.Name, "Você"), path)
+		u.av.set(a, p.JID, orStr(p.Name, i18n.T("Você")), path)
 		u.rmPhoto.SetVisible(path != "")
 	})
 }
@@ -148,7 +150,7 @@ func (u *profileUI) load(a *App) {
 func (u *profileUI) save(a *App, what, v string) {
 	ex := a.ex()
 	if what == "name" && utf8.RuneCountInString(v) == 0 {
-		a.toast.show("O nome não pode ficar vazio")
+		a.toast.show(i18n.T("O nome não pode ficar vazio"))
 		return
 	}
 	act, done := "trocar o nome", "Nome atualizado"
@@ -163,7 +165,7 @@ func (u *profileUI) save(a *App, what, v string) {
 		}
 		return ex.SetMyAbout(ctx, v)
 	}, func() {
-		a.toast.show(done)
+		a.toast.show(i18n.T(done))
 		a.rail.loadMe()
 		if !u.closed && u.prof != nil {
 			if what == "name" {
@@ -183,9 +185,9 @@ func (u *profileUI) setPhoto(a *App, path string) {
 		return ex.SetMyAvatar(ctx, path)
 	}, func() {
 		if path == "" {
-			a.toast.show("Foto removida")
+			a.toast.show(i18n.T("Foto removida"))
 		} else {
-			a.toast.show("Foto do perfil atualizada")
+			a.toast.show(i18n.T("Foto do perfil atualizada"))
 		}
 		a.rail.loadMe()
 		if !u.closed {

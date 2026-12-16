@@ -16,6 +16,7 @@ import (
 	"strconv"
 	"strings"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -162,7 +163,7 @@ func (t *Tools) thumbnail(ctx context.Context, path string, side int) ([]byte, e
 			return nil, err
 		}
 		if len(out) == 0 {
-			return nil, errors.New("media: miniatura vazia")
+			return nil, errors.New(i18n.T("media: miniatura vazia"))
 		}
 		if len(out) < thumbMaxBytes {
 			return out, nil
@@ -171,7 +172,7 @@ func (t *Tools) thumbnail(ctx context.Context, path string, side int) ([]byte, e
 	if side > 48 {
 		return t.thumbnail(ctx, path, side*2/3)
 	}
-	return nil, errors.New("media: miniatura grande demais")
+	return nil, errors.New(i18n.T("media: miniatura grande demais"))
 }
 
 // stillSource devolve um arquivo que o ffmpeg consegue decodificar: para webp animado,
@@ -248,7 +249,7 @@ func webpFirstFrame(path string) (*webpFrame, bool, error) {
 			continue
 		}
 		if size < 16 || size > 32<<20 {
-			return nil, false, errors.New("webp: ANMF inválido")
+			return nil, false, errors.New(i18n.T("webp: ANMF inválido"))
 		}
 		data := make([]byte, padded)
 		if _, err := io.ReadFull(r, data); err != nil {
@@ -357,7 +358,7 @@ func (t *Tools) Waveform(ctx context.Context, path string) ([]byte, int, error) 
 		return nil, 0, fmt.Errorf("ffmpeg: %v: %s", err, strings.TrimSpace(errBuf.String()))
 	}
 	if total == 0 {
-		return nil, 0, errors.New("media: áudio vazio")
+		return nil, 0, errors.New(i18n.T("media: áudio vazio"))
 	}
 	dur := int(math.Round(float64(total) / wfRate))
 	if dur == 0 {
@@ -433,7 +434,7 @@ func (t *Tools) ToMP4(ctx context.Context, src string) (string, error) {
 		if _, err = run(ctx, "ffmpeg", args...); err == nil {
 			return dst, nil
 		}
-		if ctx.Err() != nil || !strings.Contains(err.Error(), "Unknown encoder") {
+		if ctx.Err() != nil || !strings.Contains(err.Error(), "Unknown encoder") { // i18n: não traduz
 			break
 		}
 	}
@@ -477,5 +478,5 @@ func (t *Tools) ToSticker(ctx context.Context, src string) (string, error) {
 		}
 	}
 	os.Remove(dst)
-	return "", errors.New("media: figurinha não coube em 100 KB")
+	return "", errors.New(i18n.T("media: figurinha não coube em 100 KB"))
 }

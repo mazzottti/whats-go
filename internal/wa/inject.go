@@ -11,6 +11,7 @@ import (
 	"go.mau.fi/whatsmeow/proto/waAdv"
 	"go.mau.fi/whatsmeow/types"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -28,7 +29,7 @@ func (c *Client) InjectForTest(evt any) {
 func (c *Client) PairForTest(jid, lid, pushName string) error {
 	cli := c.wa()
 	if cli == nil || cli.Store == nil {
-		return errors.New("wa: sem dispositivo")
+		return errors.New(i18n.T("wa: sem dispositivo"))
 	}
 	j, err := parseJID(jid)
 	if err != nil {
@@ -60,7 +61,7 @@ func (c *Client) PairForTest(jid, lid, pushName string) error {
 func (c *Client) PutContactForTest(jid, fullName, pushName string) error {
 	cli := c.wa()
 	if cli == nil || cli.Store == nil || cli.Store.Contacts == nil {
-		return errors.New("wa: sessão não pareada")
+		return errors.New(i18n.T("wa: sessão não pareada"))
 	}
 	j, err := parseJID(jid)
 	if err != nil {
@@ -84,7 +85,7 @@ func (c *Client) PutContactForTest(jid, fullName, pushName string) error {
 func (c *Client) PutLIDForTest(lid, pn string) error {
 	cli := c.wa()
 	if cli == nil || cli.Store == nil || cli.Store.LIDs == nil {
-		return errors.New("wa: sessão não pareada")
+		return errors.New(i18n.T("wa: sessão não pareada"))
 	}
 	l, err := parseJID(lid)
 	if err != nil {
@@ -95,7 +96,7 @@ func (c *Client) PutLIDForTest(lid, pn string) error {
 		return err
 	}
 	if l.Server != types.HiddenUserServer {
-		return errors.New("wa: lid inválido")
+		return errors.New(i18n.T("wa: lid inválido"))
 	}
 	return cli.Store.LIDs.PutLIDMapping(context.Background(), l, p)
 }

@@ -7,6 +7,7 @@ import (
 
 	"go.mau.fi/whatsmeow/types"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -48,7 +49,7 @@ func (c *Client) GetPrivacy(ctx context.Context) (*model.Privacy, error) {
 func (c *Client) SetPrivacy(ctx context.Context, field string, value model.PrivacyValue) error {
 	allowed, ok := privacyAllowed[field]
 	if !ok {
-		return fmt.Errorf("campo de privacidade desconhecido: %q", field)
+		return fmt.Errorf(i18n.T("campo de privacidade desconhecido: %q"), field)
 	}
 	v := types.PrivacySetting(value)
 	valid := false
@@ -59,7 +60,7 @@ func (c *Client) SetPrivacy(ctx context.Context, field string, value model.Priva
 		}
 	}
 	if !valid {
-		return fmt.Errorf("valor %q não é aceito para %q", value, field)
+		return fmt.Errorf(i18n.T("valor %q não é aceito para %q"), value, field)
 	}
 	cli, err := c.readyWA()
 	if err != nil {

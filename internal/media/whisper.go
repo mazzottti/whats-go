@@ -14,6 +14,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"whats-go/internal/i18n"
 )
 
 // Modelos aceitos, em ordem de preferência. O medium q5_0 (539 MB) é o padrão; o small q5_1
@@ -437,7 +439,7 @@ func (t *Tools) runWhisper(ctx context.Context, b whisperBackend, args []string,
 			return nil, "", errNo
 		}
 		if gctx.Err() != nil {
-			return nil, "", fmt.Errorf("%s: sem resposta em %v", b.bin, limit)
+			return nil, "", fmt.Errorf(i18n.T("%s: sem resposta em %v"), b.bin, limit)
 		}
 		return nil, "", err
 	}

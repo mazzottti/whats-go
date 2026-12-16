@@ -11,6 +11,7 @@ import (
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 	"github.com/diamondburned/gotk4/pkg/pango"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -39,11 +40,7 @@ func (cv *chatView) buildContent(r *msgRow, prev *model.Message) gtk.Widgetter {
 		outer.Append(row)
 	}
 	if r.unreadSep > 0 {
-		txt := fmt.Sprintf("%d MENSAGENS NÃO LIDAS", r.unreadSep)
-		if r.unreadSep == 1 {
-			txt = "1 MENSAGEM NÃO LIDA"
-		}
-		sep := label(txt, "unread-sep")
+		sep := label(fmt.Sprintf(i18n.N(r.unreadSep, "%d MENSAGEM NÃO LIDA", "%d MENSAGENS NÃO LIDAS"), r.unreadSep), "unread-sep")
 		sep.SetXAlign(0.5)
 		outer.Append(sep)
 	}
@@ -51,7 +48,7 @@ func (cv *chatView) buildContent(r *msgRow, prev *model.Message) gtk.Widgetter {
 		if strings.TrimSpace(m.Text) == "" {
 			return outer // aviso vazio: nada a mostrar
 		}
-		pill := wrapped(m.Text, "system-pill")
+		pill := wrapped(i18n.Stored(m.Text), "system-pill")
 		pill.SetJustify(gtk.JustifyCenter)
 		pill.SetXAlign(0.5)
 		pill.SetMaxWidthChars(60)
@@ -87,7 +84,7 @@ func (cv *chatView) buildContent(r *msgRow, prev *model.Message) gtk.Widgetter {
 	arrow.SetVAlign(gtk.AlignStart)
 	arrow.SetFocusOnClick(false)
 	arrow.SetCanFocus(false)
-	setAccessibleLabel(arrow, "Opções da mensagem")
+	setAccessibleLabel(arrow, i18n.T("Opções da mensagem"))
 	arrow.ConnectClicked(func() {
 		if r.dead {
 			return
@@ -147,7 +144,7 @@ func (cv *chatView) buildContent(r *msgRow, prev *model.Message) gtk.Widgetter {
 	if m.Forwarded && m.Type != model.TypeRevoked {
 		f := hbox(4, "forwarded")
 		f.Append(icon("mail-forward-symbolic", 12, "meta-icon"))
-		f.Append(label("Encaminhada", "forwarded"))
+		f.Append(label(i18n.T("Encaminhada"), "forwarded"))
 		bubble.Append(padded(f))
 	}
 	if m.QuotedID != "" && m.Type != model.TypeRevoked {
@@ -203,7 +200,7 @@ func (cv *chatView) meta(r *msgRow) *gtk.Box {
 		b.Append(icon("starred-symbolic", 11, "meta-icon"))
 	}
 	if m.Edited {
-		b.Append(label("editada", "msg-meta"))
+		b.Append(label(i18n.T("editada"), "msg-meta"))
 	}
 	cv.keptMark(b, m)
 	b.Append(label(clockTime(m.TS), "msg-meta"))
@@ -261,13 +258,13 @@ func (cv *chatView) mentionName(m *model.Message) func(string) string {
 		for _, j := range m.Mentions {
 			if strings.HasPrefix(j, num+"@") {
 				if j == cv.a.be.SelfJID() {
-					return "Você"
+					return i18n.T("Você")
 				}
 				return cv.a.senderName(j, "")
 			}
 		}
 		if num+"@s.whatsapp.net" == cv.a.be.SelfJID() {
-			return "Você"
+			return i18n.T("Você")
 		}
 		return ""
 	}
@@ -279,7 +276,7 @@ func (cv *chatView) textWithMeta(r *msgRow, text string) gtk.Widgetter {
 	if short, cut := cutLong(text); cut && !cv.expanded[r.m.ID] {
 		box := vbox(2)
 		box.Append(cv.textLabel(&r.m, short, false))
-		more := gtk.NewButtonWithLabel("Ler mais")
+		more := gtk.NewButtonWithLabel(i18n.T("Ler mais"))
 		more.AddCSSClass("flat")
 		more.AddCSSClass("link-btn")
 		more.SetHAlign(gtk.AlignStart)
@@ -318,18 +315,18 @@ func (cv *chatView) quoteBox(id, sender, preview string, clickableQ bool) *gtk.B
 	q := hbox(0, "quote")
 	inner := vbox(1)
 	inner.SetHExpand(true)
-	name := "Você"
+	name := i18n.T("Você")
 	cls := "accent"
 	if sender == "" && preview == "" {
 		// a mensagem citada não chegou ou foi apagada
-		name, preview, clickableQ = "Mensagem", "Mensagem original indisponível", false
+		name, preview, clickableQ = i18n.T("Mensagem"), i18n.T("Mensagem original indisponível"), false
 	} else if sender != "" && sender != cv.a.be.SelfJID() {
 		name = cv.a.senderName(sender, "")
 		cls = senderClass(sender)
 	}
 	q.AddCSSClass("qb" + strings.TrimPrefix(cls, "sc"))
 	inner.Append(ellipsized(name, "quote-name", cls))
-	pl := wrapped(oneLine(preview), "quote-text")
+	pl := wrapped(oneLine(i18n.StoredLabel(preview)), "quote-text")
 	pl.SetLines(2)
 	pl.SetEllipsize(pango.EllipsizeEnd)
 	pl.SetMaxWidthChars(min(40, cv.maxChars-6))
@@ -401,7 +398,7 @@ func (cv *chatView) reactionsPill(rows []*msgRow) gtk.Widgetter {
 			re, r := it.re, it.r
 			who := cv.a.senderName(re.SenderJID, "")
 			if re.SenderJID == self {
-				items = append(items, menuItem{label: re.Emoji + "  Você — clique para remover", fn: func() {
+				items = append(items, menuItem{label: re.Emoji + "  " + i18n.T("Você — clique para remover"), fn: func() {
 					cv.react(&r.m, "")
 				}})
 			} else {
@@ -443,7 +440,7 @@ func (cv *chatView) messageMenu(anchor *gtk.Box, x, y float64, r *msgRow) {
 			b := gtk.NewButtonWithLabel(e)
 			b.AddCSSClass("flat")
 			b.AddCSSClass("reaction-btn")
-			b.SetTooltipText("Reagir com " + e)
+			b.SetTooltipText(fmt.Sprintf(i18n.T("Reagir com %s"), e))
 			if e == mine {
 				b.AddCSSClass("mine")
 			}
@@ -460,8 +457,8 @@ func (cv *chatView) messageMenu(anchor *gtk.Box, x, y float64, r *msgRow) {
 		more := gtk.NewButtonFromIconName("list-add-symbolic")
 		more.AddCSSClass("flat")
 		more.AddCSSClass("reaction-btn")
-		more.SetTooltipText("Mais reações")
-		setAccessibleLabel(more, "Mais reações")
+		more.SetTooltipText(i18n.T("Mais reações"))
+		setAccessibleLabel(more, i18n.T("Mais reações"))
 		more.ConnectClicked(func() {
 			a.closePopup()
 			cv.pickEmoji(anchor, x, y, func(e string) { cv.react(&m, e) })
@@ -506,7 +503,7 @@ func (cv *chatView) copySelection() bool {
 
 func (a *App) copyExcerpt(s string) {
 	gdk.DisplayGetDefault().Clipboard().SetText(s)
-	a.toast.show("Trecho copiado")
+	a.toast.show(i18n.T("Trecho copiado"))
 }
 
 // messageActions são as entradas do menu de contexto de uma mensagem; sel é o trecho
@@ -520,9 +517,9 @@ func (cv *chatView) messageActions(mp *model.Message, sel string) []menuItem {
 	pending := parseExtra(m.Extra).Pending
 	var items []menuItem
 	if !revoked && !pending {
-		items = append(items, menuItem{label: "Responder", icon: "mail-reply-sender-symbolic", fn: func() { cv.composer.setReply(&m) }})
+		items = append(items, menuItem{label: i18n.T("Responder"), icon: "mail-reply-sender-symbolic", fn: func() { cv.composer.setReply(&m) }})
 		if isGroupJID(chat) && !m.FromMe && m.SenderJID != "" {
-			items = append(items, menuItem{label: "Responder em particular", icon: "mail-reply-sender-symbolic", fn: func() {
+			items = append(items, menuItem{label: i18n.T("Responder em particular"), icon: "mail-reply-sender-symbolic", fn: func() {
 				a.openOrCreate(m.SenderJID, m.SenderName, false)
 				if a.chat.jid == m.SenderJID { // a conversa abriu: cita a mensagem do grupo nela
 					a.chat.composer.setReply(&m)
@@ -531,23 +528,23 @@ func (cv *chatView) messageActions(mp *model.Message, sel string) []menuItem {
 		}
 	}
 	if sel != "" {
-		items = append(items, menuItem{label: "Copiar seleção", icon: "edit-copy-symbolic", fn: func() { a.copyExcerpt(sel) }})
+		items = append(items, menuItem{label: i18n.T("Copiar seleção"), icon: "edit-copy-symbolic", fn: func() { a.copyExcerpt(sel) }})
 	} else if m.Text != "" && !revoked && !pending {
-		items = append(items, menuItem{label: "Copiar", icon: "edit-copy-symbolic", fn: func() {
+		items = append(items, menuItem{label: i18n.T("Copiar"), icon: "edit-copy-symbolic", fn: func() {
 			gdk.DisplayGetDefault().Clipboard().SetText(m.Text)
-			a.toast.show("Mensagem copiada")
+			a.toast.show(i18n.T("Mensagem copiada"))
 		}})
 	}
 	if !revoked && !pending && m.Type != model.TypeUnsupported {
-		items = append(items, menuItem{label: "Encaminhar", icon: "mail-forward-symbolic", fn: func() { a.showForward(chat, id) }})
+		items = append(items, menuItem{label: i18n.T("Encaminhar"), icon: "mail-forward-symbolic", fn: func() { a.showForward(chat, id) }})
 	}
 	if !revoked && !pending {
 		if m.Starred {
-			items = append(items, menuItem{label: "Desfavoritar", icon: "non-starred-symbolic", fn: func() {
+			items = append(items, menuItem{label: i18n.T("Desfavoritar"), icon: "non-starred-symbolic", fn: func() {
 				a.run("desfavoritar", func() error { return be.StarMessage(chat, id, false) })
 			}})
 		} else {
-			items = append(items, menuItem{label: "Favoritar", icon: "starred-symbolic", fn: func() {
+			items = append(items, menuItem{label: i18n.T("Favoritar"), icon: "starred-symbolic", fn: func() {
 				a.run("favoritar", func() error { return be.StarMessage(chat, id, true) })
 			}})
 		}
@@ -556,25 +553,25 @@ func (cv *chatView) messageActions(mp *model.Message, sel string) []menuItem {
 		if it := cv.stickerFavItem(&m); it != nil {
 			items = append(items, *it)
 		}
-		items = append(items, menuItem{label: "Adicionar tarefa", icon: iconTasks, fn: func() { cv.addTask(&m) }})
+		items = append(items, menuItem{label: i18n.T("Adicionar tarefa"), icon: iconTasks, fn: func() { cv.addTask(&m) }})
 		items = append(items, cv.eventItems(&m)...) // events.go: cancelar o meu evento
 		items = cv.pins.menuItems(&m, items)
 	}
 	if m.FromMe && m.Type == model.TypeText && time.Since(time.Unix(m.TS, 0)) < 15*time.Minute {
-		items = append(items, menuItem{label: "Editar", icon: "document-edit-symbolic", fn: func() { cv.composer.setEdit(&m) }})
+		items = append(items, menuItem{label: i18n.T("Editar"), icon: "document-edit-symbolic", fn: func() { cv.composer.setEdit(&m) }})
 	}
 	if hasMedia(&m) && !revoked {
-		items = append(items, menuItem{label: "Salvar como…", icon: "document-save-as-symbolic", fn: func() { cv.saveMediaAs(&m) }})
+		items = append(items, menuItem{label: i18n.T("Salvar como…"), icon: "document-save-as-symbolic", fn: func() { cv.saveMediaAs(&m) }})
 	}
 	items = append(items, menuItem{})
-	items = append(items, menuItem{label: "Apagar para mim", icon: "user-trash-symbolic", danger: true, fn: func() {
-		a.confirm("Apagar mensagem?", "A mensagem será apagada só neste aparelho.", "Apagar para mim", func() {
+	items = append(items, menuItem{label: i18n.T("Apagar para mim"), icon: "user-trash-symbolic", danger: true, fn: func() {
+		a.confirm(i18n.T("Apagar mensagem?"), i18n.T("A mensagem será apagada só neste aparelho."), i18n.T("Apagar para mim"), func() {
 			a.run("apagar a mensagem", func() error { return be.DeleteForMe(chat, id) })
 		})
 	}})
 	if m.FromMe && !revoked && time.Since(time.Unix(m.TS, 0)) < 48*time.Hour {
-		items = append(items, menuItem{label: "Apagar para todos", icon: "edit-delete-symbolic", danger: true, fn: func() {
-			a.confirm("Apagar para todos?", "A mensagem será apagada para todos nesta conversa.", "Apagar para todos", func() {
+		items = append(items, menuItem{label: i18n.T("Apagar para todos"), icon: "edit-delete-symbolic", danger: true, fn: func() {
+			a.confirm(i18n.T("Apagar para todos?"), i18n.T("A mensagem será apagada para todos nesta conversa."), i18n.T("Apagar para todos"), func() {
 				a.run("apagar a mensagem para todos", func() error { return be.RevokeMessage(chat, id) })
 			})
 		}})

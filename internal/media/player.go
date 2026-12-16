@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -185,7 +186,7 @@ func (p *Player) Seek(pos time.Duration) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.path == "" {
-		return errors.New("media: nada carregado")
+		return errors.New(i18n.T("media: nada carregado"))
 	}
 	pos = max(0, pos)
 	if p.state != PlayerPlaying {
@@ -202,7 +203,7 @@ func (p *Player) Seek(pos time.Duration) error {
 // SetSpeed: 0.5 a 2 (ex.: 1, 1.5, 2). Se estiver tocando, reinicia na posição atual.
 func (p *Player) SetSpeed(s float64) error {
 	if s < 0.5 || s > 2 {
-		return errors.New("media: velocidade fora de 0.5..2")
+		return errors.New(i18n.T("media: velocidade fora de 0.5..2"))
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()

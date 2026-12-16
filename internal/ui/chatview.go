@@ -14,6 +14,7 @@ import (
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 	"github.com/diamondburned/gotk4/pkg/pango"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -170,7 +171,7 @@ func newChatView(a *App) *chatView {
 	head.Append(ht)
 	clickable(cv.hAv.box, func() { a.toggleInfo() })
 	clickable(ht, func() { a.toggleInfo() })
-	head.Append(iconButton("system-search-symbolic", "Pesquisar nesta conversa (Ctrl+F)", func() {
+	head.Append(iconButton("system-search-symbolic", i18n.T("Pesquisar nesta conversa (Ctrl+F)"), func() {
 		cv.find.open()
 	}))
 	cv.hMenu = gtk.NewMenuButton()
@@ -178,8 +179,8 @@ func newChatView(a *App) *chatView {
 	cv.hMenu.AddCSSClass("flat")
 	cv.hMenu.AddCSSClass("icon-btn")
 	cv.hMenu.SetVAlign(gtk.AlignCenter)
-	cv.hMenu.SetTooltipText("Mais opções")
-	setAccessibleLabel(cv.hMenu, "Mais opções")
+	cv.hMenu.SetTooltipText(i18n.T("Mais opções"))
+	setAccessibleLabel(cv.hMenu, i18n.T("Mais opções"))
 	head.Append(cv.hMenu)
 	cv.box.Append(head)
 	cv.topBars = vbox(0)
@@ -262,8 +263,8 @@ func newChatView(a *App) *chatView {
 	cv.overlay.AddOverlay(cv.spinner)
 	cv.fab = gtk.NewButton()
 	cv.fab.AddCSSClass("fab")
-	cv.fab.SetTooltipText("Ir para a mensagem mais recente")
-	setAccessibleLabel(cv.fab, "Ir para a mensagem mais recente")
+	cv.fab.SetTooltipText(i18n.T("Ir para a mensagem mais recente"))
+	setAccessibleLabel(cv.fab, i18n.T("Ir para a mensagem mais recente"))
 	fo := gtk.NewOverlay()
 	fo.SetChild(icon("go-down-symbolic", 20))
 	cv.fabBadge = newInkText("fab-badge")
@@ -369,20 +370,20 @@ func (cv *chatView) installChatActions() {
 	add("close", func() { a.closeChat() })
 	add("delete", func() {
 		jid := cv.jid
-		a.confirm("Apagar esta conversa?", "As mensagens serão removidas deste computador.", "Apagar conversa", func() {
+		a.confirm(i18n.T("Apagar esta conversa?"), i18n.T("As mensagens serão removidas deste computador."), i18n.T("Apagar conversa"), func() {
 			a.run("apagar a conversa", func() error { return a.be.DeleteChat(jid) })
 		})
 	})
 	cv.box.InsertActionGroup("chat", grp)
 	menu := gio.NewMenu()
-	menu.Append("Dados da conversa", "chat.info")
-	menu.Append("Pesquisar mensagens", "chat.search")
-	menu.Append("Mensagens favoritas", "chat.starred")
-	menu.Append("Silenciar / reativar notificações", "chat.mute")
-	menu.Append("Marcar como não lida", "chat.unread")
-	menu.Append("Fechar conversa", "chat.close")
+	menu.Append(i18n.T("Dados da conversa"), "chat.info")
+	menu.Append(i18n.T("Pesquisar mensagens"), "chat.search")
+	menu.Append(i18n.T("Mensagens favoritas"), "chat.starred")
+	menu.Append(i18n.T("Silenciar / reativar notificações"), "chat.mute")
+	menu.Append(i18n.T("Marcar como não lida"), "chat.unread")
+	menu.Append(i18n.T("Fechar conversa"), "chat.close")
 	sec := gio.NewMenu()
-	sec.Append("Apagar conversa", "chat.delete")
+	sec.Append(i18n.T("Apagar conversa"), "chat.delete")
 	menu.AppendSection("", sec)
 	cv.hMenu.SetMenuModel(menu)
 }
@@ -476,7 +477,7 @@ func (cv *chatView) refreshHeader() {
 	cv.a.wantAvatar(c.JID, c.AvatarPath)
 	cv.hName.SetText(c.Name)
 	if secs := cv.a.ephem[c.JID]; secs > 0 {
-		cv.hEph.SetTooltipText("Mensagens temporárias: " + ephemName(secs))
+		cv.hEph.SetTooltipText(fmt.Sprintf(i18n.T("Mensagens temporárias: %s"), ephemName(secs)))
 		cv.hEph.SetVisible(true)
 	} else {
 		cv.hEph.SetVisible(false)
@@ -485,16 +486,20 @@ func (cv *chatView) refreshHeader() {
 	cv.hSub.RemoveCSSClass("typing")
 	t, typing := cv.a.sidebar.typingIn(c.JID)
 	if typing {
-		sub = "digitando…"
+		sub = i18n.T("digitando…")
 		if t.audio {
-			sub = "gravando áudio…"
+			sub = i18n.T("gravando áudio…")
 		}
 		if c.IsGroup {
-			sub = firstName(cv.a.senderName(t.sender, "")) + " está " + sub
+			who := firstName(cv.a.senderName(t.sender, ""))
+			sub = fmt.Sprintf(i18n.T("%s está digitando…"), who)
+			if t.audio {
+				sub = fmt.Sprintf(i18n.T("%s está gravando áudio…"), who)
+			}
 		}
 		cv.hSub.AddCSSClass("typing")
 	} else if c.IsGroup {
-		sub = "clique para ver os dados do grupo"
+		sub = i18n.T("clique para ver os dados do grupo")
 		if gi := cv.a.info.cachedGroup(c.JID); gi != nil {
 			sub = participantsLine(cv.a, gi)
 		}
@@ -692,7 +697,7 @@ func (cv *chatView) scrollToMessage(id string) {
 	}
 	m, err := cv.a.st.Message(cv.jid, id)
 	if err != nil || m == nil {
-		cv.a.toast.show("A mensagem original não está neste computador")
+		cv.a.toast.show(i18n.T("A mensagem original não está neste computador"))
 		return
 	}
 	cv.loadAround(*m)

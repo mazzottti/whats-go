@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"fmt"
 	"io/fs"
 	"math"
 	"time"
@@ -10,6 +11,7 @@ import (
 	"github.com/diamondburned/gotk4/pkg/gio/v2"
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -80,7 +82,7 @@ func (v *viewer) build() {
 	win.SetTransientFor(&a.win.Window)
 	win.SetDestroyWithParent(true)
 	win.SetDefaultSize(960, 720)
-	win.SetTitle("Mídia — " + model.AppName)
+	win.SetTitle(fmt.Sprintf(i18n.T("Mídia — %s"), model.AppName))
 	win.AddCSSClass("viewer")
 	box := vbox(0, "viewer")
 	head := hbox(6)
@@ -98,23 +100,23 @@ func (v *viewer) build() {
 	col.Append(v.date)
 	head.Append(col)
 	v.zoomL = label("", "dim")
-	head.Append(iconButton("zoom-out-symbolic", "Diminuir (−)", func() { v.setZoom(v.zoom / 1.25) }))
+	head.Append(iconButton("zoom-out-symbolic", i18n.T("Diminuir (−)"), func() { v.setZoom(v.zoom / 1.25) }))
 	head.Append(v.zoomL)
-	head.Append(iconButton("zoom-in-symbolic", "Ampliar (+)", func() { v.setZoom(v.zoom * 1.25) }))
-	head.Append(iconButton("zoom-fit-best-symbolic", "Ajustar à janela (0)", func() { v.setZoom(1) }))
-	head.Append(iconButton("document-save-as-symbolic", "Salvar como… (Ctrl+S)", v.save))
-	head.Append(iconButton("document-open-symbolic", "Abrir com o aplicativo padrão", func() {
+	head.Append(iconButton("zoom-in-symbolic", i18n.T("Ampliar (+)"), func() { v.setZoom(v.zoom * 1.25) }))
+	head.Append(iconButton("zoom-fit-best-symbolic", i18n.T("Ajustar à janela (0)"), func() { v.setZoom(1) }))
+	head.Append(iconButton("document-save-as-symbolic", i18n.T("Salvar como… (Ctrl+S)"), v.save))
+	head.Append(iconButton("document-open-symbolic", i18n.T("Abrir com o aplicativo padrão"), func() {
 		if v.path != "" {
 			a.openExternal(v.path)
 		}
 	}))
-	head.Append(iconButton("window-close-symbolic", "Fechar (Esc)", v.close))
+	head.Append(iconButton("window-close-symbolic", i18n.T("Fechar (Esc)"), v.close))
 	box.Append(head)
 
 	mid := hbox(0)
 	mid.SetVExpand(true)
-	v.prevB = iconButton("go-previous-symbolic", "Anterior (←)", func() { v.step(-1) })
-	v.nextB = iconButton("go-next-symbolic", "Próxima (→)", func() { v.step(1) })
+	v.prevB = iconButton("go-previous-symbolic", i18n.T("Anterior (←)"), func() { v.step(-1) })
+	v.nextB = iconButton("go-next-symbolic", i18n.T("Próxima (→)"), func() { v.step(1) })
 	for _, b := range []*gtk.Button{v.prevB, v.nextB} {
 		b.AddCSSClass("viewer-nav")
 		b.SetVAlign(gtk.AlignCenter)
@@ -142,7 +144,7 @@ func (v *viewer) build() {
 	v.spin.SetSizeRequest(32, 32)
 	v.msg = wrapped("", "dim")
 	v.msg.SetJustify(gtk.JustifyCenter)
-	v.retry = gtk.NewButtonWithLabel("Tentar de novo")
+	v.retry = gtk.NewButtonWithLabel(i18n.T("Tentar de novo"))
 	v.retry.ConnectClicked(func() { v.show(v.m, "") })
 	wait.Append(v.spin)
 	wait.Append(v.msg)
@@ -248,7 +250,7 @@ func (v *viewer) show(m model.Message, path string) {
 	v.release()
 	who := a.senderName(m.SenderJID, m.SenderName)
 	if m.FromMe {
-		who = "Você"
+		who = i18n.T("Você")
 	}
 	v.who.SetText(who)
 	v.date.SetText(fullDate(m.TS))
@@ -260,12 +262,12 @@ func (v *viewer) show(m model.Message, path string) {
 	}
 	if !fileExists(path) && m.ChatJID == "" {
 		v.path = "" // imagem local (anotação de tarefa): não há o que baixar
-		v.wait("A imagem não está mais neste computador.", false, false)
+		v.wait(i18n.T("A imagem não está mais neste computador."), false, false)
 		return
 	}
 	if !fileExists(path) {
 		v.path = ""
-		v.wait("Baixando…", true, false)
+		v.wait(i18n.T("Baixando…"), true, false)
 		chat, id := m.ChatJID, m.ID
 		inBackground(func() (string, error) {
 			ctx, cancel := context.WithTimeout(a.ctx, 3*time.Minute)
@@ -280,7 +282,7 @@ func (v *viewer) show(m model.Message, path string) {
 				return
 			}
 			if err != nil {
-				v.wait("Não foi possível baixar: "+friendlyErr(err), false, true)
+				v.wait(fmt.Sprintf(i18n.T("Não foi possível baixar: %s"), friendlyErr(err)), false, true)
 				return
 			}
 			v.display(p)
@@ -311,7 +313,7 @@ func (v *viewer) display(path string) {
 		// limita a resolução carregada ao tamanho de uma tela grande
 		t := fileTexture(path, 2560, 1600)
 		if t == nil {
-			v.wait("Não foi possível mostrar a imagem.", false, false)
+			v.wait(i18n.T("Não foi possível mostrar a imagem."), false, false)
 			return
 		}
 		v.textures++

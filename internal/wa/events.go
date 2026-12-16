@@ -8,6 +8,7 @@ import (
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -45,7 +46,7 @@ func (c *Client) handleEvent(raw any) {
 		c.connected.Store(false)
 		c.emitConn(model.ConnDisconnected, "", "")
 	case *events.KeepAliveTimeout:
-		c.emitConn(model.ConnDisconnected, "", "sem resposta do servidor")
+		c.emitConn(model.ConnDisconnected, "", i18n.T("sem resposta do servidor"))
 	case *events.KeepAliveRestored:
 		c.emitConn(c.connectedState(), "", "")
 	case *events.LoggedOut:
@@ -59,7 +60,7 @@ func (c *Client) handleEvent(raw any) {
 		}
 	case *events.StreamReplaced:
 		c.connected.Store(false)
-		c.emitConn(model.ConnDisconnected, "", "sessão aberta em outro lugar com as mesmas chaves")
+		c.emitConn(model.ConnDisconnected, "", i18n.T("sessão aberta em outro lugar com as mesmas chaves"))
 	case *events.TemporaryBan:
 		c.connected.Store(false)
 		c.emitConn(model.ConnDisconnected, "", evt.String())
@@ -74,7 +75,7 @@ func (c *Client) handleEvent(raw any) {
 		}
 	case *events.ClientOutdated:
 		c.connected.Store(false)
-		c.emitConn(model.ConnDisconnected, "", "versão do cliente desatualizada (atualizar whatsmeow)")
+		c.emitConn(model.ConnDisconnected, "", i18n.T("versão do cliente desatualizada (atualizar whatsmeow)"))
 	case *events.ConnectFailure:
 		c.emitConn(model.ConnDisconnected, "", evt.PermanentDisconnectDescription())
 

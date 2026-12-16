@@ -16,6 +16,7 @@ import (
 	"syscall"
 	"time"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -70,7 +71,7 @@ var _ model.MediaTools = (*Tools)(nil)
 // que precisam deles devolvem erro na hora do uso).
 func New(cfg Config) (*Tools, error) {
 	if cfg.CacheDir == "" {
-		return nil, errors.New("media: CacheDir vazio")
+		return nil, errors.New(i18n.T("media: CacheDir vazio"))
 	}
 	if cfg.MaxBytes <= 0 {
 		cfg.MaxBytes = defaultMaxBytes

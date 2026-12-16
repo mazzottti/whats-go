@@ -24,6 +24,8 @@ import (
 	"os"
 	"path"
 	"strings"
+
+	"whats-go/internal/i18n"
 )
 
 const (
@@ -74,7 +76,7 @@ func ReadWAS(p string) ([]byte, LottieInfo, error) {
 		return nil, LottieInfo{}, err
 	}
 	if st.Size() > MaxWASBytes || st.Size() < 2 {
-		return nil, LottieInfo{}, fmt.Errorf("%w: arquivo de %d bytes", ErrBadLottie, st.Size())
+		return nil, LottieInfo{}, fmt.Errorf(i18n.T("%w: arquivo de %d bytes"), ErrBadLottie, st.Size())
 	}
 	var data []byte
 	if bytes.HasPrefix(head(p, 4), []byte("PK")) {
@@ -104,7 +106,7 @@ func readLimited(r io.Reader) ([]byte, error) {
 		return nil, fmt.Errorf("%w: %v", ErrBadLottie, err)
 	}
 	if len(b) > MaxJSONBytes {
-		return nil, fmt.Errorf("%w: animação descompactada passa de %d MiB", ErrBadLottie, MaxJSONBytes>>20)
+		return nil, fmt.Errorf(i18n.T("%w: animação descompactada passa de %d MiB"), ErrBadLottie, MaxJSONBytes>>20)
 	}
 	return b, nil
 }
@@ -118,7 +120,7 @@ func jsonFromZip(p string) ([]byte, error) {
 	}
 	defer zr.Close()
 	if len(zr.File) > maxZipEntries {
-		return nil, fmt.Errorf("%w: %d entradas no ZIP", ErrBadLottie, len(zr.File))
+		return nil, fmt.Errorf(i18n.T("%w: %d entradas no ZIP"), ErrBadLottie, len(zr.File))
 	}
 	var pick *zip.File
 	for _, f := range zr.File {
@@ -133,10 +135,10 @@ func jsonFromZip(p string) ([]byte, error) {
 		}
 	}
 	if pick == nil {
-		return nil, fmt.Errorf("%w: ZIP sem animação JSON", ErrBadLottie)
+		return nil, fmt.Errorf(i18n.T("%w: ZIP sem animação JSON"), ErrBadLottie)
 	}
 	if pick.UncompressedSize64 > MaxJSONBytes {
-		return nil, fmt.Errorf("%w: animação declara %d bytes", ErrBadLottie, pick.UncompressedSize64)
+		return nil, fmt.Errorf(i18n.T("%w: animação declara %d bytes"), ErrBadLottie, pick.UncompressedSize64)
 	}
 	rc, err := pick.Open()
 	if err != nil {
@@ -149,7 +151,7 @@ func jsonFromZip(p string) ([]byte, error) {
 // CheckLottie valida o JSON (profundidade, cabeçalho e imagens) e devolve o resumo.
 func CheckLottie(data []byte) (LottieInfo, error) {
 	if d := jsonDepth(data); d > maxJSONDepth {
-		return LottieInfo{}, fmt.Errorf("%w: aninhamento %d", ErrBadLottie, d)
+		return LottieInfo{}, fmt.Errorf(i18n.T("%w: aninhamento %d"), ErrBadLottie, d)
 	}
 	var h struct {
 		FR     float64           `json:"fr"`
@@ -169,18 +171,18 @@ func CheckLottie(data []byte) (LottieInfo, error) {
 	frames := int(h.OP - h.IP)
 	switch {
 	case h.W <= 0 || h.H <= 0 || h.W > MaxLottieSide || h.H > MaxLottieSide:
-		return LottieInfo{}, fmt.Errorf("%w: tamanho %dx%d", ErrBadLottie, h.W, h.H)
+		return LottieInfo{}, fmt.Errorf(i18n.T("%w: tamanho %dx%d"), ErrBadLottie, h.W, h.H)
 	case h.FR <= 0 || h.FR > MaxLottieFPS:
-		return LottieInfo{}, fmt.Errorf("%w: %g quadros/s", ErrBadLottie, h.FR)
+		return LottieInfo{}, fmt.Errorf(i18n.T("%w: %g quadros/s"), ErrBadLottie, h.FR)
 	case frames < 1 || float64(frames)/h.FR > MaxLottieSecs:
-		return LottieInfo{}, fmt.Errorf("%w: %d quadros a %g/s", ErrBadLottie, frames, h.FR)
+		return LottieInfo{}, fmt.Errorf(i18n.T("%w: %d quadros a %g/s"), ErrBadLottie, frames, h.FR)
 	case len(h.Layers) == 0 || len(h.Layers) > maxLottieLayers:
-		return LottieInfo{}, fmt.Errorf("%w: %d camadas", ErrBadLottie, len(h.Layers))
+		return LottieInfo{}, fmt.Errorf(i18n.T("%w: %d camadas"), ErrBadLottie, len(h.Layers))
 	}
 	for _, a := range h.Assets {
 		// imagem: só embutida; caminho em disco seria lido pelo renderizador
 		if a.P != "" && !strings.HasPrefix(a.P, "data:") {
-			return LottieInfo{}, fmt.Errorf("%w: imagem externa %q", ErrBadLottie, a.U+a.P)
+			return LottieInfo{}, fmt.Errorf(i18n.T("%w: imagem externa %q"), ErrBadLottie, a.U+a.P)
 		}
 	}
 	return LottieInfo{W: h.W, H: h.H, FPS: h.FR, Frames: frames}, nil

@@ -8,6 +8,8 @@ import (
 
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/types"
+
+	"whats-go/internal/i18n"
 )
 
 // normalizePhone converte números em formatos comuns para dígitos internacionais (sem "+").
@@ -27,12 +29,12 @@ func normalizePhone(s string) (string, error) {
 			b.WriteRune(r)
 		case r == ' ', r == '-', r == '(', r == ')', r == '.', r == '+', r == '/':
 		default:
-			return "", errors.New("número de telefone inválido: use só dígitos, espaços, parênteses, hífen e +")
+			return "", errors.New(i18n.T("número de telefone inválido: use só dígitos, espaços, parênteses, hífen e +"))
 		}
 	}
 	d := b.String()
 	if d == "" {
-		return "", errors.New("informe um número de telefone")
+		return "", errors.New(i18n.T("informe um número de telefone"))
 	}
 	if strings.HasPrefix(d, "00") {
 		intl, d = true, d[2:]
@@ -45,13 +47,13 @@ func normalizePhone(s string) (string, error) {
 				d = d[2:] // tira o código da operadora
 			}
 			if len(d) != 10 && len(d) != 11 {
-				return "", errors.New("número nacional inválido: use DDD + número")
+				return "", errors.New(i18n.T("número nacional inválido: use DDD + número"))
 			}
 			d = "55" + d
 		} else {
 			switch len(d) {
 			case 8, 9:
-				return "", errors.New("informe o DDD junto com o número")
+				return "", errors.New(i18n.T("informe o DDD junto com o número"))
 			case 10, 11:
 				if d[0] == '1' && len(d) == 11 && !validDDD(d[:2]) {
 					break // provável número dos EUA/Canadá com o 1
@@ -61,10 +63,10 @@ func normalizePhone(s string) (string, error) {
 		}
 	}
 	if strings.HasPrefix(d, "55") && (len(d) == 12 || len(d) == 13) && !validDDD(d[2:4]) {
-		return "", errors.New("DDD inválido")
+		return "", errors.New(i18n.T("DDD inválido"))
 	}
 	if len(d) < 8 || len(d) > 15 {
-		return "", errors.New("número de telefone inválido")
+		return "", errors.New(i18n.T("número de telefone inválido"))
 	}
 	return d, nil
 }
@@ -152,7 +154,7 @@ func (c *Client) PairPhone(ctx context.Context, phone string) (string, error) {
 	running := c.cancel != nil
 	c.mu.RUnlock()
 	if !running {
-		return "", errors.New("a conexão não foi iniciada")
+		return "", errors.New(i18n.T("a conexão não foi iniciada"))
 	}
 	ctx, cancel := c.ctxOp(ctx, 45*time.Second)
 	defer cancel()
@@ -161,13 +163,13 @@ func (c *Client) PairPhone(ctx context.Context, phone string) (string, error) {
 	for {
 		cli = c.wa()
 		if cli != nil && cli.Store != nil && cli.Store.ID != nil {
-			return "", errors.New("este aparelho já está vinculado a uma conta")
+			return "", errors.New(i18n.T("este aparelho já está vinculado a uma conta"))
 		}
 		if cli != nil && cli.IsConnected() {
 			break
 		}
 		if !sleepCtx(ctx, 200*time.Millisecond) {
-			return "", errors.New("a conexão de pareamento não ficou pronta; tente de novo quando o QR aparecer")
+			return "", errors.New(i18n.T("a conexão de pareamento não ficou pronta; tente de novo quando o QR aparecer"))
 		}
 	}
 	code, err := cli.PairPhone(ctx, d, true, whatsmeow.PairClientChrome, "Chrome (Linux)")

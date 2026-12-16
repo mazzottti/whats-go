@@ -19,6 +19,7 @@ import (
 	"go.mau.fi/whatsmeow/types/events"
 	"google.golang.org/protobuf/proto"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -147,7 +148,7 @@ func (c *Client) buildEventResponse(ctx context.Context, cli *whatsmeow.Client, 
 	r model.EventResponse, tsMS int64) (*waE2E.Message, error) {
 	rt, ok := responseProto(r)
 	if !ok {
-		return nil, errors.New("resposta inválida")
+		return nil, errors.New(i18n.T("resposta inválida"))
 	}
 	plain, err := proto.Marshal(&waE2E.EventResponseMessage{Response: rt.Enum(), TimestampMS: proto.Int64(tsMS)})
 	if err != nil {
@@ -245,7 +246,7 @@ func (c *Client) CancelEvent(chatJID, msgID string) error {
 	case err != nil:
 		return err
 	case !ev.FromMe:
-		return errors.New("só quem criou o evento pode cancelá-lo")
+		return errors.New(i18n.T("só quem criou o evento pode cancelá-lo"))
 	case info.Canceled:
 		return nil
 	}

@@ -5,6 +5,8 @@ import (
 	"errors"
 	"strings"
 	"time"
+
+	"whats-go/internal/i18n"
 )
 
 // Eventos (convites com data, local e respostas "vou / talvez / não vou").
@@ -72,11 +74,11 @@ func (e *EventInfo) JSON() string {
 func (e *EventInfo) Validate() error {
 	switch {
 	case strings.TrimSpace(e.Name) == "":
-		return errors.New("o evento precisa de um nome")
+		return errors.New(i18n.T("o evento precisa de um nome"))
 	case e.Start <= 0:
-		return errors.New("o evento precisa de data e hora de início")
+		return errors.New(i18n.T("o evento precisa de data e hora de início"))
 	case e.End != 0 && e.End <= e.Start:
-		return errors.New("o término precisa ser depois do início")
+		return errors.New(i18n.T("o término precisa ser depois do início"))
 	}
 	return nil
 }

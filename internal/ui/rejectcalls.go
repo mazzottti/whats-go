@@ -3,6 +3,7 @@ package ui
 import (
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -17,8 +18,8 @@ const (
 )
 
 func (s *settingsUI) buildCalls(a *App, box *gtk.Box) {
-	box.Append(label("Chamadas", "set-group"))
+	box.Append(label(i18n.T("Chamadas"), "set-group"))
 	s.rejectCalls = newSwitch(a.settingOn(model.SetRejectCalls, false))
-	box.Append(settingRow(rejectCallsTitle, rejectCallsSub, s.rejectCalls))
+	box.Append(settingRow(i18n.T(rejectCallsTitle), i18n.T(rejectCallsSub), s.rejectCalls))
 	s.bindSwitch(a, s.rejectCalls, model.SetRejectCalls, nil)
 }

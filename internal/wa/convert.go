@@ -113,9 +113,9 @@ func convertEvent(evt *events.Message, r resolver) parsed {
 			m.Type = model.TypeSystem
 			who := actor(sender, r)
 			if pm.GetEphemeralExpiration() == 0 {
-				m.Text = who + " desativou as mensagens temporárias"
+				m.Text = fmt.Sprintf("%s desativou as mensagens temporárias", who)
 			} else {
-				m.Text = who + " ativou as mensagens temporárias (" + humanDuration(int64(pm.GetEphemeralExpiration())) + ")"
+				m.Text = fmt.Sprintf("%s ativou as mensagens temporárias (%s)", who, humanDuration(int64(pm.GetEphemeralExpiration())))
 			}
 			p.kind = actNew
 		}
@@ -423,7 +423,7 @@ func convertContent(msg *waE2E.Message, m *model.Message, r resolver) bool {
 	case msg.GetGroupInviteMessage() != nil:
 		x := msg.GetGroupInviteMessage()
 		m.Type = model.TypeText
-		m.Text = "Convite para o grupo “" + x.GetGroupName() + "”"
+		m.Text = fmt.Sprintf("Convite para o grupo “%s”", x.GetGroupName())
 		if x.GetCaption() != "" {
 			m.Text += "\n" + x.GetCaption()
 		}
@@ -540,7 +540,7 @@ func previewText(m *model.Message) string {
 	case model.TypeVoice:
 		label = "Mensagem de voz"
 		if m.Duration > 0 {
-			label += fmt.Sprintf(" (%d:%02d)", m.Duration/60, m.Duration%60)
+			label = fmt.Sprintf("Mensagem de voz (%d:%02d)", m.Duration/60, m.Duration%60)
 		}
 	case model.TypeDocument:
 		label = m.FileName
@@ -552,12 +552,11 @@ func previewText(m *model.Message) string {
 	case model.TypeLocation:
 		label = "Localização"
 	case model.TypeContact:
-		label = "Contato: " + m.Text
-		return label
+		return fmt.Sprintf("Contato: %s", m.Text)
 	case model.TypePoll:
-		return "Enquete: " + m.Text
+		return fmt.Sprintf("Enquete: %s", m.Text)
 	case model.TypeEvent:
-		return "Evento: " + m.Text
+		return fmt.Sprintf("Evento: %s", m.Text)
 	case model.TypeRevoked:
 		return "Mensagem apagada"
 	}
@@ -631,31 +630,32 @@ func sharedHistory(msg *waE2E.Message) *waE2E.MessageHistoryMetadata {
 
 func sharedHistoryText(md *waE2E.MessageHistoryMetadata, who string, r resolver) string {
 	to := md.GetHistoryReceivers()
-	text := who + " enviou o histórico de mensagens"
 	if len(to) == 0 {
-		return text
+		return fmt.Sprintf("%s enviou o histórico de mensagens", who)
 	}
-	text += " para " + joinNames(to, r)
+	names := joinNames(to, r)
 	for _, s := range to {
 		if j, err := types.ParseJID(s); err == nil && r.isSelf(j) {
-			return text + ". Veja essas mensagens no celular."
+			return fmt.Sprintf("%s enviou o histórico de mensagens para %s. Veja essas mensagens no celular.", who, names)
 		}
 	}
-	return text
+	return fmt.Sprintf("%s enviou o histórico de mensagens para %s", who, names)
 }
 
 func callText(video, missed bool, secs int64) string {
-	kind := "voz"
-	if video {
-		kind = "vídeo"
+	switch {
+	case missed && video:
+		return "Chamada de vídeo perdida"
+	case missed:
+		return "Chamada de voz perdida"
+	case secs > 0 && video:
+		return fmt.Sprintf("Chamada de vídeo (%d:%02d)", secs/60, secs%60)
+	case secs > 0:
+		return fmt.Sprintf("Chamada de voz (%d:%02d)", secs/60, secs%60)
+	case video:
+		return "Chamada de vídeo"
 	}
-	if missed {
-		return "Chamada de " + kind + " perdida"
-	}
-	if secs > 0 {
-		return fmt.Sprintf("Chamada de %s (%d:%02d)", kind, secs/60, secs%60)
-	}
-	return "Chamada de " + kind
+	return "Chamada de voz"
 }
 
 func humanDuration(secs int64) string {
@@ -686,32 +686,32 @@ func stubToSystem(web *waWeb.WebMessageInfo, m *model.Message, sender types.JID,
 		m.Type = model.TypeRevoked
 		m.Text = ""
 	case waWeb.WebMessageInfo_GROUP_CREATE:
-		m.Text = who + " criou o grupo “" + first + "”"
+		m.Text = fmt.Sprintf("%s criou o grupo “%s”", who, first)
 	case waWeb.WebMessageInfo_GROUP_CHANGE_SUBJECT:
-		m.Text = who + " mudou o nome do grupo para “" + first + "”"
+		m.Text = fmt.Sprintf("%s mudou o nome do grupo para “%s”", who, first)
 	case waWeb.WebMessageInfo_GROUP_CHANGE_DESCRIPTION:
-		m.Text = who + " mudou a descrição do grupo"
+		m.Text = fmt.Sprintf("%s mudou a descrição do grupo", who)
 	case waWeb.WebMessageInfo_GROUP_CHANGE_ICON:
-		m.Text = who + " mudou a imagem do grupo"
+		m.Text = fmt.Sprintf("%s mudou a imagem do grupo", who)
 	case waWeb.WebMessageInfo_GROUP_PARTICIPANT_ADD:
-		m.Text = who + " adicionou " + joinNames(params, r)
+		m.Text = fmt.Sprintf("%s adicionou %s", who, joinNames(params, r))
 	case waWeb.WebMessageInfo_GROUP_PARTICIPANT_REMOVE:
-		m.Text = who + " removeu " + joinNames(params, r)
+		m.Text = fmt.Sprintf("%s removeu %s", who, joinNames(params, r))
 	case waWeb.WebMessageInfo_GROUP_PARTICIPANT_LEAVE:
-		m.Text = capitalize(joinNames(params, r)) + " saiu"
+		m.Text = fmt.Sprintf("%s saiu", capitalize(joinNames(params, r)))
 	case waWeb.WebMessageInfo_GROUP_PARTICIPANT_INVITE, waWeb.WebMessageInfo_GROUP_PARTICIPANT_ACCEPT,
 		waWeb.WebMessageInfo_GROUP_PARTICIPANT_LINKED_GROUP_JOIN, waWeb.WebMessageInfo_GROUP_PARTICIPANT_ADD_REQUEST_JOIN:
 		if len(params) == 0 {
-			m.Text = who + " entrou usando o link de convite"
+			m.Text = fmt.Sprintf("%s entrou usando o link de convite", who)
 		} else {
-			m.Text = capitalize(joinNames(params, r)) + " entrou usando o link de convite"
+			m.Text = fmt.Sprintf("%s entrou usando o link de convite", capitalize(joinNames(params, r)))
 		}
 	case waWeb.WebMessageInfo_GROUP_PARTICIPANT_PROMOTE:
-		m.Text = who + " tornou " + joinNames(params, r) + " admin"
+		m.Text = fmt.Sprintf("%s tornou %s admin", who, joinNames(params, r))
 	case waWeb.WebMessageInfo_GROUP_PARTICIPANT_DEMOTE:
-		m.Text = who + " removeu " + joinNames(params, r) + " como admin"
+		m.Text = fmt.Sprintf("%s removeu %s como admin", who, joinNames(params, r))
 	case waWeb.WebMessageInfo_GROUP_PARTICIPANT_CHANGE_NUMBER:
-		m.Text = who + " mudou de número"
+		m.Text = fmt.Sprintf("%s mudou de número", who)
 	case waWeb.WebMessageInfo_CALL_MISSED_VOICE, waWeb.WebMessageInfo_CALL_MISSED_GROUP_VOICE:
 		m.Text = callText(false, true, 0)
 	case waWeb.WebMessageInfo_CALL_MISSED_VIDEO, waWeb.WebMessageInfo_CALL_MISSED_GROUP_VIDEO:

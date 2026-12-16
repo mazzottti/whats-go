@@ -61,6 +61,8 @@ import (
 	"syscall"
 	"time"
 	"unsafe"
+
+	"whats-go/internal/i18n"
 )
 
 // ChildArg é o primeiro argumento do processo filho de conversão (ver ChildMain).
@@ -144,7 +146,7 @@ func ConvertLottie(ctx context.Context, src string) (string, error) {
 			return "", fmt.Errorf("%w (%s)", ErrBadLottie, lastLine(errb.Bytes()))
 		}
 	}
-	return "", fmt.Errorf("conversão da figurinha Lottie falhou: %v %s", err, lastLine(errb.Bytes()))
+	return "", fmt.Errorf(i18n.T("conversão da figurinha Lottie falhou: %v %s"), err, lastLine(errb.Bytes()))
 }
 
 func lastLine(b []byte) string {
@@ -209,7 +211,7 @@ func renderLottie(data []byte, info LottieInfo, key string) ([]byte, error) {
 	defer C.free(unsafe.Pointer(cr))
 	a := C.wm_rl_load(cj, ck, cr)
 	if a == nil {
-		return nil, fmt.Errorf("%w: a rlottie não leu a animação", ErrBadLottie)
+		return nil, fmt.Errorf(i18n.T("%w: a rlottie não leu a animação"), ErrBadLottie)
 	}
 	defer C.wm_rl_free(a)
 	var cw, ch, cn C.size_t
@@ -217,10 +219,10 @@ func renderLottie(data []byte, info LottieInfo, key string) ([]byte, error) {
 	C.wm_rl_info(a, &cw, &ch, &cn, &cfps)
 	total, fps := int(cn), float64(cfps)
 	if cw == 0 || ch == 0 || total < 1 || fps <= 0 || fps > MaxLottieFPS || float64(total)/fps > MaxLottieSecs {
-		return nil, fmt.Errorf("%w: %dx%d, %d quadros a %g/s", ErrBadLottie, cw, ch, total, fps)
+		return nil, fmt.Errorf(i18n.T("%w: %dx%d, %d quadros a %g/s"), ErrBadLottie, cw, ch, total, fps)
 	}
 	if int(cw) != info.W || int(ch) != info.H {
-		return nil, fmt.Errorf("%w: tamanho lido %dx%d difere do cabeçalho", ErrBadLottie, cw, ch)
+		return nil, fmt.Errorf(i18n.T("%w: tamanho lido %dx%d difere do cabeçalho"), ErrBadLottie, cw, ch)
 	}
 	w, h := fitInside(info.W, info.H, LottieSide, LottieSide)
 	// passo entre quadros desenhados: até 30/s e até lottieMaxFrames quadros
@@ -238,7 +240,7 @@ func renderLottie(data []byte, info LottieInfo, key string) ([]byte, error) {
 	buf := make([]byte, w*h*4)
 	cbuf := (*C.uint32_t)(C.malloc(C.size_t(w * h * 4)))
 	if cbuf == nil {
-		return nil, errors.New("sem memória")
+		return nil, errors.New(i18n.T("sem memória"))
 	}
 	defer C.free(unsafe.Pointer(cbuf))
 	pix := unsafe.Slice((*byte)(unsafe.Pointer(cbuf)), w*h*4)

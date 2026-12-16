@@ -20,6 +20,7 @@ import (
 	"github.com/diamondburned/gotk4/pkg/pango"
 
 	"whats-go/internal/anim"
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -32,7 +33,7 @@ func (cv *chatView) fillContent(r *msgRow, bubble *gtk.Box) {
 		ov := gtk.NewOverlay()
 		l := wrapped("", "msg-text", "dim")
 		l.SetMaxWidthChars(cv.maxChars)
-		l.SetMarkup("<i>" + escape("Aguardando esta mensagem. Isso pode levar algum tempo.") + "</i>" + metaSpace(m))
+		l.SetMarkup("<i>" + escape(i18n.T("Aguardando esta mensagem. Isso pode levar algum tempo.")) + "</i>" + metaSpace(m))
 		ov.SetChild(l)
 		ov.AddOverlay(cv.meta(r))
 		bubble.Append(ov)
@@ -100,7 +101,7 @@ func (cv *chatView) fillContent(r *msgRow, bubble *gtk.Box) {
 		}
 		ov := gtk.NewOverlay()
 		l := wrapped("", "msg-text")
-		l.SetMarkup(escape(txt) + metaSpace(m))
+		l.SetMarkup(escape(i18n.T(txt)) + metaSpace(m))
 		ov.SetChild(l)
 		ov.AddOverlay(cv.meta(r))
 		bubble.Append(ov)
@@ -108,9 +109,9 @@ func (cv *chatView) fillContent(r *msgRow, bubble *gtk.Box) {
 		ov := gtk.NewOverlay()
 		l := wrapped("", "msg-text", "dim")
 		l.SetMaxWidthChars(cv.maxChars)
-		txt := "Esta mensagem não é suportada neste aplicativo. Veja no celular."
+		txt := i18n.T("Esta mensagem não é suportada neste aplicativo. Veja no celular.")
 		if m.Type == model.TypeUnsupported && strings.TrimSpace(m.Text) != "" {
-			txt = m.Text // ex.: visualização única, explicado pelo backend
+			txt = i18n.Stored(m.Text) // ex.: visualização única, explicado pelo backend
 		}
 		l.SetMarkup("<i>" + escape(txt) + "</i>" + metaSpace(m))
 		ov.SetChild(l)
@@ -217,13 +218,13 @@ func (cv *chatView) dlPill(m *model.Message) gtk.Widgetter {
 		sp.SetSizeRequest(18, 18)
 		sp.Start()
 		p.Append(sp)
-		p.Append(label("Baixando…"))
+		p.Append(label(i18n.T("Baixando…")))
 		p.AddCSSClass("busy")
 	case dlError:
 		p.Append(icon("view-refresh-symbolic", 16))
-		p.Append(label("Tentar de novo"))
+		p.Append(label(i18n.T("Tentar de novo")))
 		p.AddCSSClass("error")
-		p.SetTooltipText("Não foi possível baixar. Clique para tentar de novo.")
+		p.SetTooltipText(i18n.T("Não foi possível baixar. Clique para tentar de novo."))
 	default:
 		p.Append(icon(iconDownload, 16))
 		if s := humanSize(m.FileSize); s != "" {
@@ -347,7 +348,7 @@ func (cv *chatView) stickerBox(r *msgRow, ex msgExtra) gtk.Widgetter {
 		if ex.Lottie || ex.Animated {
 			txt = "Figurinha animada"
 		}
-		l := label(txt, "dim")
+		l := label(i18n.T(txt), "dim")
 		l.SetXAlign(0.5)
 		l.SetVExpand(true)
 		l.SetVAlign(gtk.AlignStart)
@@ -395,7 +396,7 @@ func (cv *chatView) toggleStickerSound(r *msgRow) {
 	a := cv.a
 	sb, ok := a.be.(model.Stickers)
 	if !ok || a.o.Media == nil {
-		a.toast.show("Reprodução de áudio indisponível nesta versão")
+		a.toast.show(i18n.T("Reprodução de áudio indisponível nesta versão"))
 		return
 	}
 	st := &stickerSound{id: id, loading: true}
@@ -422,7 +423,7 @@ func (cv *chatView) toggleStickerSound(r *msgRow) {
 		if err != nil {
 			cv.sound = nil
 			cv.syncSoundID(id)
-			a.toast.show("Não foi possível tocar o som da figurinha: " + friendlyErr(err))
+			a.toast.show(fmt.Sprintf(i18n.T("Não foi possível tocar o som da figurinha: %s"), friendlyErr(err)))
 			return
 		}
 		st.loading = false
@@ -462,18 +463,18 @@ func (cv *chatView) syncSound(r *msgRow) {
 		sp.SetSizeRequest(16, 16)
 		sp.Start()
 		b.SetChild(sp)
-		b.SetTooltipText("Baixando o som…")
-		setAccessibleLabel(b, "Parar o som da figurinha")
+		b.SetTooltipText(i18n.T("Baixando o som…"))
+		setAccessibleLabel(b, i18n.T("Parar o som da figurinha"))
 	case s != nil && s.id == r.m.ID:
 		b.SetIconName(iconStop)
 		b.AddCSSClass("playing")
-		b.SetTooltipText("Parar o som")
-		setAccessibleLabel(b, "Parar o som da figurinha")
+		b.SetTooltipText(i18n.T("Parar o som"))
+		setAccessibleLabel(b, i18n.T("Parar o som da figurinha"))
 	default:
 		b.SetIconName(iconSound)
 		b.RemoveCSSClass("playing")
-		b.SetTooltipText("Tocar o som da figurinha")
-		setAccessibleLabel(b, "Tocar o som da figurinha")
+		b.SetTooltipText(i18n.T("Tocar o som da figurinha"))
+		setAccessibleLabel(b, i18n.T("Tocar o som da figurinha"))
 	}
 }
 
@@ -539,7 +540,7 @@ func (cv *chatView) voiceBox(r *msgRow) gtk.Widgetter {
 		av := newAvatar(46)
 		jid, name := m.SenderJID, m.SenderName
 		if m.FromMe {
-			jid, name = cv.a.be.SelfJID(), "Você"
+			jid, name = cv.a.be.SelfJID(), i18n.T("Você")
 		}
 		path := ""
 		if c, _ := cv.a.st.Chat(jid); c != nil {
@@ -574,19 +575,19 @@ func (cv *chatView) voiceBox(r *msgRow) gtk.Widgetter {
 	v.play.AddCSSClass("flat")
 	v.play.AddCSSClass("play-btn")
 	v.play.SetVAlign(gtk.AlignCenter)
-	v.play.SetTooltipText("Reproduzir")
-	setAccessibleLabel(v.play, "Reproduzir")
+	v.play.SetTooltipText(i18n.T("Reproduzir"))
+	setAccessibleLabel(v.play, i18n.T("Reproduzir"))
 	switch cv.dl[m.ID] {
 	case dlBusy:
 		sp := gtk.NewSpinner()
 		sp.Start()
 		v.play.SetChild(sp)
 		v.play.SetSensitive(false)
-		v.play.SetTooltipText("Baixando…")
+		v.play.SetTooltipText(i18n.T("Baixando…"))
 	case dlError:
 		v.play.SetIconName("view-refresh-symbolic")
-		v.play.SetTooltipText("Não foi possível baixar. Clique para tentar de novo.")
-		setAccessibleLabel(v.play, "Tentar baixar de novo")
+		v.play.SetTooltipText(i18n.T("Não foi possível baixar. Clique para tentar de novo."))
+		setAccessibleLabel(v.play, i18n.T("Tentar baixar de novo"))
 	}
 	v.play.ConnectClicked(func() { cv.togglePlay(r) })
 	row.Append(v.play)
@@ -622,10 +623,10 @@ func (cv *chatView) voiceBox(r *msgRow) gtk.Widgetter {
 	row.Append(col)
 
 	v.speedTxt = newInkText()
-	v.speedTxt.setText("1×")
+	v.speedTxt.setText("1×") // i18n: não traduz
 	v.speed = gtk.NewButton()
 	v.speed.SetChild(v.speedTxt.da)
-	v.speed.SetTooltipText("Velocidade de reprodução")
+	v.speed.SetTooltipText(i18n.T("Velocidade de reprodução"))
 	v.speed.AddCSSClass("flat")
 	v.speed.AddCSSClass("speed-btn")
 	v.speed.SetVAlign(gtk.AlignCenter)
@@ -646,13 +647,13 @@ func (cv *chatView) voiceBox(r *msgRow) gtk.Widgetter {
 		outer.Append(underWidth(row, t))
 	} else {
 		// voz e também arquivo de áudio: áudio encaminhado chega sem a marca de mensagem de voz
-		tb := gtk.NewButtonWithLabel("Transcrever")
+		tb := gtk.NewButtonWithLabel(i18n.T("Transcrever"))
 		tb.AddCSSClass("flat")
 		tb.AddCSSClass("link-btn")
 		tb.SetHAlign(gtk.AlignStart)
 		if cv.trBusy[m.ID] { // a linha pode ser refeita no meio (download concluído)
 			tb.SetSensitive(false)
-			tb.SetLabel("Transcrevendo…")
+			tb.SetLabel(i18n.T("Transcrevendo…"))
 		}
 		tb.ConnectClicked(func() { cv.transcribe(r) })
 		outer.Append(tb)
@@ -716,7 +717,7 @@ func (cv *chatView) togglePlay(r *msgRow) {
 	cv.stopAudio()
 	cv.stopSound()
 	if cv.a.o.Media == nil {
-		cv.a.toast.show("Reprodução de áudio indisponível nesta versão")
+		cv.a.toast.show(i18n.T("Reprodução de áudio indisponível nesta versão"))
 		return
 	}
 	m := r.m
@@ -759,7 +760,7 @@ func (cv *chatView) startAudio(offset float64) {
 		})
 	})
 	if err != nil {
-		cv.a.toast.show("Erro ao tocar áudio: " + err.Error())
+		cv.a.toast.show(fmt.Sprintf(i18n.T("Erro ao tocar áudio: %s"), err.Error()))
 		return
 	}
 	st.stop = stop
@@ -880,7 +881,11 @@ func (cv *chatView) syncVoice(v *voiceUI, st *audioState) {
 	}
 	v.dur.SetText(duration(int(pos + 0.5)))
 	v.speed.SetVisible(true)
-	v.speedTxt.setText(strings.Replace(fmt.Sprintf("%g×", st.speed), ".", ",", 1))
+	speed := fmt.Sprintf("%g×", st.speed) // i18n: não traduz
+	if !i18n.English() {
+		speed = strings.Replace(speed, ".", ",", 1)
+	}
+	v.speedTxt.setText(speed)
 	v.wave.QueueDraw()
 }
 
@@ -913,7 +918,7 @@ func (cv *chatView) transcribe(r *msgRow) {
 		return a.be.Transcribe(ctx, chat, id)
 	}, func(text string, err error) {
 		if err != nil {
-			a.toast.show("Não foi possível transcrever: " + err.Error())
+			a.toast.show(fmt.Sprintf(i18n.T("Não foi possível transcrever: %s"), err.Error()))
 			cv.setTranscribing(chat, id, false)
 			return
 		}
@@ -948,7 +953,7 @@ func docKind(name, mime string) (ext, class string) {
 	case e != "" && len(e) <= 4:
 		return strings.ToUpper(e), ""
 	}
-	return "ARQ", ""
+	return i18n.T("ARQ"), ""
 }
 
 func (cv *chatView) docBox(r *msgRow) gtk.Widgetter {
@@ -965,7 +970,7 @@ func (cv *chatView) docBox(r *msgRow) gtk.Widgetter {
 	col := vbox(2)
 	col.SetHExpand(true)
 	col.SetVAlign(gtk.AlignCenter)
-	name := label(orStr(m.FileName, "Documento"), "doc-name")
+	name := label(orStr(m.FileName, i18n.T("Documento")), "doc-name")
 	name.SetEllipsize(pango.EllipsizeMiddle)
 	name.SetMaxWidthChars(32)
 	name.SetWidthChars(18)
@@ -983,10 +988,10 @@ func (cv *chatView) docBox(r *msgRow) gtk.Widgetter {
 		sp.SetSizeRequest(20, 20)
 		sp.Start()
 		box.Append(sp)
-		info = "Baixando…"
+		info = i18n.T("Baixando…")
 	case cv.dl[m.ID] == dlError:
 		box.Append(icon("view-refresh-symbolic", 20, "danger"))
-		info = "Falha ao baixar — clique para tentar de novo"
+		info = i18n.T("Falha ao baixar — clique para tentar de novo")
 	case fileExists(m.MediaPath):
 		box.Append(icon("document-open-symbolic", 20, "dim"))
 	default:
@@ -1013,7 +1018,7 @@ func (cv *chatView) saveMediaAs(m *model.Message) {
 			return
 		}
 		d := gtk.NewFileDialog()
-		d.SetTitle("Salvar como…")
+		d.SetTitle(i18n.T("Salvar como…"))
 		name := mm.FileName
 		if name == "" {
 			name = filepath.Base(src)
@@ -1029,9 +1034,9 @@ func (cv *chatView) saveMediaAs(m *model.Message) {
 				err := copyFile(src, dst)
 				coreglib.IdleAdd(func() {
 					if err != nil {
-						cv.a.toast.show("Erro ao salvar: " + err.Error())
+						cv.a.toast.show(fmt.Sprintf(i18n.T("Erro ao salvar: %s"), err.Error()))
 					} else {
-						cv.a.toast.show("Salvo em " + dst)
+						cv.a.toast.show(fmt.Sprintf(i18n.T("Salvo em %s"), dst))
 					}
 				})
 			}()
@@ -1086,7 +1091,7 @@ func (cv *chatView) locationBox(r *msgRow, bubble *gtk.Box, ex msgExtra) {
 	if ex.Live {
 		lv := hbox(4, "media-badge", "live")
 		lv.Append(icon("mark-location-symbolic", 12))
-		lv.Append(label("Ao vivo"))
+		lv.Append(label(i18n.T("Ao vivo")))
 		lv.SetHAlign(gtk.AlignStart)
 		lv.SetVAlign(gtk.AlignStart)
 		ov.AddOverlay(lv)
@@ -1107,7 +1112,7 @@ func (cv *chatView) locationBox(r *msgRow, bubble *gtk.Box, ex msgExtra) {
 		txt.Append(ad)
 	}
 	if ex.Live {
-		txt.Append(label("Localização em tempo real", "loc-name"))
+		txt.Append(label(i18n.T("Localização em tempo real"), "loc-name"))
 	}
 	if ex.Name == "" && ex.Address == "" {
 		txt.Append(label(fmt.Sprintf("%.5f, %.5f", ex.Lat, ex.Lng), "loc-addr"))
@@ -1122,7 +1127,7 @@ func (cv *chatView) locationBox(r *msgRow, bubble *gtk.Box, ex msgExtra) {
 	bubble.Append(txt)
 	url := fmt.Sprintf("https://www.openstreetmap.org/?mlat=%.6f&mlon=%.6f#map=17/%.6f/%.6f", ex.Lat, ex.Lng, ex.Lat, ex.Lng)
 	clickable(ov, func() { cv.a.openURI(url) })
-	ov.SetTooltipText("Abrir no mapa")
+	ov.SetTooltipText(i18n.T("Abrir no mapa"))
 }
 
 var reTel = regexp.MustCompile(`(?m)^TEL[^:]*:(.+)$`)
@@ -1134,7 +1139,7 @@ func (cv *chatView) contactBox(r *msgRow, bubble *gtk.Box) {
 	}
 	_ = json.Unmarshal([]byte(m.Extra), &ex)
 	card := vbox(4, "contact-card")
-	name, phone := "Contato", ""
+	name, phone := i18n.T("Contato"), ""
 	if len(ex.Contacts) > 0 {
 		name = ex.Contacts[0].Name
 		if mm := reTel.FindStringSubmatch(ex.Contacts[0].Vcard); mm != nil {
@@ -1142,7 +1147,7 @@ func (cv *chatView) contactBox(r *msgRow, bubble *gtk.Box) {
 		}
 	}
 	if len(ex.Contacts) > 1 {
-		name = fmt.Sprintf("%s e mais %d contatos", name, len(ex.Contacts)-1)
+		name = fmt.Sprintf(i18n.N(len(ex.Contacts)-1, "%s e mais %d contato", "%s e mais %d contatos"), name, len(ex.Contacts)-1)
 	}
 	row := hbox(10)
 	av := newAvatar(42)
@@ -1168,7 +1173,7 @@ func (cv *chatView) contactBox(r *msgRow, bubble *gtk.Box) {
 		}, phone)
 		sep := hbox(0, "card-sep")
 		bubble.Append(sep)
-		b := gtk.NewButtonWithLabel("Conversar")
+		b := gtk.NewButtonWithLabel(i18n.T("Conversar"))
 		b.AddCSSClass("flat")
 		b.AddCSSClass("card-btn")
 		jid := digits + "@s.whatsapp.net"
@@ -1233,7 +1238,7 @@ func (cv *chatView) pollBox(r *msgRow, bubble *gtk.Box) {
 	if p.Max != 1 {
 		hint = "Selecione uma ou mais opções"
 	}
-	box.Append(label(hint, "poll-hint"))
+	box.Append(label(i18n.T(hint), "poll-hint"))
 	total := 0
 	for _, o := range p.Options {
 		total += len(o.Voters)
@@ -1278,11 +1283,9 @@ func (cv *chatView) pollBox(r *msgRow, bubble *gtk.Box) {
 		clickable(opt, func() { cv.vote(&mm, name) })
 		box.Append(opt)
 	}
-	votes := "Nenhum voto"
-	if total == 1 {
-		votes = "1 voto"
-	} else if total > 1 {
-		votes = fmt.Sprintf("%d votos", total)
+	votes := i18n.T("Nenhum voto")
+	if total > 0 {
+		votes = fmt.Sprintf(i18n.N(total, "%d voto", "%d votos"), total)
 	}
 	foot := hbox(0)
 	foot.Append(label(votes, "poll-hint"))
@@ -1302,7 +1305,7 @@ func (a *App) openExternal(path string) {
 	l := gtk.NewFileLauncher(gio.NewFileForPath(path))
 	l.Launch(context.Background(), &a.win.Window, func(res gio.AsyncResulter) {
 		if err := l.LaunchFinish(res); err != nil {
-			a.toast.show("Não foi possível abrir: " + err.Error())
+			a.toast.show(fmt.Sprintf(i18n.T("Não foi possível abrir: %s"), err.Error()))
 		}
 	})
 }

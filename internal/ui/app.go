@@ -16,6 +16,7 @@ import (
 	"github.com/diamondburned/gotk4/pkg/glib/v2"
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -276,7 +277,7 @@ func (a *App) buildWindow() {
 	ll := gtk.NewLabel(model.AppName)
 	ll.AddCSSClass("loading-title")
 	load.Append(ll)
-	l2 := gtk.NewLabel("Conectando…")
+	l2 := gtk.NewLabel(i18n.T("Conectando…"))
 	l2.AddCSSClass("dim")
 	load.Append(l2)
 	a.mainStack.AddNamed(load, "loading")
@@ -387,6 +388,14 @@ func (a *App) onActiveChanged(active bool) {
 	a.app.WithdrawNotification("chat-" + a.chat.jid)
 }
 
+// Restart diz, depois de Run, se o app deve ser aberto de novo (troca de idioma).
+var Restart bool
+
+func (a *App) restart() {
+	Restart = true
+	a.quit()
+}
+
 func (a *App) quit() {
 	if a.cancel != nil {
 		a.cancel()
@@ -430,7 +439,7 @@ func (a *App) installActions() {
 		a.sidebar.setArchived(true)
 	})
 	add("logout", nil, func() {
-		a.confirm("Desconectar este aparelho?", "Você vai precisar escanear o QR code (ou usar o código por telefone) de novo.", "Desconectar", func() {
+		a.confirm(i18n.T("Desconectar este aparelho?"), i18n.T("Você vai precisar escanear o QR code (ou usar o código por telefone) de novo."), i18n.T("Desconectar"), func() {
 			a.closeAuxWindows()
 			a.run("desconectar", a.be.Logout)
 		})
@@ -636,7 +645,7 @@ func (a *App) openChat(jid string, at *model.Message) {
 	}
 	c, err := a.st.Chat(jid)
 	if err != nil || c == nil {
-		a.toast.show("Conversa não encontrada")
+		a.toast.show(i18n.T("Conversa não encontrada"))
 		return
 	}
 	a.closeTaskDetail()
@@ -714,7 +723,7 @@ func (a *App) senderName(jid, fallback string) string {
 		return fallback
 	}
 	if jid == a.be.SelfJID() {
-		return "Você"
+		return i18n.T("Você")
 	}
 	if n := a.be.DisplayName(jid); n != "" && n != jid {
 		return n

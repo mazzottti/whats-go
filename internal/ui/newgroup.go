@@ -1,11 +1,13 @@
 package ui
 
 import (
+	"fmt"
 	"strings"
 	"time"
 
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -27,7 +29,7 @@ func (a *App) showNewGroup() {
 		return
 	}
 	u := &newGroupUI{}
-	win, body := a.newDialog("Novo grupo", 440, 640)
+	win, body := a.newDialog(i18n.T("Novo grupo"), 440, 640)
 	u.win = win
 	u.stack = gtk.NewStack()
 	u.stack.SetVExpand(true)
@@ -36,13 +38,13 @@ func (a *App) showNewGroup() {
 
 	// passo 1: participantes
 	step1 := vbox(0)
-	join := infoRow("insert-link-symbolic", "Entrar em um grupo com link de convite", nil, nil, func() {
+	join := infoRow("insert-link-symbolic", i18n.T("Entrar em um grupo com link de convite"), nil, nil, func() {
 		a.closeWindow(win)
 		a.showJoinLink()
 	})
 	join.AddCSSClass("dialog-row")
 	step1.Append(join)
-	step1.Append(label("Adicionar participantes", "info-label", "dialog-sub"))
+	step1.Append(label(i18n.T("Adicionar participantes"), "info-label", "dialog-sub"))
 	u.stack.AddNamed(step1, "pick")
 
 	// passo 2: nome
@@ -53,9 +55,9 @@ func (a *App) showNewGroup() {
 	step2.Append(gav.box)
 	u.name = gtk.NewEntry()
 	u.name.SetMaxLength(100)
-	u.name.SetPlaceholderText("Nome do grupo")
+	u.name.SetPlaceholderText(i18n.T("Nome do grupo"))
 	u.name.AddCSSClass("wm-search")
-	setAccessibleLabel(u.name, "Nome do grupo")
+	setAccessibleLabel(u.name, i18n.T("Nome do grupo"))
 	step2.Append(u.name)
 	u.who = wrapped("", "info-label")
 	step2.Append(u.who)
@@ -64,10 +66,10 @@ func (a *App) showNewGroup() {
 	step2.Append(sp)
 	row := hbox(10)
 	row.SetHAlign(gtk.AlignEnd)
-	back := gtk.NewButtonWithLabel("Voltar")
+	back := gtk.NewButtonWithLabel(i18n.T("Voltar"))
 	back.AddCSSClass("secondary")
 	back.ConnectClicked(func() { u.stack.SetVisibleChildName("pick") })
-	u.create = gtk.NewButtonWithLabel("Criar grupo")
+	u.create = gtk.NewButtonWithLabel(i18n.T("Criar grupo"))
 	u.create.AddCSSClass("primary")
 	u.create.SetSensitive(false)
 	row.Append(back)
@@ -92,7 +94,7 @@ func (a *App) showNewGroup() {
 		count := label(selectedText(0), "dim")
 		count.SetHExpand(true)
 		foot.Append(count)
-		u.next = gtk.NewButtonWithLabel("Avançar")
+		u.next = gtk.NewButtonWithLabel(i18n.T("Avançar"))
 		u.next.AddCSSClass("primary")
 		u.next.SetSensitive(false)
 		for _, cb := range u.pick.checks {
@@ -125,7 +127,7 @@ func (u *newGroupUI) toName() {
 	for _, it := range sel {
 		names = append(names, firstName(it.name))
 	}
-	u.who.SetText("Participantes: " + strings.Join(names, ", ") + " e você")
+	u.who.SetText(fmt.Sprintf(i18n.T("Participantes: %s e você"), strings.Join(names, ", ")))
 	u.stack.SetVisibleChildName("name")
 	u.name.GrabFocus()
 }
@@ -143,7 +145,7 @@ func (u *newGroupUI) doCreate(a *App) {
 	}
 	u.busy = true
 	u.create.SetSensitive(false)
-	u.create.SetLabel("Criando…")
+	u.create.SetLabel(i18n.T("Criando…"))
 	inBackground(func() (string, error) {
 		ctx, cancel := a.opCtx(60 * time.Second)
 		defer cancel()
@@ -154,7 +156,7 @@ func (u *newGroupUI) doCreate(a *App) {
 			a.showError("criar o grupo", err)
 			if !closed {
 				u.busy = false
-				u.create.SetLabel("Criar grupo")
+				u.create.SetLabel(i18n.T("Criar grupo"))
 				u.create.SetSensitive(true)
 			}
 			return
@@ -184,19 +186,19 @@ func (a *App) showJoinLink() {
 		return
 	}
 	u := &joinUI{}
-	win, body := a.newDialog("Entrar em um grupo", 460, -1)
+	win, body := a.newDialog(i18n.T("Entrar em um grupo"), 460, -1)
 	u.win = win
 	body.AddCSSClass("dialog-body")
 	body.SetSpacing(14)
-	body.Append(wrapped("Cole o link de convite que você recebeu (https://chat.whatsapp.com/…).", "info-value"))
+	body.Append(wrapped(i18n.T("Cole o link de convite que você recebeu (https://chat.whatsapp.com/…)."), "info-value"))
 	u.entry = gtk.NewEntry()
 	u.entry.SetPlaceholderText("https://chat.whatsapp.com/…")
 	u.entry.AddCSSClass("wm-search")
-	setAccessibleLabel(u.entry, "Link de convite")
+	setAccessibleLabel(u.entry, i18n.T("Link de convite"))
 	body.Append(u.entry)
 	row := hbox(10)
 	row.SetHAlign(gtk.AlignEnd)
-	u.btn = gtk.NewButtonWithLabel("Entrar no grupo")
+	u.btn = gtk.NewButtonWithLabel(i18n.T("Entrar no grupo"))
 	u.btn.AddCSSClass("primary")
 	row.Append(u.btn)
 	body.Append(row)
@@ -269,7 +271,7 @@ func (a *App) checkPhoneChat(num string, win *gtk.Window, btn *gtk.Button) {
 			return
 		}
 		if !r.ok || r.jid == "" {
-			a.toast.show("O número " + num + " não está no WhatsApp")
+			a.toast.show(fmt.Sprintf(i18n.T("O número %s não está no WhatsApp"), num))
 			return
 		}
 		if open {

@@ -9,6 +9,7 @@ import (
 
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 
+	"whats-go/internal/i18n"
 	"whats-go/internal/model"
 )
 
@@ -69,7 +70,7 @@ func newInfoPanel(a *App) *infoPanel {
 	})
 	p.setFrom("")
 	head.Append(p.closeBtn)
-	p.title = label("Dados do contato", "chat-title")
+	p.title = label(i18n.T("Dados do contato"), "chat-title")
 	p.title.SetVAlign(gtk.AlignCenter)
 	head.Append(p.title)
 	box.Append(head)
@@ -111,7 +112,7 @@ func (p *infoPanel) setFrom(group string) {
 		ic, tip = "go-previous-symbolic", "Voltar aos dados do grupo"
 	}
 	p.closeBtn.SetIconName(ic)
-	p.closeBtn.SetTooltipText(tip)
+	p.closeBtn.SetTooltipText(i18n.T(tip))
 }
 
 // showPerson abre os dados de quem escreveu ou participa de um grupo, com ou sem conversa.
@@ -196,7 +197,7 @@ func participantsLine(a *App, gi *model.GroupInfo) string {
 		}
 		return strings.ToLower(names[i]) < strings.ToLower(names[j])
 	})
-	return strings.Join(names, ", ") + ", Você"
+	return strings.Join(names, ", ") + ", " + i18n.T("Você")
 }
 
 // showBasic é o painel sem os recursos extras (backend sem model.Extras).
@@ -205,9 +206,9 @@ func (p *infoPanel) showBasic(c *model.Chat) {
 	p.clear()
 	p.jid = c.JID
 	if c.IsGroup {
-		p.title.SetText("Dados do grupo")
+		p.title.SetText(i18n.T("Dados do grupo"))
 	} else {
-		p.title.SetText("Dados do contato")
+		p.title.SetText(i18n.T("Dados do contato"))
 	}
 	top := vbox(10, "info-section")
 	av := newAvatar(180)
@@ -221,7 +222,7 @@ func (p *infoPanel) showBasic(c *model.Chat) {
 	sub := label("", "info-sub")
 	sub.SetXAlign(0.5)
 	if c.IsGroup {
-		sub.SetText("Grupo")
+		sub.SetText(i18n.T("Grupo"))
 	} else {
 		sub.SetText(phoneOf(c.JID))
 	}
@@ -234,7 +235,7 @@ func (p *infoPanel) showBasic(c *model.Chat) {
 
 	star := hbox(10, "info-section")
 	star.Append(icon("starred-symbolic", 18, "dim"))
-	sl := label("Mensagens favoritas", "info-value")
+	sl := label(i18n.T("Mensagens favoritas"), "info-value")
 	sl.SetHExpand(true)
 	star.Append(sl)
 	star.Append(icon("go-next-symbolic", 16, "dim"))
@@ -244,7 +245,7 @@ func (p *infoPanel) showBasic(c *model.Chat) {
 	// silenciar
 	mute := hbox(10, "info-section")
 	mute.Append(icon("audio-volume-muted-symbolic", 18, "dim"))
-	ml := label("Silenciar notificações", "info-value")
+	ml := label(i18n.T("Silenciar notificações"), "info-value")
 	ml.SetHExpand(true)
 	mute.Append(ml)
 	sw := gtk.NewSwitch()
@@ -265,7 +266,7 @@ func (p *infoPanel) showBasic(c *model.Chat) {
 	parts := vbox(4, "info-section")
 	if c.IsGroup {
 		p.body.Append(parts)
-		parts.Append(label("Carregando participantes…", "info-label"))
+		parts.Append(label(i18n.T("Carregando participantes…"), "info-label"))
 		inBackground(func() (*model.GroupInfo, error) {
 			ctx, cancel := context.WithTimeout(a.ctx, 30*time.Second)
 			defer cancel()
@@ -276,27 +277,27 @@ func (p *infoPanel) showBasic(c *model.Chat) {
 			}
 			removeAll(parts)
 			if err != nil || gi == nil {
-				parts.Append(label("Não foi possível carregar os participantes", "info-label"))
+				parts.Append(label(i18n.T("Não foi possível carregar os participantes"), "info-label"))
 				return
 			}
 			if len(p.groups) >= 16 {
 				clear(p.groups)
 			}
 			p.groups[jid] = gi
-			sub.SetText(fmt.Sprintf("Grupo · %d participantes", len(gi.Participants)))
+			sub.SetText(fmt.Sprintf(i18n.N(len(gi.Participants), "Grupo · %d participante", "Grupo · %d participantes"), len(gi.Participants)))
 			if gi.Topic != "" {
-				about.Append(label("Descrição", "info-label"))
+				about.Append(label(i18n.T("Descrição"), "info-label"))
 				t := wrapped(gi.Topic, "info-value")
 				t.SetSelectable(true)
 				about.Append(t)
 			}
-			parts.Append(label(fmt.Sprintf("%d participantes", len(gi.Participants)), "info-label"))
+			parts.Append(label(fmt.Sprintf(i18n.N(len(gi.Participants), "%d participante", "%d participantes"), len(gi.Participants)), "info-label"))
 			for _, pt := range gi.Participants {
 				row := hbox(12, "person-row")
 				pav := newAvatar(40)
 				name := orStr(pt.Name, a.senderName(pt.JID, ""))
 				if pt.JID == a.be.SelfJID() {
-					name = "Você"
+					name = i18n.T("Você")
 				}
 				path := ""
 				if ch, _ := a.st.Chat(pt.JID); ch != nil {
@@ -311,7 +312,7 @@ func (p *infoPanel) showBasic(c *model.Chat) {
 				col.Append(ellipsized(phoneOf(pt.JID), "info-label"))
 				row.Append(col)
 				if pt.Admin {
-					adm := label("Admin", "admin-tag")
+					adm := label(i18n.T("Admin"), "admin-tag")
 					adm.SetVAlign(gtk.AlignCenter)
 					row.Append(adm)
 				}
@@ -330,8 +331,8 @@ func (p *infoPanel) showBasic(c *model.Chat) {
 			}
 		})
 	} else {
-		about.Append(label("Recado", "info-label"))
-		about.Append(label("Disponível", "info-value"))
+		about.Append(label(i18n.T("Recado"), "info-label"))
+		about.Append(label(i18n.T("Disponível"), "info-value"))
 	}
 
 	acts := vbox(0, "info-section")
@@ -340,7 +341,7 @@ func (p *infoPanel) showBasic(c *model.Chat) {
 		arch = "Desarquivar conversa"
 	}
 	archived := c.Archived
-	ab := gtk.NewButtonWithLabel(arch)
+	ab := gtk.NewButtonWithLabel(i18n.T(arch))
 	ab.AddCSSClass("flat")
 	ab.AddCSSClass("info-action")
 	ab.ConnectClicked(func() {
@@ -348,11 +349,11 @@ func (p *infoPanel) showBasic(c *model.Chat) {
 		p.hide()
 	})
 	acts.Append(ab)
-	del := gtk.NewButtonWithLabel("Apagar conversa")
+	del := gtk.NewButtonWithLabel(i18n.T("Apagar conversa"))
 	del.AddCSSClass("flat")
 	del.AddCSSClass("info-action")
 	del.ConnectClicked(func() {
-		a.confirm("Apagar esta conversa?", "As mensagens serão removidas deste computador.", "Apagar conversa", func() {
+		a.confirm(i18n.T("Apagar esta conversa?"), i18n.T("As mensagens serão removidas deste computador."), i18n.T("Apagar conversa"), func() {
 			a.run("apagar a conversa", func() error { return a.be.DeleteChat(jid) })
 		})
 	})
