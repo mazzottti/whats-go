@@ -195,6 +195,7 @@ button.msg-arrow:hover { color: {{.Text}}; }
 .tick.read { color: {{.TickRead}}; }
 .tick.error { color: {{.Danger}}; }
 .sender { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+.sender.click:hover { text-decoration: underline; }
 .forwarded { font-size: 12.5px; font-style: italic; color: {{.Text2}}; margin-bottom: 2px; }
 .caption { padding: 4px 5px 2px 5px; }
 .date-pill, .system-pill {

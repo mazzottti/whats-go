@@ -138,6 +138,10 @@ func (cv *chatView) buildContent(r *msgRow, prev *model.Message) gtk.Widgetter {
 	}
 	if group && first && !m.FromMe && m.Type != model.TypeSticker && !bare {
 		n := ellipsized(cv.a.senderName(m.SenderJID, m.SenderName), "sender", senderClass(m.SenderJID))
+		n.SetHAlign(gtk.AlignStart) // só o nome é clicável, não a linha toda
+		n.AddCSSClass("click")
+		jid, name := m.SenderJID, m.SenderName
+		clickable(n, func() { cv.a.showPerson(jid, name) })
 		bubble.Append(padded(n))
 	}
 	if m.Forwarded && m.Type != model.TypeRevoked {

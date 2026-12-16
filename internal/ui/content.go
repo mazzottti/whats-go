@@ -553,6 +553,9 @@ func (cv *chatView) voiceBox(r *msgRow) gtk.Widgetter {
 		mic.SetVAlign(gtk.AlignEnd)
 		avo.AddOverlay(mic)
 		if !m.FromMe {
+			if isGroupJID(m.ChatJID) {
+				clickable(avo, func() { cv.a.showPerson(jid, name) })
+			}
 			row.Append(avo)
 		} else {
 			defer row.Append(avo)

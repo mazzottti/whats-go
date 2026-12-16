@@ -17,8 +17,11 @@ type infoPanel struct {
 	a        *App
 	rev      *gtk.Revealer
 	title    *gtk.Label
+	closeBtn *gtk.Button
+	scroll   *gtk.ScrolledWindow
 	body     *gtk.Box
 	jid      string
+	from     string                      // grupo de onde veio o contato mostrado: o X vira seta de voltar
 	groups   map[string]*model.GroupInfo // cache pequeno (no máximo 16)
 	fetching map[string]bool
 
@@ -57,7 +60,15 @@ func newInfoPanel(a *App) *infoPanel {
 	box.SetHExpand(false)
 	p.rev.SetHExpand(false)
 	head := hbox(12, "info-header")
-	head.Append(iconButton("window-close-symbolic", "Fechar", func() { p.hide() }))
+	p.closeBtn = iconButton("", "", func() {
+		if c, _ := a.st.Chat(p.from); c != nil {
+			p.show(c)
+			return
+		}
+		p.hide()
+	})
+	p.setFrom("")
+	head.Append(p.closeBtn)
 	p.title = label("Dados do contato", "chat-title")
 	p.title.SetVAlign(gtk.AlignCenter)
 	head.Append(p.title)
@@ -67,6 +78,7 @@ func newInfoPanel(a *App) *infoPanel {
 	// longos sem quebra dobravam a largura em janelas grandes); fica fixo em infoPanelWidth.
 	sc.SetPolicy(gtk.PolicyExternal, gtk.PolicyAutomatic)
 	sc.SetVExpand(true)
+	p.scroll = sc
 	p.body = vbox(0)
 	sc.SetChild(p.body)
 	box.Append(sc)
@@ -87,11 +99,46 @@ func (p *infoPanel) clear() {
 	p.blockLbl, p.ephSub, p.nameStk, p.nameEntry, p.topicBuf, p.topicStk = nil, nil, nil, nil, nil, nil
 	p.partRows, p.partSrch, p.announce, p.locked, p.mediaN = nil, nil, nil, nil, 0
 	p.note = nil
+	p.setFrom("")
 	removeAll(p.body)
 }
 
+// setFrom guarda o grupo para onde o botão do cabeçalho volta ("" = fecha o painel).
+func (p *infoPanel) setFrom(group string) {
+	p.from = group
+	ic, tip := "window-close-symbolic", "Fechar"
+	if group != "" {
+		ic, tip = "go-previous-symbolic", "Voltar aos dados do grupo"
+	}
+	p.closeBtn.SetIconName(ic)
+	p.closeBtn.SetTooltipText(tip)
+}
+
+// showPerson abre os dados de quem escreveu ou participa de um grupo, com ou sem conversa.
+func (a *App) showPerson(jid, name string) {
+	p := a.info
+	if jid == "" {
+		return
+	}
+	if jid == a.be.SelfJID() {
+		a.showProfile()
+		return
+	}
+	from := ""
+	if p.visible() && isGroupJID(p.jid) {
+		from = p.jid
+	}
+	c, _ := a.st.Chat(jid)
+	if c == nil {
+		c = &model.Chat{JID: jid, Name: a.senderName(jid, name)}
+	}
+	p.show(c)
+	p.setFrom(from)
+	p.scroll.VAdjustment().SetValue(0)
+}
+
 func (a *App) toggleInfo() {
-	if a.info.visible() {
+	if a.info.visible() && a.info.jid == a.chat.jid {
 		a.info.hide()
 		return
 	}
