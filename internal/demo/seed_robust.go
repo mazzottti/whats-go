@@ -22,7 +22,7 @@ const RobustJID = robustJID
 var robustName = "Testes de robustez 🧪 com um nome de contato absurdamente comprido que não cabe em lugar nenhum da tela " +
 	"👨‍👩‍👧‍👦🏳️‍🌈🇧🇷 — Fulano de Tal da Silva Sauro Pereira Albuquerque Bragança e Orleans"
 
-const missingFile = "/nonexistent/whatsmazz/arquivo-que-nao-existe.jpg"
+const missingFile = "/nonexistent/whatsgo/arquivo-que-nao-existe.jpg"
 
 // bombPNG é um PNG minúsculo que declara 60000×60000 pixels (decodificar sem checar
 // as dimensões alocaria ~14 GB).

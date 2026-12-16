@@ -19,7 +19,7 @@ type menuItem struct {
 func (a *App) popup(anchor gtk.Widgetter, x, y float64, top gtk.Widgetter, items []menuItem) *gtk.Popover {
 	a.closePopup()
 	pop := gtk.NewPopover()
-	pop.AddCSSClass("wm-pop")
+	pop.AddCSSClass("wg-pop")
 	pop.SetHasArrow(false)
 	pop.SetPosition(gtk.PosBottom)
 	box := vbox(0)

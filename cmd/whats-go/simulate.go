@@ -101,7 +101,7 @@ func (s *simBackend) Logout() error { return fmt.Errorf("simulação: logout ind
 
 // runSimulate monta o conjunto real em diretório temporário e abre a interface.
 func runSimulate(o ui.Options) int {
-	tmp, err := os.MkdirTemp("", "whatsmazz-sim-*")
+	tmp, err := os.MkdirTemp("", "whatsgo-sim-*")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "erro:", err)
 		return 1

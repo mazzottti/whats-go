@@ -887,7 +887,7 @@ var reAt = regexp.MustCompile(`(?:^|\s)@([\p{L}\p{N}_.\-]*)$`)
 
 func (c *composer) buildMentionPopover() {
 	c.mPop = gtk.NewPopover()
-	c.mPop.AddCSSClass("wm-pop")
+	c.mPop.AddCSSClass("wg-pop")
 	c.mPop.SetAutohide(false)
 	c.mPop.SetHasArrow(false)
 	c.mPop.SetPosition(gtk.PosTop)

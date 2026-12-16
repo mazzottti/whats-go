@@ -159,7 +159,7 @@ func eventField(box *gtk.Box, title, placeholder string) (*gtk.Entry, *gtk.Label
 	col.SetHExpand(true)
 	col.Append(label(title, "event-field-title"))
 	e := gtk.NewEntry()
-	e.AddCSSClass("wm-search")
+	e.AddCSSClass("wg-search")
 	e.SetPlaceholderText(placeholder)
 	setAccessibleLabel(e, title)
 	col.Append(e)

@@ -143,7 +143,7 @@ func (p *pairView) buildPhone() gtk.Widgetter {
 	p.phone = gtk.NewEntry()
 	p.phone.SetPlaceholderText("+55 11 98765-4321")
 	p.phone.SetInputPurpose(gtk.InputPurposePhone)
-	p.phone.AddCSSClass("wm-search")
+	p.phone.AddCSSClass("wg-search")
 	p.phone.AddCSSClass("pair-phone")
 	setAccessibleLabel(p.phone, i18n.T("Número de telefone"))
 	p.phone.ConnectActivate(p.requestCode)

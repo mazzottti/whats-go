@@ -79,7 +79,7 @@ func NewWithOptions(st model.Store, o Options) *Backend {
 	}
 	b.mediaDir = o.MediaDir
 	if b.mediaDir == "" {
-		b.mediaDir, _ = os.MkdirTemp("", "whatsmazz-demo-*")
+		b.mediaDir, _ = os.MkdirTemp("", "whatsgo-demo-*")
 	}
 	_ = os.MkdirAll(b.mediaDir, 0o755)
 	for _, p := range people {

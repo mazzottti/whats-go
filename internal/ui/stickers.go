@@ -236,7 +236,7 @@ func (c *composer) openEmojis() {
 	c.closePickers()
 	c.pickerTab = tabEmoji
 	ch := gtk.NewEmojiChooser()
-	ch.AddCSSClass("wm-emoji")
+	ch.AddCSSClass("wg-emoji")
 	tabs := map[string]*gtk.Button{}
 	// o conteúdo do GtkEmojiChooser é uma GtkBox vertical: as abas entram no pé, como no
 	// painel de figurinhas
@@ -292,7 +292,7 @@ func (c *composer) openStickers() {
 		byKey: map[string]*pickerItem{}, cells: map[uintptr]*stkCell{}}
 	pk.sb, _ = a.be.(model.Stickers)
 	pop := gtk.NewPopover()
-	pop.AddCSSClass("wm-pop")
+	pop.AddCSSClass("wg-pop")
 	pop.AddCSSClass("sticker-pop")
 	box := vbox(0, "sticker-panel")
 	w, h := c.pickerSize()

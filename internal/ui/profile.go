@@ -80,7 +80,7 @@ func (a *App) showProfile() {
 		e := gtk.NewEntry()
 		e.SetMaxLength(max)
 		e.SetHExpand(true)
-		e.AddCSSClass("wm-search")
+		e.AddCSSClass("wg-search")
 		e.SetSensitive(false)
 		setAccessibleLabel(e, title)
 		row.Append(e)
