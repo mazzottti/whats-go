@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ícone próprio do Whats-Go: imagem (moldura, sol e montanhas). Caixa do desenho 1–15 × 2–14: centrada em 8,8. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <path fill="#2e3436" fill-rule="evenodd" d="M3.5 2h9A2.5 2.5 0 0 1 15 4.5v7a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 1 11.500v-7A2.500 2.500 0 0 1 3.500 2zm0 1.500a1 1 0 0 0-1 1v5.440l2.470-2.470a.75.75 0 0 1 1.060 0l2.220 2.220 1.220-1.220a.75.75 0 0 1 1.060 0l2.970 2.970V4.500a1 1 0 0 0-1-1zM11 5a1.250 1.250 0 1 0 0 2.500A1.250 1.250 0 0 0 11 5z"/>
+</svg>

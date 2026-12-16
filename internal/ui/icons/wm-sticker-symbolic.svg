@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ícone próprio do Whats-Go: figurinha (adesivo quadrado com o canto inferior direito dobrado). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <path fill="#2e3436" fill-rule="evenodd" d="M4.25 1h7.5A3.25 3.25 0 0 1 15 4.25V9.2L9.2 15H4.25A3.25 3.25 0 0 1 1 11.75v-7.5A3.25 3.25 0 0 1 4.25 1zm0 1.5A1.75 1.75 0 0 0 2.5 4.25v7.5c0 .97.78 1.75 1.75 1.75H8.6l4.9-4.9V4.25c0-.97-.78-1.75-1.75-1.75z"/>
+  <path fill="#2e3436" d="M15 9.2h-3.3a2.5 2.5 0 0 0-2.5 2.5V15z"/>
+  <circle fill="#2e3436" cx="5.7" cy="6.2" r="1"/>
+  <circle fill="#2e3436" cx="10.3" cy="6.2" r="1"/>
+  <path fill="#2e3436" d="M4.9 8.6a.6.6 0 0 1 .82.22A2.6 2.6 0 0 0 8 10.1c.17 0 .33-.02.5-.05a.6.6 0 1 1 .23 1.18A3.8 3.8 0 0 1 4.68 9.42a.6.6 0 0 1 .22-.82z"/>
+</svg>

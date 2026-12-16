@@ -1,0 +1,709 @@
+/* Estilo do Whats-Go. Gerado por template Go com a paleta do tema ({{if .Dark}}escuro{{else}}claro{{end}}). */
+
+window.wm-window, window.wm-dialog {
+  background-color: {{.WinBg}};
+  color: {{.Text}};
+}
+window.wm-window { background-color: {{.RailBg}}; }
+/* barra de título padrão (sem título próprio) na mesma cor do trilho, como uma peça só */
+window.wm-window > headerbar.titlebar, window.wm-window headerbar.default-decoration {
+  background-color: {{.RailBg}}; background-image: none; box-shadow: none; border-bottom: none;
+}
+
+/* ---------- trilho de navegação e folha ---------- */
+.rail { background-color: {{.RailBg}}; padding: 10px 8px 12px 8px; min-width: 44px; }
+button.rail-btn { min-width: 42px; min-height: 42px; border-radius: 50%; color: {{.Text2}}; padding: 0; }
+button.rail-btn image { -gtk-icon-size: 22px; } /* par, como o botão: sobra igual dos dois lados */
+button.rail-btn:hover { background-color: alpha({{.Text}}, 0.07); }
+button.rail-btn.active { background-color: alpha({{.Text}}, {{if .Dark}}0.13{{else}}0.10{{end}}); color: {{.Text}}; }
+.rail-sep { background-color: alpha({{.Text2}}, 0.35); min-height: 1px; margin: 5px 9px; }
+button.rail-me { min-width: 42px; min-height: 42px; padding: 0; margin-top: 4px; }
+button.rail-me.active { background-color: alpha({{.Accent}}, 0.28); }
+.sheet {
+  background-color: {{.SideBg}}; border-radius: 14px 0 0 0; margin-top: 6px;
+  border-top: 1px solid {{.Divider}}; border-left: 1px solid {{.Divider}};
+}
+paned.main-paned > separator { background-color: {{.Divider}}; min-width: 1px; background-image: none; box-shadow: none; }
+.side-panel { background-color: {{.SideBg}}; }
+.side-panel .info-section { border-bottom: 1px solid {{.Divider}}; padding: 16px 22px; }
+.side-panel .info-section.info-top { padding-top: 12px; }
+.narrow .rail { padding: 8px 4px 10px 4px; min-width: 40px; }
+.narrow button.rail-btn { min-width: 38px; min-height: 38px; }
+window.wm-dialog { background-color: {{.SideBg}}; }
+
+.dim { color: {{.Text2}}; }
+.dim3 { color: {{.Text3}}; }
+.accent { color: {{.Accent}}; }
+.danger { color: {{.Danger}}; }
+.bold { font-weight: 600; }
+label link { color: {{.Link}}; }
+label selection { background-color: alpha({{.Accent}}, 0.35); color: {{.Text}}; }
+
+button.icon-btn { color: {{.Text2}}; min-width: 36px; min-height: 36px; padding: 4px; border-radius: 50%; }
+button.icon-btn:hover { background-color: alpha({{.Text}}, 0.08); }
+menubutton.icon-btn > button { background: none; border: none; box-shadow: none; color: {{.Text2}}; min-width: 36px; min-height: 36px; padding: 4px; border-radius: 50%; }
+menubutton.icon-btn > button:hover, menubutton.icon-btn > button:checked { background-color: alpha({{.Text}}, 0.08); }
+button.icon-btn:checked { background-color: alpha({{.Text}}, 0.12); }
+
+/* ---------- carregando ---------- */
+.loading-view { padding: 40px; }
+.loading-title { font-size: 22px; font-weight: 300; color: {{.Text2}}; }
+
+/* ---------- barra lateral ---------- */
+.sidebar { background-color: {{.SideBg}}; }
+.side-header { background-color: {{.SideBg}}; min-height: 60px; padding: 8px 12px 2px 18px; }
+.panel-header { padding-left: 10px; }
+.side-title { font-size: 21px; font-weight: 600; color: {{.Text}}; }
+button.new-chat-btn {
+  background-color: {{.Badge}}; color: {{.BadgeFg}}; min-width: 38px; min-height: 38px; border-radius: 50%;
+  padding: 0; margin-left: 4px; box-shadow: 0 1px 2px {{.Shadow}};
+}
+button.new-chat-btn:hover { background-color: mix({{.Badge}}, #000000, 0.08); }
+button.new-chat-btn image { -gtk-icon-size: 18px; }
+.search-wrap { padding: 6px 14px 8px 14px; }
+.search-wrap entry, .search-wrap searchentry, entry.wm-search {
+  background-color: {{.SearchBg}}; border-radius: 20px; min-height: 38px; border: none;
+  box-shadow: none; outline: none; color: {{.Text}}; padding-left: 12px; padding-right: 8px;
+}
+.search-wrap searchentry:focus-within, entry.wm-search:focus-within { box-shadow: inset 0 0 0 1.5px alpha({{.Accent}}, 0.55); }
+.filters { padding: 2px 14px 10px 14px; }
+/* Pílulas de texto (filtros, data, sistema, histórico): 1px a mais em cima e a menos embaixo. O GtkLabel
+   centra a linha inteira (com o espaço do descendente e dos acentos), e na fonte do sistema a altura das
+   maiúsculas ficava ~1,2px acima do centro (medido em escala 1 e 2). */
+button.chip {
+  border-radius: 18px; background-color: transparent; color: {{.Text2}}; padding: 3px 13px 1px 13px;
+  min-height: 28px; border: 1px solid alpha({{.Text}}, 0.16); box-shadow: none; font-size: 13.5px; font-weight: 500;
+  background-image: none;
+}
+button.chip:hover { background-color: {{.Hover}}; }
+button.chip:checked {
+  background-color: alpha({{.Accent}}, 0.18); color: {{.Accent}}; border-color: transparent;
+}
+.banner { background-color: {{.Banner}}; color: {{.BannerFg}}; padding: 10px 16px; }
+.banner.syncing { {{if .Dark}}background-color: #13343c; color: #a9e2f5;{{else}}background-color: #dff1fb; color: #1a5a7a;{{end}} }
+.banner-title { font-weight: 600; }
+
+listview.chat-list, .chat-list { background-color: {{.SideBg}}; }
+listview.chat-list > row { padding: 0; margin: 1px 8px; border-radius: 12px; }
+listview.chat-list > row:hover { background-color: {{.Hover}}; }
+listview.chat-list > row:selected { background-color: {{.Select}}; }
+.chat-row { padding: 0 8px 0 8px; min-height: 72px; }
+.chat-row-text { padding: 12px 4px 12px 0; }
+.chat-name { font-size: 16px; color: {{.Text}}; }
+.chat-time { font-size: 12px; color: {{.Text2}}; }
+.chat-time.unread { color: {{.Badge}}; font-weight: 600; }
+.chat-preview { font-size: 14px; color: {{.Text2}}; }
+.chat-preview.typing { color: {{.Accent}}; }
+.unread-badge {
+  background-color: {{.Badge}}; color: {{.BadgeFg}}; border-radius: 10px; min-width: 8px; min-height: 20px;
+  font-size: 12px; font-weight: 700; padding: 0 6px;
+}
+.unread-badge.muted { background-color: {{.Text3}}; }
+.unread-badge.dot { min-width: 20px; min-height: 20px; padding: 0; border-radius: 50%; }
+.avatar.archived-icon { background-color: transparent; color: {{.Accent}}; }
+progressbar.poll > trough { min-height: 6px; background-color: alpha({{.Text}}, 0.12); border-radius: 3px; border: none; }
+progressbar.poll > trough > progress { min-height: 6px; min-width: 0; margin: 0; background-color: {{.Accent}}; border-radius: 3px; border: none; }
+.unread-dot { background-color: {{.Badge}}; border-radius: 50%; min-width: 12px; min-height: 12px; }
+.row-icon { color: {{.Text3}}; }
+.archived-icon { color: {{.Accent}}; }
+.archived-row-label { font-size: 16px; color: {{.Text}}; }
+.side-empty { padding: 40px 24px; color: {{.Text2}}; }
+
+.search-section { color: {{.Text2}}; font-size: 13.5px; padding: 16px 20px 8px 20px; }
+list.search-results { background-color: {{.SideBg}}; }
+list.search-results > row { padding: 0 8px; border-radius: 12px; margin: 1px 8px; }
+list.search-results > row:hover { background-color: {{.Hover}}; }
+.search-hit { padding: 10px 8px; }
+.search-hit-text { font-size: 14px; color: {{.Text2}}; }
+
+/* ---------- avatar ---------- */
+.avatar { border-radius: 50%; background-color: {{.Text3}}; }
+.avatar .initials { color: #ffffff; font-weight: 600; }
+{{range $i, $c := .Avatars}}.av{{$i}} { background-color: {{$c}}; }
+{{end}}
+{{range $i, $c := .Senders}}.sc{{$i}} { color: {{$c}}; }
+.qb{{$i}} { border-left-color: {{$c}}; }
+{{end}}
+
+/* ---------- estado vazio ---------- */
+.empty-view { background-color: {{.HeaderBg}}; }
+.empty-title { font-size: 30px; font-weight: 300; color: {{.Text}}; }
+.empty-text { font-size: 14px; color: {{.Text2}}; }
+.empty-foot { font-size: 13px; color: {{.Text3}}; padding-bottom: 36px; }
+
+/* ---------- pareamento ---------- */
+.pair-view { background-color: {{.WinBg}}; }
+.pair-band { background-color: {{.Accent}}; min-height: 200px; }
+.pair-brand { color: #ffffff; font-size: 15px; font-weight: 600; padding: 28px 0 0 0; }
+.pair-card {
+  background-color: {{.SideBg}}; border-radius: 6px; padding: 48px 56px;
+  box-shadow: 0 17px 50px 0 rgba(11,20,26,.19), 0 12px 15px 0 rgba(11,20,26,.24);
+}
+.pair-title { font-size: 26px; font-weight: 300; color: {{.Text}}; }
+.pair-step { font-size: 17px; color: {{.Text2}}; }
+.pair-step-n { font-size: 17px; color: {{.Text2}}; min-width: 22px; }
+.pair-qr { background-color: #ffffff; padding: 8px; border-radius: 4px; }
+.pair-help { color: {{.Accent}}; font-size: 14px; }
+.pair-status { color: {{.Text2}}; font-size: 14px; }
+
+/* ---------- conversa ---------- */
+/* papel de parede próprio (icons/wallpaper-*.svg) atrás das mensagens e do compositor */
+.chat-view {
+  background-color: {{.ChatBg}};
+  background-image: url("resource:///app/whatsmazz/WhatsMazz/bg/wallpaper-{{if .Dark}}dark{{else}}light{{end}}.svg");
+  background-repeat: repeat; background-size: 408px 408px;
+}
+.chat-header { background-color: {{.BarBg}}; min-height: 60px; padding: 0 10px 0 16px; border-bottom: 1px solid {{.Divider}}; }
+.chat-title { font-size: 16px; color: {{.Text}}; }
+.chat-subtitle { font-size: 13px; color: {{.Text2}}; }
+.chat-subtitle.typing { color: {{.Accent}}; }
+.messages { background-color: transparent; }
+list.msg-list { background-color: transparent; padding: 8px 0 12px 0; }
+list.msg-list > row { background-color: transparent; padding: 0; outline: none; }
+list.msg-list > row:hover, list.msg-list > row:focus, list.msg-list > row:selected { background-color: transparent; }
+.msg-line { margin: 1px 64px 1px 64px; }
+.msg-line.first { margin-top: 10px; }
+.bubble {
+  background-color: {{.InBubble}}; border-radius: 10px; padding: 6px 8px 7px 9px;
+  box-shadow: 0 1px 0.5px {{.Shadow}};
+}
+.bubble.out { background-color: {{.OutBubble}}; }
+button.msg-arrow {
+  min-width: 24px; min-height: 22px; padding: 0; margin: 2px 2px 0 0; border-radius: 6px;
+  opacity: 0; color: {{.Text2}}; background-color: {{.InBubble}};
+  box-shadow: -6px 0 6px 0 {{.InBubble}};
+}
+.bubble-wrap.out button.msg-arrow { background-color: {{.OutBubble}}; box-shadow: -6px 0 6px 0 {{.OutBubble}}; }
+.bubble-wrap:hover button.msg-arrow { opacity: 1; }
+button.msg-arrow:hover { color: {{.Text}}; }
+.bubble.in.tail { border-top-left-radius: 0; }
+.bubble.out.tail { border-top-right-radius: 0; }
+.bubble.media { padding: 3px; }
+.bubble.sticker { background-color: transparent; box-shadow: none; padding: 0; }
+.bubble.flash { background-color: alpha({{.Accent}}, 0.35); }
+.bubble.revoked .msg-text { font-style: italic; color: {{.Text2}}; }
+.msg-text { font-size: 14.5px; color: {{.Text}}; }
+.msg-text.big-emoji { font-size: 40px; }
+.msg-meta { font-size: 11px; color: {{.Text2}}; }
+{{if .Dark}}.bubble.out .msg-meta { color: rgba(255,255,255,0.62); }{{end}}
+.meta-icon { color: {{.Text3}}; }
+.tick { color: {{.Tick}}; }
+{{if .Dark}}.bubble.out .tick { color: rgba(255,255,255,0.62); }{{end}}
+.tick.read { color: {{.TickRead}}; }
+.tick.error { color: {{.Danger}}; }
+.sender { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+.forwarded { font-size: 12.5px; font-style: italic; color: {{.Text2}}; margin-bottom: 2px; }
+.caption { padding: 4px 5px 2px 5px; }
+.date-pill, .system-pill {
+  background-color: {{.PillBg}}; color: {{.PillFg}}; border-radius: 8px; padding: 6px 12px 4px 12px;
+  font-size: 12.5px; box-shadow: 0 1px 0.5px {{.Shadow}};
+}
+.date-row { margin: 12px 0 6px 0; }
+.system-row { margin: 6px 0; }
+.system-pill { {{if .Dark}}background-color: #182229;{{else}}background-color: #fff5c4; color: #54471b;{{end}} }
+.unread-sep { background-color: alpha({{.PillBg}}, 0.8); color: {{.PillFg}}; padding: 5px; margin: 10px 0; font-size: 12.5px; }
+.loading-older { padding: 10px; }
+/* "carregar mensagens mais antigas do celular": pílula na linha das de data/sistema */
+.history-row { margin: 12px 0 6px 0; }
+button.history-pill {
+  background-color: {{.PillBg}}; background-image: none; color: {{.Accent}}; border: none;
+  border-radius: 8px; padding: 6px 12px 4px 12px; min-height: 0; font-size: 12.5px; font-weight: 500;
+  box-shadow: 0 1px 0.5px {{.Shadow}}; outline: none;
+}
+button.history-pill:hover { background-color: mix({{.PillBg}}, {{.Accent}}, 0.10); }
+button.history-pill:active { background-color: mix({{.PillBg}}, {{.Accent}}, 0.18); }
+button.history-pill:disabled { color: {{.PillFg}}; background-color: {{.PillBg}}; }
+button.history-pill:disabled label { color: {{.PillFg}}; }
+button.history-pill.history-err { color: {{if .Dark}}#f28b82{{else}}#c5221f{{end}}; }
+button.history-pill spinner { min-width: 14px; min-height: 14px; }
+
+.quote {
+  background-color: {{.QuoteIn}}; border-radius: 7px; border-left: 4px solid {{.Accent}};
+  padding: 5px 10px 6px 8px; margin-bottom: 4px;
+}
+.bubble.out .quote { background-color: {{.QuoteOut}}; }
+.quote-name { font-size: 12.8px; font-weight: 600; }
+.quote-text { font-size: 13px; color: {{.Text2}}; }
+
+.reaction-line { margin: 0 74px 2px 74px; }
+.reactions {
+  background-color: {{.PillBg}}; border-radius: 12px; padding: 1px 6px; font-size: 14px;
+  border: 2px solid {{.ChatBg}}; margin-top: 0px; box-shadow: 0 1px 1px {{.Shadow}};
+}
+.reactions.mine { background-color: alpha({{.Accent}}, 0.18); }
+.reaction-count { font-size: 12px; color: {{.Text2}}; }
+
+.media-pic { border-radius: 6px; background-color: alpha({{.Text}}, 0.08); }
+.media-footer {
+  background-image: linear-gradient(to bottom, transparent, rgba(0,0,0,0.45));
+  border-radius: 0 0 6px 6px; padding: 14px 7px 4px 7px; color: #ffffff;
+}
+.media-footer .msg-meta, .media-footer .tick, .media-footer .meta-icon { color: #ffffff; }
+.media-footer .tick.read { color: #7fd3ff; }
+.sticker-footer { background-color: alpha({{.PillBg}}, 0.92); border-radius: 8px; padding: 2px 6px; }
+.play-overlay { background-color: rgba(0,0,0,0.5); border-radius: 50%; min-width: 54px; min-height: 54px; color: #ffffff; }
+/* à esquerda 2px a menos: o ícone de baixar tem 2,5px de folga dentro da caixa de 16px */
+.dl-pill { background-color: rgba(0,0,0,0.55); color: #ffffff; border-radius: 18px; padding: 7px 14px 7px 12px; font-size: 13px; }
+.media-badge { background-color: rgba(0,0,0,0.5); color: #ffffff; border-radius: 6px; padding: 1px 6px; font-size: 11.5px; font-weight: 700; margin: 6px; }
+.media-dur { color: #ffffff; font-size: 12px; margin: 6px; }
+.album-more { background-color: rgba(0,0,0,0.5); }
+.album-more-n { color: #ffffff; font-size: 30px; font-weight: 300; }
+.play-overlay.small { min-width: 42px; min-height: 42px; }
+.dl-pill.small { padding: 8px; border-radius: 50%; }
+
+.voice { padding: 2px 0 0 0; }
+button.play-btn { color: {{.Text2}}; min-width: 34px; min-height: 34px; padding: 0; border-radius: 50%; }
+button.play-btn:hover { background-color: alpha({{.Text}}, 0.08); }
+.voice-dur { font-size: 11px; color: {{.Text2}}; }
+button.speed-btn {
+  background-color: alpha({{.Text}}, 0.12); color: {{.Text}}; border-radius: 12px; min-height: 22px;
+  min-width: 36px; padding: 0 6px; font-size: 12px; font-weight: 600;
+}
+.voice-avatar-mic { color: {{.Accent}}; }
+button.link-btn { color: {{.Accent}}; font-size: 12.5px; padding: 2px 4px; min-height: 22px; }
+.transcript { font-size: 13.5px; color: {{.Text2}}; font-style: italic; padding: 4px 2px 0 2px; }
+
+.doc-box { background-color: {{.QuoteIn}}; border-radius: 6px; padding: 10px 10px; }
+.bubble.out .doc-box { background-color: {{.QuoteOut}}; }
+.doc-ext { border-radius: 4px; min-width: 30px; min-height: 38px; color: #ffffff; font-size: 9.5px; font-weight: 700; background-color: #7b8b96; }
+.doc-ext.pdf { background-color: #e5493a; }
+.doc-ext.xls { background-color: #1e8e4f; }
+.doc-ext.doc { background-color: #2f6fd6; }
+.doc-ext.zip { background-color: #a0751c; }
+.doc-name { font-size: 14px; color: {{.Text}}; }
+.doc-info { font-size: 12px; color: {{.Text2}}; }
+
+.loc-name { font-size: 14px; font-weight: 600; color: {{.Text}}; }
+.loc-addr { font-size: 12.5px; color: {{.Text2}}; }
+.contact-card { padding: 4px 2px 6px 2px; }
+.card-sep { background-color: alpha({{.Text}}, 0.1); min-height: 1px; margin: 4px 0 0 0; }
+button.card-btn { color: {{.Link}}; font-size: 14px; font-weight: 500; padding: 6px; }
+
+.poll-title { font-size: 15px; font-weight: 600; color: {{.Text}}; }
+.poll-hint { font-size: 12px; color: {{.Text2}}; margin-bottom: 6px; }
+.poll-option { padding: 4px 0; }
+.poll-option-name { font-size: 14px; color: {{.Text}}; }
+.poll-count { font-size: 13px; color: {{.Text2}}; }
+.poll-check { border: 2px solid {{.Text3}}; border-radius: 50%; min-width: 16px; min-height: 16px; }
+.poll-check.on { background-color: {{.Accent}}; border-color: {{.Accent}}; }
+.poll-bar-bg { background-color: alpha({{.Text}}, 0.12); border-radius: 3px; min-height: 6px; }
+.poll-bar { background-color: {{.Accent}}; border-radius: 3px; min-height: 6px; }
+
+/* ---------- eventos (events.go) ---------- */
+.event-card { padding: 2px 2px 0 2px; }
+.event-leaf { background-color: {{.PopBg}}; border-radius: 8px; min-width: 52px; box-shadow: 0 1px 2px {{.Shadow}}; }
+.event-leaf-month { background-color: {{.Danger}}; color: #ffffff; font-size: 11px; font-weight: 700; border-radius: 8px 8px 0 0; padding: 1px 0; }
+.event-leaf-day { font-size: 20px; font-weight: 700; color: {{.Text}}; padding: 2px 0 4px 0; }
+.event-title { font-size: 16px; font-weight: 600; color: {{.Text}}; }
+.event-when, .event-desc, .event-more { font-size: 13px; color: {{.Text2}}; }
+.event-loc { font-size: 14px; color: {{.Text}}; }
+.event-tag { font-size: 12px; font-weight: 600; color: {{.Text2}}; }
+.event-tag.canceled { color: {{.Danger}}; }
+.event-count { font-size: 13px; font-weight: 600; color: {{.Text}}; }
+.event-count.click:hover { text-decoration: underline; }
+button.event-btn { background-image: none; background-color: {{.PopBg}}; color: {{.Text}}; border: none; box-shadow: none; border-radius: 8px; padding: 7px 4px; font-weight: 600; }
+button.event-btn:hover { background-color: alpha({{.Accent}}, 0.15); }
+button.event-btn.on { background-color: {{.Accent}}; color: {{.AccentFg}}; }
+.event-field-title { font-size: 12.5px; color: {{.Text2}}; }
+.event-error { font-size: 12px; color: {{.Danger}}; }
+.event-section { margin-top: 8px; font-weight: 600; }
+.event-me .info-value { font-weight: 600; }
+{{if .OutLight}}
+.bubble.out .event-title, .bubble.out .event-loc, .bubble.out .event-count { color: #ffffff; }
+.bubble.out .event-when, .bubble.out .event-desc, .bubble.out .event-more, .bubble.out .event-tag { color: rgba(255,255,255,0.72); }
+{{end}}
+
+button.fab {
+  background-color: {{.PopBg}}; color: {{.Text2}}; border-radius: 50%; min-width: 42px; min-height: 42px;
+  box-shadow: 0 1px 3px {{.Shadow}}; margin: 0 18px 14px 0; padding: 0;
+}
+.fab-badge { background-color: {{.Badge}}; color: {{.BadgeFg}}; border-radius: 10px; font-size: 11px; font-weight: 700; padding: 0 5px; min-width: 18px; min-height: 18px; }
+
+/* ---------- compositor ---------- */
+/* compositor: barra branca arredondada "flutuando" sobre o papel de parede */
+.composer {
+  background-color: {{.BarBg}}; border-radius: 26px; margin: 2px 16px 14px 16px; padding: 4px 6px 4px 6px;
+  box-shadow: 0 1px 3px {{.Shadow}};
+}
+.composer-entry { background-color: transparent; border-radius: 10px; padding: 8px 6px; min-height: 22px; }
+.composer-entry textview, .composer-entry textview text { background-color: transparent; color: {{.Text}}; font-size: 15px; }
+/* a barra de rolagem interna tem altura mínima de ~46px no tema padrão e engordava a caixa de texto */
+.composer-entry scrollbar.vertical, .composer-entry scrollbar.vertical range, .composer-entry scrollbar.vertical trough { min-height: 0; }
+.composer-entry scrollbar.vertical slider { min-height: 12px; }
+.composer-placeholder { color: {{.Text3}}; font-size: 15px; margin-left: 2px; }
+button.send-btn { min-width: 42px; min-height: 42px; border-radius: 50%; padding: 0; margin: 1px 0; color: {{.Text2}}; }
+button.send-btn.active { background-color: {{.Accent}}; color: {{.AccentFg}}; }
+.reply-bar {
+  background-color: {{.BarBg}}; border-radius: 16px; margin: 8px 16px 6px 16px; padding: 8px 8px 8px 12px;
+  box-shadow: 0 1px 3px {{.Shadow}};
+}
+.reply-bar .quote { margin-bottom: 0; }
+.recording { padding: 2px 6px; }
+.rec-dot { background-color: {{.Danger}}; border-radius: 50%; min-width: 10px; min-height: 10px; }
+.rec-time { font-size: 16px; color: {{.Text}}; font-feature-settings: "tnum"; }
+
+/* ---------- menus e popovers ---------- */
+popover.wm-pop > contents { background-color: {{.PopBg}}; border-radius: 10px; padding: 4px 0; box-shadow: 0 4px 14px {{.Shadow}}; color: {{.Text}}; }
+button.menu-item { padding: 5px 16px 5px 12px; min-height: 0; border-radius: 0; color: {{.Text}}; font-size: 13.5px; }
+button.menu-item:hover { background-color: {{.Hover}}; }
+button.menu-item.danger { color: {{.Danger}}; }
+button.menu-item image { color: {{.Text2}}; }
+.reaction-quick { padding: 2px 6px 4px 6px; }
+button.reaction-btn { font-size: 17px; padding: 0; border-radius: 50%; min-width: 30px; min-height: 30px; }
+button.reaction-btn:hover { background-color: {{.Hover}}; }
+button.reaction-btn.mine { background-color: alpha({{.Accent}}, 0.2); }
+.menu-sep { background-color: {{.Divider}}; min-height: 1px; margin: 4px 0; }
+
+/* ---------- painel de informações e diálogos ---------- */
+.info-panel { background-color: {{.SideBg}}; border-left: 1px solid {{.Divider}}; }
+.info-header { background-color: {{.BarBg}}; min-height: 60px; padding: 0 10px; border-bottom: 1px solid {{.Divider}}; }
+.info-section { background-color: {{.SideBg}}; padding: 18px 24px; border-bottom: 8px solid {{.WinBg}}; }
+.info-name { font-size: 22px; color: {{.Text}}; }
+.info-sub { font-size: 15px; color: {{.Text2}}; }
+.info-label { font-size: 14px; color: {{.Text2}}; }
+.info-value { font-size: 15px; color: {{.Text}}; }
+.info-action { color: {{.Danger}}; font-size: 15px; padding: 10px 0; }
+.admin-tag { font-size: 11px; color: {{.Accent}}; border: 1px solid {{.Accent}}; border-radius: 4px; padding: 0 4px; }
+.person-row { padding: 8px 0; }
+
+.dialog-header { background-color: {{.Accent}}; color: #ffffff; min-height: 56px; padding: 0 12px; }
+{{if .Dark}}.dialog-header { background-color: {{.HeaderBg}}; color: {{.Text}}; }{{end}}
+.dialog-header button { color: inherit; }
+.dialog-title { font-size: 18px; font-weight: 500; }
+.dialog-body { padding: 16px; }
+list.pick-list { background-color: transparent; }
+list.pick-list > row { padding: 6px 12px; border-radius: 8px; }
+list.pick-list > row:hover { background-color: {{.Hover}}; }
+button.primary {
+  background-image: none; background-color: {{.Accent}}; color: {{.AccentFg}}; border-radius: 22px; padding: 8px 22px; font-weight: 600;
+  border: none; box-shadow: none;
+}
+button.primary:disabled { opacity: 0.5; }
+button.secondary { background-image: none; border-radius: 22px; padding: 8px 22px; color: {{.Accent}}; background: none; border: 1px solid alpha({{.Text}}, 0.15); box-shadow: none; }
+.attach-preview { background-color: {{.WinBg}}; border-radius: 8px; }
+.viewer { background-color: rgba(11,18,22,0.97); color: #e9edef; }
+.viewer .dim { color: #9aa8b0; }
+.viewer button { color: #d1d7db; }
+
+/* ---------- aviso flutuante ---------- */
+.toast { background-color: #2d3436; color: #ffffff; border-radius: 10px; padding: 10px 18px; margin-bottom: 26px; box-shadow: 0 3px 10px rgba(0,0,0,0.3); }
+
+/* ---------- rodada 2: digitando, busca na conversa, prévia de link, downloads ---------- */
+.typing-line { margin-top: 6px; margin-bottom: 10px; }
+.typing-bubble { padding: 10px 14px 10px 14px; min-width: 52px; }
+.typing-dots { min-height: 10px; }
+.tdot {
+  min-width: 8px; min-height: 8px; border-radius: 50%; background-color: {{.Text3}};
+  animation: wm-tdot 1.2s ease-in-out infinite;
+}
+.tdot2 { animation-delay: 0.2s; }
+.tdot3 { animation-delay: 0.4s; }
+@keyframes wm-tdot {
+  0% { opacity: 0.25; }
+  30% { opacity: 1; }
+  60% { opacity: 0.25; }
+  100% { opacity: 0.25; }
+}
+.find-bar { background-color: {{.HeaderBg}}; padding: 6px 10px; border-bottom: 1px solid {{.Divider}}; }
+.find-count { font-size: 12.5px; color: {{.Text2}}; margin: 0 6px; }
+.link-card { background-color: {{.QuoteIn}}; border-radius: 7px; padding: 6px; margin-bottom: 4px; }
+.bubble.out .link-card { background-color: {{.QuoteOut}}; }
+.link-thumb { border-radius: 5px; }
+.link-title { font-size: 13.5px; font-weight: 600; color: {{.Text}}; }
+.link-desc { font-size: 12.5px; color: {{.Text2}}; }
+.link-host { font-size: 12px; color: {{.Text3}}; }
+.dl-pill.error { background-color: rgba(180,40,30,0.8); }
+.media-badge.live { background-color: {{.Danger}}; }
+.sticker-placeholder { background-color: alpha({{.Text}}, 0.06); border-radius: 12px; }
+.sticker-placeholder label { font-size: 12.5px; }
+/* som da figurinha: círculo de 32 px com o ícone (próprio, centrado pela tinta) no meio */
+button.sticker-sound { min-width: 32px; min-height: 32px; padding: 0; margin: 6px; border-radius: 50%; background-color: rgba(0,0,0,0.5); color: #ffffff; }
+button.sticker-sound:hover { background-color: rgba(0,0,0,0.66); }
+button.sticker-sound.playing { background-color: alpha({{.Accent}}, 0.9); }
+.mention-list { background-color: transparent; }
+.mention-row { padding: 4px 6px; }
+.viewer button.viewer-nav { min-width: 44px; min-height: 44px; border-radius: 50%; background-color: rgba(255,255,255,0.08); }
+.viewer button.viewer-nav:disabled { opacity: 0.25; }
+/* janela estreita (< 800 px ou conversa < 500 px): menos margem lateral nas mensagens */
+.narrow .msg-line { margin-left: 14px; margin-right: 14px; }
+.narrow .reaction-line { margin-left: 24px; margin-right: 24px; }
+.narrow .typing-line { margin-left: 14px; }
+.narrow .composer { margin: 2px 8px 8px 8px; }
+.narrow .reply-bar, .narrow .link-compose { margin-left: 8px; margin-right: 8px; }
+
+/* ---------- rodada 3: extras ---------- */
+.eph-icon { color: {{.Text2}}; }
+.link-compose {
+  background-color: {{.BarBg}}; border-radius: 16px; margin: 8px 16px 6px 16px; padding: 8px 10px 6px 12px;
+  box-shadow: 0 1px 3px {{.Shadow}};
+}
+.link-compose .link-thumb { border-radius: 6px; }
+button.pair-link { color: {{.Accent}}; font-size: 15px; padding: 4px 0; background: none; box-shadow: none; }
+button.pair-link:hover { text-decoration: underline; background: none; }
+.pair-code {
+  font-family: monospace; font-size: 40px; font-weight: 700; letter-spacing: 6px; color: {{.Text}};
+  background-color: {{.SearchBg}}; border-radius: 10px; padding: 14px 22px;
+}
+.pair-error { color: {{.Danger}}; font-size: 14px; }
+entry.pair-phone { font-size: 18px; min-height: 44px; }
+
+/* configurações (painel da coluna esquerda) */
+.set-me { padding: 18px 16px 14px 16px; border-radius: 14px; margin: 4px 12px 6px 12px; }
+.set-me:hover { background-color: {{.Hover}}; }
+.set-me-name { font-size: 18px; font-weight: 500; color: {{.Text}}; margin-top: 4px; }
+list.set-nav { background-color: transparent; padding: 4px 8px 12px 8px; }
+list.set-nav > row { border-radius: 12px; padding: 0; margin: 1px 0; }
+list.set-nav > row:hover { background-color: {{.Hover}}; }
+list.set-nav > row:focus-visible { background-color: {{.Select}}; }
+.set-nav-row { padding: 11px 14px 11px 16px; }
+.set-nav-icon { color: {{.Text2}}; }
+.set-page { padding: 6px 22px 24px 22px; }
+.set-foot { padding: 10px 16px 12px 18px; border-top: 1px solid {{.Divider}}; }
+.set-foot.saved { background-color: alpha({{.Accent}}, 0.14); }
+.set-foot-msg { font-size: 13px; color: {{.Text2}}; }
+.set-saved { color: {{.Accent}}; font-weight: 600; }
+.set-head { font-size: 22px; font-weight: 600; color: {{.Text}}; margin-bottom: 10px; }
+.set-group { font-size: 13px; font-weight: 600; color: {{.Accent}}; margin: 18px 0 4px 0; }
+.set-row { padding: 12px 0; border-bottom: 1px solid {{.Divider}}; }
+.set-title { font-size: 15px; color: {{.Text}}; }
+.set-sub { font-size: 13px; color: {{.Text2}}; }
+.set-note { margin: 8px 0; }
+checkbutton.set-radio { padding: 6px 0; font-size: 15px; color: {{.Text}}; }
+dropdown.wm-dropdown > button { min-height: 34px; border-radius: 8px; background-image: none; background-color: {{.SearchBg}}; color: {{.Text}}; border: none; box-shadow: none; }
+.about-top { margin: 18px 0 12px 0; }
+.about-name { font-size: 26px; font-weight: 300; color: {{.Text}}; }
+switch { margin-left: 8px; }
+switch:checked { background-color: {{.Accent}}; }
+
+/* painel de dados */
+.info-top { padding-top: 28px; }
+.info-row { padding: 12px 0; }
+.info-list { padding-top: 8px; padding-bottom: 8px; }
+.info-list-head { margin: 4px 0 8px 0; }
+.info-action.neutral { color: {{.Text}}; }
+button.info-action { padding: 11px 0; }
+button.info-action image { margin-right: 4px; }
+.info-loading { padding: 18px 24px; }
+.media-strip { margin-top: 2px; }
+.media-thumb { border-radius: 6px; background-color: alpha({{.Text}}, 0.08); }
+textview.topic-edit, textview.topic-edit text { background-color: {{.SearchBg}}; color: {{.Text}}; border-radius: 8px; padding: 6px; min-height: 70px; }
+.invite-link { font-family: monospace; font-size: 14px; color: {{.Link}}; background-color: {{.SearchBg}}; border-radius: 8px; padding: 10px 12px; }
+
+/* diálogos novos */
+.dialog-row { padding: 10px 24px; }
+.dialog-row:hover { background-color: {{.Hover}}; }
+.dialog-sub { padding: 12px 24px 0 24px; color: {{.Accent}}; }
+.dialog-note { padding: 0 16px 12px 16px; }
+.newchat-phone { padding: 14px 16px 4px 16px; }
+.group-new-avatar { margin: 18px 0 4px 0; }
+.group-new-avatar image { color: #ffffff; }
+.char-count { font-size: 12px; font-feature-settings: "tnum"; }
+
+/* status */
+.status-actions { padding: 4px 16px 12px 18px; border-bottom: 1px solid {{.Divider}}; }
+.status-list { padding: 6px 0 16px 0; }
+.status-row { padding: 8px 14px; margin: 1px 8px; border-radius: 12px; }
+.status-row:hover { background-color: {{.Hover}}; }
+list.starred-list { padding: 4px 8px; }
+list.starred-list > row { padding: 6px 12px; border-radius: 12px; }
+.status-ring { border: 2.5px solid {{.Badge}}; border-radius: 50%; padding: 2px; }
+.status-ring.seen { border-color: {{.Text3}}; }
+.status-ring.none { border-color: transparent; }
+.status-seen .chat-name, .status-seen .chat-preview { opacity: 0.6; }
+.status-seen .avatar { opacity: 0.75; }
+.status-segs { padding: 10px 14px 4px 14px; }
+progressbar.status-seg > trough { min-height: 3px; background-color: rgba(255,255,255,0.28); border-radius: 2px; border: none; }
+progressbar.status-seg > trough > progress { min-height: 3px; min-width: 0; margin: 0; background-color: #ffffff; border-radius: 2px; border: none; }
+.status-head { padding: 6px 10px 8px 14px; }
+.status-text { font-size: 30px; font-weight: 500; color: #ffffff; }
+.status-foot { padding: 10px 16px 18px 16px; }
+.status-viewer button.secondary { color: #e9edef; border-color: rgba(255,255,255,0.25); }
+textview.status-compose, textview.status-compose text { background-color: transparent; color: #ffffff; font-size: 26px; font-weight: 500; caret-color: #ffffff; }
+.status-compose-ph { color: rgba(255,255,255,0.65); font-size: 26px; }
+checkbutton check:not(:checked) { background-color: transparent; background-image: none; border: 2px solid {{.Text3}}; box-shadow: none; }
+checkbutton radio:checked, checkbutton check:checked { background-color: {{.Accent}}; color: {{.AccentFg}}; border-color: {{.Accent}}; }
+
+.status-bg-0 { background-color: #7acba5; }
+.status-bg-1 { background-color: #6e257e; }
+.status-bg-2 { background-color: #5696ff; }
+.status-bg-3 { background-color: #c1a03f; }
+.status-bg-4 { background-color: #ff8a8c; }
+.status-bg-5 { background-color: #243640; }
+.status-bg-6 { background-color: #8294ca; }
+.status-compose-area { padding: 20px 0; }
+
+/* ---------- balão enviado com fundo escuro (cor alternativa): texto claro nos dois temas ---------- */
+{{if .OutLight}}
+.bubble.out:not(.sticker) .msg-text, .bubble.out .doc-name, .bubble.out .loc-name, .bubble.out .poll-title,
+.bubble.out .poll-option-name, .bubble.out .link-title, .bubble.out .sender { color: #ffffff; }
+.bubble.out:not(.sticker) .msg-meta, .bubble.out:not(.sticker) .tick, .bubble.out:not(.sticker) .meta-icon,
+.bubble.out .forwarded, .bubble.out .quote-text, .bubble.out .voice-dur, .bubble.out .doc-info, .bubble.out .loc-addr,
+.bubble.out .poll-hint, .bubble.out .poll-count, .bubble.out .transcript, .bubble.out .link-desc, .bubble.out .link-host,
+.bubble.out.revoked .msg-text { color: rgba(255,255,255,0.72); }
+.bubble.out:not(.sticker) .tick.read { color: #7fd3ff; }
+.bubble.out:not(.sticker) .tick.error { color: #ff9a8f; }
+.bubble.out .quote, .bubble.out .doc-box, .bubble.out .link-card { background-color: rgba(0,0,0,0.22); }
+.bubble.out .quote { border-left-color: #9fc4ff; }
+.bubble.out .quote-name { color: #cfe2ff; }
+.bubble.out button.play-btn { color: rgba(255,255,255,0.85); }
+.bubble.out button.play-btn:hover { background-color: rgba(255,255,255,0.12); }
+.bubble.out button.speed-btn { background-color: rgba(255,255,255,0.18); color: #ffffff; }
+.bubble.out button.link-btn, .bubble.out button.card-btn, .bubble.out .voice-avatar-mic { color: #a9d4ff; }
+.bubble.out .card-sep, .bubble.out .poll-bar-bg { background-color: rgba(255,255,255,0.2); }
+.bubble.out .poll-check { border-color: rgba(255,255,255,0.6); }
+.bubble.out .poll-check.on, .bubble.out .poll-bar { background-color: #9fc4ff; border-color: #9fc4ff; }
+.bubble-wrap.out button.msg-arrow { color: rgba(255,255,255,0.75); }
+.bubble.out .code-block { background-color: rgba(0,0,0,0.22); }
+.bubble.out .code-text { color: #ffffff; }
+.bubble.out .code-lang, .bubble.out button.code-copy, .bubble.out .note-missing { color: rgba(255,255,255,0.72); }
+.bubble-wrap.out button.msg-arrow:hover { color: #ffffff; }
+{{end}}
+
+/* ---------- seletor de emojis e figurinhas (stickers.go) ---------- */
+/* abas "Figurinhas | Emojis" no pé (também no GtkEmojiChooser) */
+.picker-tabs { padding: 6px 8px; border-top: 1px solid {{.Divider}}; }
+button.picker-tab { color: {{.Text2}}; font-weight: 600; border-radius: 8px; padding: 4px 10px; min-height: 28px; }
+button.picker-tab:hover { background-color: {{.Hover}}; }
+button.picker-tab.active { color: {{.Accent}}; background-color: alpha({{.Accent}}, 0.13); }
+popover.sticker-pop > contents { padding: 0; }
+/* fileira de categorias: a ativa na cor de destaque, com traço de 3 px embaixo */
+.sticker-cats { border-bottom: 1px solid {{.Divider}}; padding: 4px 8px 0 8px; }
+button.sticker-cat { color: {{.Text2}}; border-radius: 8px 8px 0 0; min-height: 34px; padding: 4px 0;
+  border-bottom: 3px solid transparent; }
+button.sticker-cat:hover { background-color: {{.Hover}}; }
+button.sticker-cat.active { color: {{.Accent}}; border-bottom-color: {{.Accent}}; }
+.sticker-head { padding: 10px 18px 4px 18px; }
+.sticker-title { color: {{.Text2}}; font-size: 13px; font-weight: 600; }
+.sticker-count { color: {{.Text3}}; font-size: 12px; }
+gridview.sticker-grid { background-color: transparent; padding: 0 8px 8px 8px; }
+gridview.sticker-grid > child { padding: 5px; border-radius: 10px; }
+gridview.sticker-grid > child:hover { background-color: {{.Hover}}; }
+gridview.sticker-grid > child:focus-visible { outline: 2px solid alpha({{.Accent}}, 0.7); outline-offset: -2px; }
+.sticker-cell.pending { background-color: alpha({{.Text}}, 0.05); border-radius: 8px; }
+/* "N ainda não chegaram do celular" no pé da categoria */
+.sticker-miss { padding: 2px 10px 2px 18px; border-top: 1px solid {{.Divider}}; min-height: 34px; }
+button.sticker-retry { color: {{.Accent}}; font-size: 13px; font-weight: 600; padding: 2px 8px; min-height: 26px; }
+.sticker-hint { color: {{.Text3}}; font-size: 13px; }
+.sticker-empty { padding: 30px 24px; }
+.sticker-empty-title { font-weight: 600; font-size: 15px; color: {{.Text}}; }
+
+/* tarefas (tasks.go) */
+entry.task-new { margin: 6px 14px 8px 14px; }
+list.task-list { background-color: transparent; padding: 0 8px; }
+list.task-list > row { padding: 8px 12px 8px 12px; border-radius: 12px; }
+list.task-list > row:hover { background-color: {{.Hover}}; }
+list.task-list > row:selected { background-color: {{.Select}}; }
+.task-main { font-size: 15px; color: {{.Text}}; }
+.task-sub { font-size: 13px; color: {{.Text2}}; }
+.task-due { font-size: 12px; color: {{.Text2}}; }
+.task-due.overdue { color: {{.Danger}}; font-weight: 600; }
+button.icon-btn.task-more { min-width: 28px; min-height: 28px; padding: 2px; margin-right: -6px; }
+.task-done .task-main, .task-done .chat-title { color: {{.Text2}}; text-decoration-line: line-through; }
+.task-done .media-pic { opacity: 0.6; }
+/* detalhe da tarefa (taskdetail.go): o campo de anotação não se parece com o de mensagem */
+.task-body { padding-bottom: 12px; }
+.task-hint { margin-top: 14px; }
+.composer.note-bar { background-color: mix({{.BarBg}}, {{.Accent}}, 0.07); border: 1px dashed alpha({{.Accent}}, 0.55); box-shadow: none; }
+.note-pen { color: {{.Accent}}; margin: 0 2px 0 10px; }
+/* imagem pendente acima do campo da anotação */
+.note-attach { background-color: mix({{.BarBg}}, {{.Accent}}, 0.07); padding: 6px 12px 6px 14px; border-top: 1px solid {{.Divider}}; }
+.note-attach-pic { border-radius: 8px; background-color: alpha({{.Text}}, 0.08); }
+.note-attach-text { font-size: 13px; color: {{.Text2}}; }
+/* anotações: itens de checklist */
+.note-check checkbutton { padding: 0; min-height: 0; margin-top: 1px; }
+.note-check.checked label { text-decoration-line: line-through; opacity: 0.65; }
+/* anotações: blocos de código (fonte monoespaçada, sem realce) e imagem sumida */
+.code-block { background-color: {{.QuoteOut}}; border-radius: 8px; padding: 0 2px 8px 10px; margin: 2px 0; }
+.code-lang { font-family: monospace; font-size: 11.5px; color: {{.Text2}}; }
+button.code-copy { min-width: 26px; min-height: 26px; padding: 2px; margin: 2px 0; }
+.code-text { font-family: monospace; font-size: 13px; color: {{.Text}}; margin-right: 8px; }
+{{if .Dark}}.bubble.out .code-lang, .bubble.out button.code-copy { color: rgba(255,255,255,0.62); }{{end}}
+.note-missing { font-size: 13px; font-style: italic; color: {{.Text2}}; padding: 2px 0; }
+/* página vazia como aviso do painel de tarefas (emptyView.setTasks) */
+.empty-view.tasks image { color: {{.Text3}}; }
+.task-done-exp title { padding: 12px 20px 8px 20px; color: {{.Text2}}; font-weight: 500; }
+.ask-box { padding: 10px 12px 8px 12px; }
+calendar.task-cal { margin: 6px 8px; border: none; background-color: transparent; color: {{.Text}}; }
+calendar.task-cal > header { border: none; }
+calendar.task-cal > header > button { background: none; border: none; box-shadow: none; color: {{.Text2}}; }
+calendar.task-cal > header > button:hover { background-color: {{.Hover}}; }
+calendar.task-cal > grid > label.day-number:selected { background-color: {{.Accent}}; color: {{.AccentFg}}; border-radius: 14px; }
+/* nota sobre o contato (contactnote.go): linha abaixo do cabeçalho e seção nos dados */
+.cnote-bar { background-color: {{.Banner}}; padding: 2px 8px 2px 22px; border-bottom: 1px solid {{.Divider}}; min-height: 36px; }
+.cnote-bar:hover { background-color: mix({{.Banner}}, {{.BannerFg}}, 0.06); }
+.cnote-bar-key { font-size: 13.5px; font-weight: 600; color: {{.BannerFg}}; }
+.cnote-bar-text { font-size: 13.5px; color: {{.Text}}; }
+button.cnote-bar-close { min-width: 28px; min-height: 28px; padding: 2px; }
+.cnote-title { font-size: 14px; font-weight: 600; color: {{.Accent}}; }
+button.cnote-link { color: {{.Accent}}; font-weight: 600; padding: 2px 6px; min-height: 0; }
+button.cnote-add { color: {{.Text2}}; padding: 4px 6px; min-height: 0; margin-left: -6px; }
+button.cnote-add:hover, button.cnote-link:hover { background-color: alpha({{.Text}}, 0.06); }
+.cnote-box { background-color: {{.Banner}}; border: 1px solid alpha({{.BannerFg}}, 0.18); border-radius: 8px; padding: 12px 14px; }
+.cnote-text { font-size: 15px; color: {{.Text}}; }
+textview.cnote-edit, textview.cnote-edit text { background-color: {{.Banner}}; color: {{.Text}}; border-radius: 8px; padding: 8px; min-height: 90px; }
+.cnote-count { font-size: 12.5px; color: {{.Text2}}; }
+.cnote-count.over { color: {{.Danger}}; }
+.cnote-hint { font-size: 12.5px; color: {{.Text2}}; }
+
+/* mensagens fixadas (pins.go) */
+.pin-bar { background-color: {{.BarBg}}; border-bottom: 1px solid {{.Divider}}; padding: 7px 16px; min-height: 30px; }
+.pin-bar:hover { background-color: {{.Hover}}; }
+.pin-seg { min-width: 3px; min-height: 7px; border-radius: 2px; background-color: alpha({{.Text3}}, 0.45); }
+.pin-seg.on { background-color: {{.Accent}}; }
+.pin-icon { color: {{.Text2}}; }
+.pin-text { font-size: 13.5px; color: {{.Text2}}; }
+/* etiquetas (labels.go): pílula clara com texto colorido; bolinha e filtro marcado na cor cheia.
+   Oito tons (model.LabelColors), legíveis no claro e no escuro. */
+.label-tags { margin-top: 3px; }
+.label-pill { border-radius: 10px; padding: 1px 8px 0 8px; min-height: 19px; font-size: 12px; font-weight: 600; }
+.label-more { font-size: 12px; font-weight: 600; color: {{.Text2}}; padding: 1px 2px 0 2px; }
+.label-dot { min-width: 10px; min-height: 10px; border-radius: 5px; }
+.label-dot.big { min-width: 16px; min-height: 16px; border-radius: 8px; }
+button.chip.label-chip { border-color: transparent; }
+button.chip.label-chip:checked { color: {{if .Dark}}#0c1317{{else}}#ffffff{{end}}; }
+{{if .Dark}}
+.label-pill.label-c0, button.chip.label-c0 { background-color: rgba(110,160,255,0.17); color: #94bbff; }
+.label-pill.label-c1, button.chip.label-c1 { background-color: rgba(60,200,140,0.16); color: #6fd4a8; }
+.label-pill.label-c2, button.chip.label-c2 { background-color: rgba(255,110,100,0.17); color: #ff958c; }
+.label-pill.label-c3, button.chip.label-c3 { background-color: rgba(240,180,60,0.17); color: #f0c25c; }
+.label-pill.label-c4, button.chip.label-c4 { background-color: rgba(180,140,255,0.17); color: #c3a6ff; }
+.label-pill.label-c5, button.chip.label-c5 { background-color: rgba(255,110,170,0.17); color: #ff97c6; }
+.label-pill.label-c6, button.chip.label-c6 { background-color: rgba(70,200,220,0.16); color: #72d5e2; }
+.label-pill.label-c7, button.chip.label-c7 { background-color: rgba(255,140,80,0.17); color: #ffa577; }
+.label-dot.label-c0, button.chip.label-c0:checked { background-color: #94bbff; }
+.label-dot.label-c1, button.chip.label-c1:checked { background-color: #6fd4a8; }
+.label-dot.label-c2, button.chip.label-c2:checked { background-color: #ff958c; }
+.label-dot.label-c3, button.chip.label-c3:checked { background-color: #f0c25c; }
+.label-dot.label-c4, button.chip.label-c4:checked { background-color: #c3a6ff; }
+.label-dot.label-c5, button.chip.label-c5:checked { background-color: #ff97c6; }
+.label-dot.label-c6, button.chip.label-c6:checked { background-color: #72d5e2; }
+.label-dot.label-c7, button.chip.label-c7:checked { background-color: #ffa577; }
+{{else}}
+.label-pill.label-c0, button.chip.label-c0 { background-color: #e2ecfb; color: #2a62bd; }
+.label-pill.label-c1, button.chip.label-c1 { background-color: #dbf2e8; color: #0d7a52; }
+.label-pill.label-c2, button.chip.label-c2 { background-color: #fbe3e2; color: #b9362f; }
+.label-pill.label-c3, button.chip.label-c3 { background-color: #faefd6; color: #94620a; }
+.label-pill.label-c4, button.chip.label-c4 { background-color: #eee6fa; color: #7348b8; }
+.label-pill.label-c5, button.chip.label-c5 { background-color: #fbe3ee; color: #ad2a69; }
+.label-pill.label-c6, button.chip.label-c6 { background-color: #dcf1f4; color: #0e6f7e; }
+.label-pill.label-c7, button.chip.label-c7 { background-color: #fde7da; color: #ad4712; }
+.label-dot.label-c0, button.chip.label-c0:checked { background-color: #2a62bd; }
+.label-dot.label-c1, button.chip.label-c1:checked { background-color: #0d7a52; }
+.label-dot.label-c2, button.chip.label-c2:checked { background-color: #b9362f; }
+.label-dot.label-c3, button.chip.label-c3:checked { background-color: #94620a; }
+.label-dot.label-c4, button.chip.label-c4:checked { background-color: #7348b8; }
+.label-dot.label-c5, button.chip.label-c5:checked { background-color: #ad2a69; }
+.label-dot.label-c6, button.chip.label-c6:checked { background-color: #0e6f7e; }
+.label-dot.label-c7, button.chip.label-c7:checked { background-color: #ad4712; }
+{{end}}
+/* janelinha "Etiquetas de …" */
+.label-row { padding: 9px 18px; min-height: 30px; }
+.label-row .label-count { font-size: 12px; color: {{.Text3}}; }
+.label-row checkbutton check:checked { background-color: {{.Accent}}; background-image: none; color: {{.AccentFg}}; border-color: {{.Accent}}; }
+.label-sep { border-top: 1px solid {{.Divider}}; }
+.label-foot { padding: 8px 10px 12px 10px; }
+button.label-new { color: {{.Accent}}; font-weight: 600; }
+button.label-edit { color: {{.Text2}}; }
+button.label-swatch { padding: 4px; min-width: 0; min-height: 0; border-radius: 14px; }
+button.label-swatch:checked, button.label-swatch.current { box-shadow: inset 0 0 0 2px {{.Text2}}; }
+.label-form { padding: 10px 18px 4px 18px; }
