@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="${VERSION:-1.0.0}"
+VERSION="${VERSION:-1.0.1}"
 PKG="whats-go"
 DEB="$PWD/dist/${PKG}_${VERSION}_amd64.deb"
 [[ -f $DEB ]] || { echo "falta $DEB (rode packaging/build-deb.sh)"; exit 1; }

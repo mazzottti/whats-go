@@ -126,7 +126,7 @@ type chatView struct {
 	maxChars   int
 	readT      coreglib.SourceHandle
 	widthT     coreglib.SourceHandle
-	narrowArea bool // área de mensagens com menos de 500 px
+	narrowArea bool // área de mensagens estreita (onWidthChanged)
 	audio      *audioState
 	sound      *stickerSound // som de figurinha tocando (content.go)
 	timers     map[coreglib.SourceHandle]struct{}
@@ -981,14 +981,26 @@ func (cv *chatView) charWidth() float64 {
 	return 8
 }
 
+// larguras da área de mensagens (px) em que o modo estreito liga e desliga
+const (
+	narrowAreaEnter = 500
+	narrowAreaExit  = 600
+)
+
 // onWidthChanged ajusta a largura máxima dos balões (~65% da área) quando a janela muda.
 func (cv *chatView) onWidthChanged() {
 	w := cv.scroll.HAdjustment().PageSize()
 	if w <= 0 {
 		return
 	}
-	// área estreita: margens menores (senão a largura mínima trava a janela)
-	cv.narrowArea = w < 500
+	// área estreita: margens menores (senão a largura mínima trava a janela). O próprio modo
+	// estreito alarga a área (a lista e o trilho encolhem): só sai dele com folga maior que
+	// esse ganho, senão os dois modos se alternam sem parar.
+	if cv.narrowArea {
+		cv.narrowArea = w < narrowAreaExit
+	} else {
+		cv.narrowArea = w < narrowAreaEnter
+	}
 	cv.a.updateNarrow()
 	mc := min(max(int(w*0.65/cv.charWidth()), 20), 90)
 	if mc == cv.maxChars || (mc > cv.maxChars-3 && mc < cv.maxChars+3) {

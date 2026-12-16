@@ -19,7 +19,7 @@ import (
 )
 
 // version é definida no empacotamento (-ldflags "-X main.version=...").
-var version = "1.0.0-dev"
+var version = "1.0.1-dev"
 
 func main() {
 	os.Exit(run())
