@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ícone próprio do Whats-Go: recentes (relógio; anel de 1 a 15, centrado em 8,8). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <path fill="#2e3436" fill-rule="evenodd" d="M8 1a7 7 0 1 1 0 14A7 7 0 0 1 8 1zm0 1.45a5.55 5.55 0 1 0 0 11.1 5.55 5.55 0 0 0 0-11.1z"/>
+  <path fill="#2e3436" d="M7.25 4.75a.75.75 0 0 1 1.5 0v2.82l1.98 1.15a.75.75 0 1 1-.75 1.3l-2.36-1.37A.75.75 0 0 1 7.25 8z"/>
+</svg>

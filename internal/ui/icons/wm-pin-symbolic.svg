@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ícone próprio do Whats-Go: mensagem fixada (alfinete; caixa 3,5–12,5 × 1,25–14,75, centrada em 8,8). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <rect fill="#2e3436" x="5" y="1.25" width="6" height="1.6" rx="0.8"/>
+  <path fill="#2e3436" d="M6.1 2.85h3.8l0.55 5.05l2.05 1.7v1.25h-9v-1.25l2.05-1.7z"/>
+  <rect fill="#2e3436" x="7.4" y="10.6" width="1.2" height="4.15" rx="0.6"/>
+</svg>

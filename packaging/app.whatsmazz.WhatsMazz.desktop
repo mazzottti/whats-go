@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Whats-Go
+GenericName=Mensageiro
+Comment=Cliente leve de WhatsApp para Linux
+Exec=whats-go %U
+Icon=app.whatsmazz.WhatsMazz
+Terminal=false
+Categories=Network;InstantMessaging;GTK;
+StartupNotify=true
+StartupWMClass=app.whatsmazz.WhatsMazz
+DBusActivatable=false

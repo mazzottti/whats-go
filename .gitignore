@@ -1,0 +1,7 @@
+.sysroot/
+/bin/
+/dist/
+*.db
+*.db-*
+/build/
+/third_party/

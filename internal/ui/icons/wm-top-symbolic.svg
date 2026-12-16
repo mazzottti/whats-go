@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ícone próprio do Whats-Go: mais usadas (três barras; caixa 3–13 × 2–14, centrada em 8,8). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <rect fill="#2e3436" x="3" y="6.5" width="1.5" height="7.5" rx=".75"/>
+  <rect fill="#2e3436" x="7.25" y="2" width="1.5" height="12" rx=".75"/>
+  <rect fill="#2e3436" x="11.5" y="4.5" width="1.5" height="9.5" rx=".75"/>
+</svg>

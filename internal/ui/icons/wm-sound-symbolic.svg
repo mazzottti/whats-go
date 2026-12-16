@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ícone próprio do Whats-Go: alto-falante com duas ondas. A tinta vai de x=1,25 a 14,75 e
+     de y=2,5 a 13,5: centrada na caixa de 16 px (os do tema ficam deslocados). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <path fill="#2e3436" d="M1.25 5.5h3.25l4-3v11l-4-3H1.25z"/>
+  <path fill="#2e3436" d="M11.152 5.348A3.75 3.75 0 0 1 11.152 10.652L10.091 9.591A2.25 2.25 0 0 0 10.091 6.409z"/>
+  <path fill="#2e3436" d="M12.919 3.581A6.25 6.25 0 0 1 12.919 12.419L11.859 11.359A4.75 4.75 0 0 0 11.859 4.641z"/>
+</svg>

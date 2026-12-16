@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/app/whatsmazz/WhatsMazz/icons/scalable/actions">
+    <file>wm-sticker-symbolic.svg</file>
+    <file>wm-chats-symbolic.svg</file>
+    <file>wm-new-chat-symbolic.svg</file>
+    <file>wm-status-symbolic.svg</file>
+    <file>wm-archive-symbolic.svg</file>
+    <file>wm-send-symbolic.svg</file>
+    <file>wm-settings-symbolic.svg</file>
+    <file>wm-tasks-symbolic.svg</file>
+    <file>wm-mic-symbolic.svg</file>
+    <file>wm-add-symbolic.svg</file>
+    <file>wm-download-symbolic.svg</file>
+    <file>wm-sound-symbolic.svg</file>
+    <file>wm-stop-symbolic.svg</file>
+    <file>wm-check-symbolic.svg</file>
+    <file>wm-code-symbolic.svg</file>
+    <file>wm-image-symbolic.svg</file>
+    <file>wm-recent-symbolic.svg</file>
+    <file>wm-star-symbolic.svg</file>
+    <file>wm-top-symbolic.svg</file>
+    <file>wm-pin-symbolic.svg</file>
+    <file>wm-keep-symbolic.svg</file>
+    <file>wm-label-symbolic.svg</file>
+  </gresource>
+  <gresource prefix="/app/whatsmazz/WhatsMazz/icons/scalable/apps">
+    <file alias="app.whatsmazz.WhatsMazz.svg">../../../packaging/app.whatsmazz.WhatsMazz.svg</file>
+  </gresource>
+  <gresource prefix="/app/whatsmazz/WhatsMazz/bg">
+    <file>wallpaper-light.svg</file>
+    <file>wallpaper-dark.svg</file>
+  </gresource>
+</gresources>

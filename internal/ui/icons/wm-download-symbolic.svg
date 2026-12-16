@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ícone próprio do Whats-Go: baixar (seta sobre a base; caixa do desenho 2,5–13,5 × 1,5–14,5:
+     centrada em 8,8). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <rect fill="#2e3436" x="7.25" y="1.5" width="1.5" height="9.5" rx=".75"/>
+  <path fill="#2e3436" d="M3.47 6.47a.75.75 0 0 1 1.06 0L8 9.94l3.47-3.47a.75.75 0 1 1 1.06 1.06l-4 4a.75.75 0 0 1-1.06 0l-4-4a.75.75 0 0 1 0-1.06z"/>
+  <rect fill="#2e3436" x="2.5" y="13" width="11" height="1.5" rx=".75"/>
+</svg>

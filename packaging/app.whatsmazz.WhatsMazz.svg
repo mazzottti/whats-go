@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Ícone do Whats-Go. Mascote próprio, inspirado no Go Gopher de Renée French (CC BY 4.0). -->
+  <defs>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="0" y1="112" x2="0" y2="248">
+      <stop offset="0" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#2f5fd8"/>
+    </linearGradient>
+  </defs>
+  <g fill="#00a3cc"><circle cx="76" cy="36" r="22"/><circle cx="180" cy="36" r="22"/></g>
+  <g fill="#06566b"><circle cx="76" cy="36" r="11"/><circle cx="180" cy="36" r="11"/></g>
+  <path d="M52 170V84c0-46 32-76 76-76s76 30 76 76v86z" fill="#12bfe6"/>
+  <g fill="#fff"><circle cx="99" cy="68" r="29"/><circle cx="157" cy="68" r="29"/></g>
+  <g fill="#0b2530"><circle cx="100" cy="73" r="13"/><circle cx="156" cy="73" r="13"/></g>
+  <g fill="#fff"><circle cx="105" cy="68" r="4.2"/><circle cx="161" cy="68" r="4.2"/></g>
+  <path d="M128 106c68 0 116 27 116 68s-48 68-116 68c-15 0-30-1-43-4l-42 15c-6 2-11-3-9-9l8-27c-19-12-30-27-30-43 0-41 48-68 116-68z" fill="url(#b)"/>
+  <g fill="#f2d9b8"><ellipse cx="72" cy="114" rx="18" ry="13"/><ellipse cx="184" cy="114" rx="18" ry="13"/></g>
+  <g fill="#fff"><circle cx="84" cy="176" r="14"/><circle cx="128" cy="176" r="14"/><circle cx="172" cy="176" r="14"/></g>
+</svg>
