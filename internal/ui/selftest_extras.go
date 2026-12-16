@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"image/color"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -460,6 +461,26 @@ func (t *uiTest) extras(active *bool) {
 		gs.SetObjectProperty(colorScheme, gtk.InterfaceColorSchemeLight)
 		t.ok(!a.theme.dark && a.win.HasCSSClass("theme-light"), "Automático não clareou com o sistema")
 		gs.ResetProperty(colorScheme)
+	})
+	// barra e botões da janela: continuam os do tema do sistema depois da troca clara/escura
+	t.do("tema do sistema mantido na troca", func() {
+		const name = "gtk-theme-name"
+		if _, err := os.Stat("/usr/share/themes/Yaru-dark/gtk-4.0"); err != nil {
+			return // só confere onde há um tema com recursos próprios
+		}
+		barHeight := func() int {
+			_, h, _, _ := gtk.NewHeaderBar().Measure(gtk.OrientationVertical, -1)
+			return h
+		}
+		theme := gs.ObjectProperty(name)
+		gs.SetObjectProperty(name, "Yaru-dark")
+		want := barHeight()
+		for _, v := range []gtk.InterfaceColorScheme{gtk.InterfaceColorSchemeDark, gtk.InterfaceColorSchemeDark, gtk.InterfaceColorSchemeLight} {
+			gs.SetObjectProperty(colorScheme, v)
+			t.ok(barHeight() == want, fmt.Sprintf("barra da janela perdeu o tema do sistema: %d px (esperado %d)", barHeight(), want))
+		}
+		gs.ResetProperty(colorScheme)
+		gs.SetObjectProperty(name, theme)
 	})
 	var bubble0 string
 	t.do("balão enviado azul", func() {

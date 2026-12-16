@@ -81,13 +81,26 @@ type theme struct {
 func newTheme(a *App, forced, bubble string) *theme {
 	t := &theme{a: a, forced: forced, bubble: bubble, provider: gtk.NewCSSProvider()}
 	gtk.StyleContextAddProviderForDisplay(gdk.DisplayGetDefault(), t.provider, gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-	t.apply()
 	gtk.SettingsGetDefault().NotifyProperty(colorScheme, func() {
+		reloadSystemTheme() // o GTK relê o tema mesmo quando o valor se repete
 		if t.forced == "" && !t.setting && systemDark() != t.dark {
 			t.apply()
 		}
 	})
+	t.apply()
 	return t
+}
+
+// reloadSystemTheme recarrega o tema GTK do sistema. Quando colorScheme muda, o GTK relê o tema
+// sem os recursos dele: temas como o Yaru somem, e a janela fica com a barra e os botões genéricos.
+func reloadSystemTheme() {
+	const name = "gtk-theme-name"
+	s := gtk.SettingsGetDefault()
+	old := s.ObjectProperty(name)
+	s.ResetProperty(name)
+	if s.ObjectProperty(name) != old { // nome que não veio do sistema (settings.ini)
+		s.SetObjectProperty(name, old)
+	}
 }
 
 // colorScheme é a preferência clara/escura do GTK (≥ 4.20): vem do sistema, pelo portal, e o
