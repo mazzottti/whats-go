@@ -10,6 +10,9 @@ window.wm-window > headerbar.titlebar, window.wm-window headerbar.default-decora
   background-color: {{.RailBg}}; background-image: none; box-shadow: none; border-bottom: none;
 }
 
+/* botões da janela: forma e fundo são os do tema do sistema; só o traço acompanha a barra */
+window.wm-window windowcontrols > button { color: {{.Text}}; }
+
 /* ---------- trilho de navegação e folha ---------- */
 .rail { background-color: {{.RailBg}}; padding: 10px 8px 12px 8px; min-width: 44px; }
 button.rail-btn { min-width: 42px; min-height: 42px; border-radius: 50%; color: {{.Text2}}; padding: 0; }
