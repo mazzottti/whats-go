@@ -1012,6 +1012,9 @@ func (a *App) startSelfTestUI() {
 	// --- nota do contato e recusa de chamadas ------------------------------------
 	t.contato()
 
+	// --- dados de quem escreve ou participa do grupo -----------------------------
+	t.person()
+
 	// --- janela e dados do contato: a largura não pode oscilar -------------------
 	t.resizeStable()
 
@@ -1101,4 +1104,41 @@ func (t *uiTest) resizeStable() {
 		a.win.SetDefaultSize(a.o.Width, a.o.Height)
 	})
 	t.add(600, func() {}) // os balões são refeitos um pouco depois (onWidthChanged)
+}
+
+// person abre os dados de um participante com e sem conversa e volta aos dados do grupo.
+func (t *uiTest) person() {
+	a := t.a
+	const stranger = "5511900001234@s.whatsapp.net"
+	var who string
+	t.open(stFamilia, nil)
+	t.do("participante: nome clicável no balão", func() {
+		for _, r := range a.chat.rows {
+			if r.bubble == nil {
+				continue
+			}
+			if l := findClass(r.bubble, "sender"); l != nil {
+				t.ok(gtk.BaseWidget(l).HasCSSClass("click"), "nome do participante não é clicável")
+				who = r.m.SenderJID
+				break
+			}
+		}
+		t.ok(who != "", "nenhum balão com nome no grupo")
+		a.showPerson(who, "")
+		t.ok(a.info.visible() && a.info.jid == who && a.info.from == "", "clique no nome não abriu os dados da pessoa")
+	})
+	t.infoReady("dados do participante não carregaram", &who)
+	t.do("participante: pelo painel do grupo, volta a ele", func() {
+		a.toggleInfo()
+		t.ok(a.info.visible() && a.info.jid == stFamilia, "cabeçalho não trocou para os dados do grupo")
+		a.showPerson(stranger, "Fulano")
+		t.ok(a.info.jid == stranger && a.info.from == stFamilia, "dados de quem não tem conversa não abriram")
+		t.ok(t.chat(stranger) == nil, "ver os dados criou uma conversa")
+	})
+	t.add(600, func() {
+		a.info.closeBtn.Emit("clicked")
+		t.ok(a.info.visible() && a.info.jid == stFamilia && a.info.from == "", "voltar não mostrou os dados do grupo")
+		a.info.hide()
+	})
+	t.noError("dados do participante")
 }

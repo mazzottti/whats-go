@@ -233,8 +233,17 @@ func (p *infoPanel) showContact(c *model.Chat) {
 	phone.SetXAlign(0.5)
 	phone.SetSelectable(true)
 	top.Append(phone)
+	if jid != a.chat.jid { // aberto a partir de um grupo
+		b := gtk.NewButtonWithLabel("Conversar")
+		b.AddCSSClass("primary")
+		b.SetHAlign(gtk.AlignCenter)
+		b.ConnectClicked(func() { a.openOrCreate(jid, c.Name, false) })
+		top.Append(b)
+	}
 	p.body.Append(top)
 	p.appendNote(jid)
+	saved, _ := a.st.Chat(jid)
+	hasChat := saved != nil // sem conversa não há o que silenciar, arquivar, limpar ou apagar
 
 	about := vbox(4, "info-section")
 	about.Append(label("Recado", "info-label"))
@@ -245,24 +254,30 @@ func (p *infoPanel) showContact(c *model.Chat) {
 
 	p.body.Append(p.mediaSection(jid))
 
-	opts := vbox(0, "info-section", "info-list")
-	opts.Append(infoRow("starred-symbolic", "Mensagens favoritas", nil, icon("go-next-symbolic", 16, "dim"), func() { a.showStarred(jid) }))
-	opts.Append(p.muteRow(c))
-	opts.Append(p.ephemRow(jid))
-	p.body.Append(opts)
+	if hasChat {
+		opts := vbox(0, "info-section", "info-list")
+		opts.Append(infoRow("starred-symbolic", "Mensagens favoritas", nil, icon("go-next-symbolic", 16, "dim"), func() { a.showStarred(jid) }))
+		opts.Append(p.muteRow(c))
+		opts.Append(p.ephemRow(jid))
+		p.body.Append(opts)
+	}
 
 	common := vbox(0, "info-section", "info-list")
 	common.SetVisible(false)
 	p.body.Append(common)
 
 	acts := vbox(0, "info-section", "info-list")
-	acts.Append(p.archiveAction(c))
-	cl, _ := infoAction("Limpar conversa", "edit-clear-all-symbolic", true, func() { p.clearChat(jid) })
-	acts.Append(cl)
+	if hasChat {
+		acts.Append(p.archiveAction(c))
+		cl, _ := infoAction("Limpar conversa", "edit-clear-all-symbolic", true, func() { p.clearChat(jid) })
+		acts.Append(cl)
+	}
 	bb, bl := infoAction("Bloquear "+firstName(c.Name), "action-unavailable-symbolic", true, func() { p.toggleBlock(jid) })
 	p.blockLbl = bl
 	acts.Append(bb)
-	acts.Append(p.deleteAction(jid))
+	if hasChat {
+		acts.Append(p.deleteAction(jid))
+	}
 	p.body.Append(acts)
 
 	inBackground(func() (*model.Profile, error) {
@@ -286,7 +301,9 @@ func (p *infoPanel) showContact(c *model.Chat) {
 			av.set(a, jid, c.Name, pr.Avatar)
 		}
 		a.noteEphemeral(jid, pr.Ephemeral)
-		p.ephSub.SetText(ephemName(pr.Ephemeral))
+		if p.ephSub != nil {
+			p.ephSub.SetText(ephemName(pr.Ephemeral))
+		}
 		p.setBlockedLabel(c.Name, pr.Blocked)
 		if len(pr.Groups) > 0 {
 			common.Append(label(fmt.Sprintf("%d %s em comum", len(pr.Groups), plural(len(pr.Groups), "grupo", "grupos")), "info-label", "info-list-head"))
@@ -741,7 +758,9 @@ func (p *infoPanel) fillGroup(rest *gtk.Box, c *model.Chat, gi *model.GroupInfo,
 // participantActions: conversar, tornar/remover admin, remover (as duas últimas só para admins).
 func (p *infoPanel) participantActions(group, jid, name string, isAdmin bool) []menuItem {
 	a := p.a
-	items := []menuItem{{label: "Conversar com " + firstName(name), icon: "chat-message-new-symbolic", fn: func() {
+	items := []menuItem{{label: "Ver dados do contato", icon: "avatar-default-symbolic", fn: func() {
+		a.showPerson(jid, name)
+	}}, {label: "Conversar com " + firstName(name), icon: "chat-message-new-symbolic", fn: func() {
 		a.openOrCreate(jid, name, false)
 	}}}
 	if !p.selfAdmin {
