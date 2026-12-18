@@ -246,6 +246,29 @@ func TestConvertLocation(t *testing.T) {
 	}
 }
 
+// O convite de grupo guarda o que é preciso para aceitá-lo: grupo, código e validade.
+func TestConvertGroupInvite(t *testing.T) {
+	m := mustNew(t, dm(&waE2E.Message{GroupInviteMessage: &waE2E.GroupInviteMessage{
+		GroupJID: proto.String(tGroup.String()), InviteCode: proto.String("abc123"), InviteExpiration: proto.Int64(1800000000),
+		GroupName: proto.String("Turma"), Caption: proto.String("Venha!"),
+	}}))
+	if m.Type != model.TypeText || m.Text != "Convite para o grupo “Turma”\nVenha!" {
+		t.Fatalf("texto: %v %q", m.Type, m.Text)
+	}
+	var ex struct {
+		Invite struct {
+			Group, Code, Name, Caption string
+			Exp                        int64
+		}
+	}
+	if err := json.Unmarshal([]byte(m.Extra), &ex); err != nil {
+		t.Fatal(err)
+	}
+	if v := ex.Invite; v.Group != tGroup.String() || v.Code != "abc123" || v.Exp != 1800000000 || v.Name != "Turma" || v.Caption != "Venha!" {
+		t.Fatalf("convite: %+v", v)
+	}
+}
+
 func TestConvertContacts(t *testing.T) {
 	m := mustNew(t, dm(&waE2E.Message{ContactMessage: &waE2E.ContactMessage{DisplayName: proto.String("Zé"), Vcard: proto.String("BEGIN:VCARD")}}))
 	var ce contactsExtra

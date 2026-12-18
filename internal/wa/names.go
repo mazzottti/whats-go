@@ -180,7 +180,8 @@ func (c *Client) DisplayName(jid string) string {
 		return v
 	}
 	name := c.resolveName(jid)
-	if name != "" {
+	// identificador oculto (LID) ainda sem dono conhecido: não guarda, o dono costuma chegar depois
+	if name != "" && !(strings.HasSuffix(jid, "@lid") && strings.HasPrefix(jid, name+"@")) {
 		c.names.Put(jid, name)
 	}
 	return name

@@ -41,6 +41,10 @@ func (cv *chatView) fillContent(r *msgRow, bubble *gtk.Box) {
 	}
 	switch m.Type {
 	case model.TypeText:
+		if ex.Invite != nil && ex.Invite.Code != "" {
+			cv.inviteBox(r, bubble, ex.Invite)
+			break
+		}
 		if ex.Link != nil && (ex.Link.URL != "" || ex.Link.Title != "") {
 			bubble.Append(cv.linkCard(m, ex.Link))
 		}
@@ -1184,6 +1188,59 @@ func (cv *chatView) contactBox(r *msgRow, bubble *gtk.Box) {
 		})
 		bubble.Append(b)
 	}
+}
+
+// inviteBox é o cartão do convite de grupo recebido por mensagem, com o botão de entrar.
+func (cv *chatView) inviteBox(r *msgRow, bubble *gtk.Box, iv *inviteInfo) {
+	m := &r.m
+	card := vbox(4, "contact-card")
+	row := hbox(10)
+	av := newAvatar(42)
+	av.set(cv.a, "invite:"+iv.Group, iv.Name, "")
+	row.Append(av.box)
+	col := vbox(1)
+	col.SetVAlign(gtk.AlignCenter)
+	col.Append(label(iv.Name, "loc-name"))
+	col.Append(label(i18n.T("Convite de grupo"), "loc-addr"))
+	row.Append(col)
+	row.SetSizeRequest(240, -1)
+	card.Append(row)
+	if iv.Caption != "" {
+		card.Append(underWidth(row, cv.textWithMeta(r, iv.Caption)))
+	} else {
+		card.Append(metaRow(cv.meta(r)))
+	}
+	bubble.Append(card)
+	ex := cv.a.ex()
+	if m.FromMe || ex == nil {
+		return
+	}
+	bubble.Append(hbox(0, "card-sep"))
+	b := gtk.NewButtonWithLabel(i18n.T("Entrar no grupo"))
+	b.AddCSSClass("flat")
+	b.AddCSSClass("card-btn")
+	bubble.Append(b)
+	if iv.Exp > 0 && iv.Exp < time.Now().Unix() {
+		b.SetLabel(i18n.T("Convite expirado"))
+		b.SetSensitive(false)
+		return
+	}
+	group, by, code, exp, name := iv.Group, m.SenderJID, iv.Code, iv.Exp, iv.Name
+	b.ConnectClicked(func() {
+		b.SetSensitive(false)
+		inBackground(func() (string, error) {
+			ctx, cancel := cv.a.opCtx(60 * time.Second)
+			defer cancel()
+			return ex.JoinGroupInvite(ctx, group, by, code, exp)
+		}, func(jid string, err error) {
+			b.SetSensitive(true)
+			if err != nil {
+				cv.a.showError("entrar no grupo", err)
+				return
+			}
+			cv.a.openOrCreate(jid, name, true)
+		})
+	})
 }
 
 type pollData struct {

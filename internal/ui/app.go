@@ -66,11 +66,12 @@ type Options struct {
 
 // App guarda o estado global da interface.
 type App struct {
-	o   Options
-	st  model.Store
-	be  model.Backend
-	app *gtk.Application
-	win *gtk.ApplicationWindow
+	lidWait map[string][]string // grupo → mensagens à espera do dono de uma marcação (nil = já consultado)
+	o       Options
+	st      model.Store
+	be      model.Backend
+	app     *gtk.Application
+	win     *gtk.ApplicationWindow
 
 	root      *gtk.Overlay
 	mainStack *gtk.Stack // loading | qr | main

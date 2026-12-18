@@ -428,6 +428,11 @@ func convertContent(msg *waE2E.Message, m *model.Message, r resolver) bool {
 			m.Text += "\n" + x.GetCaption()
 		}
 		m.Thumb = smallThumb(x.GetJPEGThumbnail())
+		// o cartão do convite: sem o código não dá para entrar no grupo
+		m.Extra = mustJSON(map[string]any{"invite": map[string]any{
+			"group": x.GetGroupJID(), "code": x.GetInviteCode(), "exp": x.GetInviteExpiration(),
+			"name": x.GetGroupName(), "caption": x.GetCaption(),
+		}})
 	case msg.GetEventMessage() != nil:
 		e := eventInfoOf(msg.GetEventMessage()) // eventmsg.go
 		m.Type, m.Text, m.Extra = model.TypeEvent, e.Name, e.JSON()

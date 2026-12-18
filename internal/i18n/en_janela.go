@@ -178,6 +178,9 @@ func init() {
 			"Cole o link de convite que você recebeu (https://chat.whatsapp.com/…).": "Paste the invite link you received (https://chat.whatsapp.com/…).",
 			"Link de convite":                  "Invite link",
 			"Entrar no grupo":                  "Join group",
+			"Convite de grupo":                 "Group invite",
+			"Convite expirado":                 "Invite expired",
+			"convite inválido":                 "invalid invite",
 			"O número %s não está no WhatsApp": "The number %s isn't on WhatsApp",
 
 			// pareamento

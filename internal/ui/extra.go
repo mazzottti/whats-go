@@ -15,22 +15,31 @@ import (
 // msgExtra junta os campos conhecidos de Message.Extra. JSON inválido ou campos de
 // tipo errado resultam em zero (nunca em pânico).
 type msgExtra struct {
-	Link     *linkInfo `json:"link"`
-	Animated bool      `json:"animated"`
-	Lottie   bool      `json:"lottie"`
-	Sound    bool      `json:"sound"` // figurinha com som (tocado só com clique)
-	Pending  bool      `json:"pending"`
-	Live     bool      `json:"live"`
-	Lat      float64   `json:"lat"`
-	Lng      float64   `json:"lng"`
-	Name     string    `json:"name"`
-	Address  string    `json:"address"`
+	Link     *linkInfo   `json:"link"`
+	Invite   *inviteInfo `json:"invite"` // convite de grupo recebido por mensagem
+	Animated bool        `json:"animated"`
+	Lottie   bool        `json:"lottie"`
+	Sound    bool        `json:"sound"` // figurinha com som (tocado só com clique)
+	Pending  bool        `json:"pending"`
+	Live     bool        `json:"live"`
+	Lat      float64     `json:"lat"`
+	Lng      float64     `json:"lng"`
+	Name     string      `json:"name"`
+	Address  string      `json:"address"`
 }
 
 type linkInfo struct {
 	URL   string `json:"url"`
 	Title string `json:"title"`
 	Desc  string `json:"desc"`
+}
+
+type inviteInfo struct {
+	Group   string `json:"group"`
+	Code    string `json:"code"`
+	Exp     int64  `json:"exp"` // Unix; 0 = sem prazo
+	Name    string `json:"name"`
+	Caption string `json:"caption"`
 }
 
 func parseExtra(s string) msgExtra {
@@ -59,6 +68,9 @@ func parseExtra(s string) msgExtra {
 func mergeExtra(dst, src *msgExtra) {
 	if src.Link != nil {
 		dst.Link = src.Link
+	}
+	if src.Invite != nil {
+		dst.Invite = src.Invite
 	}
 	dst.Animated = dst.Animated || src.Animated
 	dst.Lottie = dst.Lottie || src.Lottie

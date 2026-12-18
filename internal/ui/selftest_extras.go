@@ -253,6 +253,50 @@ func (t *uiTest) extras(active *bool) {
 	})
 	t.noError("entrar pelo link")
 
+	// --- convite de grupo recebido por mensagem -------------------------------------------
+	var inv *model.Message
+	linked := ""
+	t.do("convite de grupo: cartão com botão de entrar", func() {
+		linked = cv.jid
+		inv = t.find(model.TypeText, func(m *model.Message) bool { return strings.Contains(m.Extra, `"invite"`) })
+		t.ok(inv != nil, "a demonstração não tem mensagem de convite de grupo")
+		if inv != nil {
+			a.openChat(inv.ChatJID, inv)
+		}
+	})
+	t.wait("o convite não apareceu na conversa", 3000, func() bool {
+		return inv != nil && cv.byID[inv.ID] != nil && !cv.loading
+	})
+	t.do("", func() {
+		b := findButton(cv.byID[inv.ID].bubble, "Entrar no grupo")
+		t.ok(b != nil && b.Sensitive(), "o convite não mostra o botão de entrar")
+		if b != nil {
+			b.Emit("clicked") // direto: Activate espera a animação e o balão pode ser redesenhado antes
+		}
+	})
+	t.wait("aceitar o convite não abriu o grupo", 3000, func() bool {
+		return strings.HasSuffix(cv.jid, "@g.us") && cv.jid != inv.ChatJID && cv.jid != linked
+	})
+	t.noError("convite de grupo")
+
+	// --- marcação por identificador oculto: o nome chega ao consultar o grupo ---------------
+	var hid *model.Message
+	t.do("marcação por identificador oculto mostra o nome", func() {
+		hid = t.find(model.TypeText, func(m *model.Message) bool { return len(m.Mentions) == 1 && m.Mentions[0] == "99887766554433@lid" })
+		t.ok(hid != nil, "a demonstração não tem marcação por identificador oculto")
+		if hid != nil {
+			a.openChat(hid.ChatJID, hid)
+		}
+	})
+	t.wait("a marcação continuou mostrando o identificador", 4000, func() bool {
+		if hid == nil || cv.byID[hid.ID] == nil {
+			return false
+		}
+		l := selectableLabel(cv.byID[hid.ID].bubble)
+		return l != nil && strings.Contains(l.Text(), "@Tiago Nunes") && !strings.Contains(l.Text(), "99887766554433")
+	})
+	t.noError("marcação por identificador oculto")
+
 	// --- contato: temporizador, bloquear ------------------------------------------------
 	var rj string
 	t.do("contato: dados, bloquear, desbloquear", func() {

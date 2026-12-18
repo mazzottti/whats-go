@@ -73,6 +73,9 @@ type Extras interface {
 	UpdateParticipants(ctx context.Context, jid string, participants []string, action string) error
 	GroupInviteLink(ctx context.Context, jid string, reset bool) (string, error)
 	JoinGroupLink(ctx context.Context, link string) (jid string, err error)
+	// JoinGroupInvite aceita o convite recebido numa mensagem (não é o link): grupo, quem
+	// convidou, código e validade (Unix, 0 = sem prazo) vêm da própria mensagem.
+	JoinGroupInvite(ctx context.Context, group, inviter, code string, expiration int64) (jid string, err error)
 	// SetGroupSettings: ponteiros nulos não alteram. announce = só admins enviam; locked = só admins editam dados.
 	SetGroupSettings(ctx context.Context, jid string, announce, locked *bool) error
 

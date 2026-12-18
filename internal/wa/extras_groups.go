@@ -311,6 +311,34 @@ func (c *Client) JoinGroupLink(ctx context.Context, link string) (string, error)
 	if err != nil {
 		return "", ptErr("entrando no grupo", err)
 	}
+	return c.joined(j, name), nil
+}
+
+// JoinGroupInvite aceita o convite recebido numa mensagem e devolve o JID do grupo.
+func (c *Client) JoinGroupInvite(ctx context.Context, group, inviter, code string, expiration int64) (string, error) {
+	j, err := types.ParseJID(group)
+	by, err2 := types.ParseJID(inviter)
+	if err != nil || err2 != nil || j.Server != types.GroupServer || code == "" {
+		return "", errors.New(i18n.T("convite inválido"))
+	}
+	cli, err := c.readyWA()
+	if err != nil {
+		return "", err
+	}
+	ctx, cancel := c.ctxOp(ctx, 60*time.Second)
+	defer cancel()
+	name := ""
+	if gi, err := cli.GetGroupInfoFromInvite(ctx, j, by, code, expiration); err == nil && gi != nil {
+		name = gi.Name
+	}
+	if err := cli.JoinGroupWithInvite(ctx, j, by, code, expiration); err != nil {
+		return "", ptErr("entrando no grupo", err)
+	}
+	return c.joined(j, name), nil
+}
+
+// joined registra a conversa do grupo em que a conta acabou de entrar.
+func (c *Client) joined(j types.JID, name string) string {
 	jid := j.String()
 	if err := c.store.EnsureChat(jid, name, true); err != nil {
 		c.log.Warnf("EnsureChat %s: %v", jid, err)
@@ -321,7 +349,7 @@ func (c *Client) JoinGroupLink(ctx context.Context, link string) (string, error)
 		go c.fetchGroupName(j)
 	}
 	c.emit(evChat(jid))
-	return jid, nil
+	return jid
 }
 
 // SetGroupSettings: announce = só admins enviam; locked = só admins editam os dados.
