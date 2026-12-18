@@ -260,7 +260,11 @@ func (cv *chatView) mentionName(m *model.Message) func(string) string {
 				if j == cv.a.be.SelfJID() {
 					return i18n.T("Você")
 				}
-				return cv.a.senderName(j, "")
+				n := cv.a.senderName(j, "")
+				if strings.HasSuffix(j, "@lid") && strings.TrimPrefix(n, "+") == num {
+					cv.learnMentions(m.ID)
+				}
+				return n
 			}
 		}
 		if num+"@s.whatsapp.net" == cv.a.be.SelfJID() {
@@ -274,6 +278,44 @@ func (cv *chatView) mentionName(m *model.Message) func(string) string {
 		}
 		return ""
 	}
+}
+
+// learnMentions trata a marcação feita por identificador oculto (LID) que o app ainda não
+// sabe de quem é: pede ao servidor os participantes do grupo, que trazem essa correspondência,
+// e redesenha as mensagens que ficaram com o número. Uma vez por grupo a cada sessão.
+func (cv *chatView) learnMentions(id string) {
+	a, jid := cv.a, cv.jid
+	wait, asked := a.lidWait[jid]
+	if !isGroupJID(jid) || (asked && wait == nil) {
+		return
+	}
+	if a.lidWait == nil {
+		a.lidWait = map[string][]string{}
+	}
+	a.lidWait[jid] = append(wait, id)
+	if asked {
+		return
+	}
+	inBackground(func() (*model.GroupInfo, error) {
+		ctx, cancel := a.opCtx(30 * time.Second)
+		defer cancel()
+		return a.be.GroupInfo(ctx, jid)
+	}, func(_ *model.GroupInfo, err error) {
+		ids := a.lidWait[jid]
+		if err != nil {
+			delete(a.lidWait, jid) // sem conexão: tenta de novo na próxima vez
+			return
+		}
+		a.lidWait[jid] = nil
+		if cv.jid != jid {
+			return
+		}
+		for _, id := range ids {
+			if i := cv.indexOf(id); i >= 0 {
+				cv.rebuild(i)
+			}
+		}
+	})
 }
 
 // textWithMeta sobrepõe o rodapé no canto inferior direito do texto. Texto muito

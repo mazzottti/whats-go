@@ -619,6 +619,11 @@ func inviteCode(link string) (string, error) {
 	return s, nil
 }
 
+// JoinGroupInvite: o convite por mensagem segue a mesma regra do link.
+func (b *Backend) JoinGroupInvite(ctx context.Context, group, inviter, code string, expiration int64) (string, error) {
+	return b.JoinGroupLink(ctx, code)
+}
+
 // JoinGroupLink: um convite conhecido volta ao grupo; qualquer outro código válido cria
 // um grupo fictício "Clube do Livro".
 func (b *Backend) JoinGroupLink(ctx context.Context, link string) (string, error) {

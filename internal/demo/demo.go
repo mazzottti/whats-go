@@ -754,6 +754,13 @@ func (b *Backend) Avatar(ctx context.Context, jid string) (string, error) {
 	return b.avatars[jid], nil
 }
 
+// hiddenJID é um participante marcado pelo identificador oculto (LID), cujo nome o app só
+// descobre ao consultar o grupo.
+const (
+	hiddenJID  = "99887766554433@lid"
+	hiddenName = "Tiago Nunes"
+)
+
 func (b *Backend) GroupInfo(ctx context.Context, jid string) (*model.GroupInfo, error) {
 	if err := b.check("group"); err != nil {
 		return nil, err
@@ -764,6 +771,7 @@ func (b *Backend) GroupInfo(ctx context.Context, jid string) (*model.GroupInfo, 
 	if g == nil {
 		return nil, errors.New("grupo não encontrado")
 	}
+	b.names[hiddenJID] = hiddenName // como no servidor: os participantes revelam o dono do identificador
 	return &model.GroupInfo{JID: jid, Name: g.name, Topic: g.topic,
 		Participants: append([]model.Participant(nil), g.members...)}, nil
 }

@@ -39,6 +39,19 @@ func selectableLabel(w gtk.Widgetter) *gtk.Label {
 	return nil
 }
 
+// findButton acha, dentro de w, o botão com este texto.
+func findButton(w gtk.Widgetter, text string) *gtk.Button {
+	if b, ok := w.(*gtk.Button); ok && b.Label() == text {
+		return b
+	}
+	for c := gtk.BaseWidget(w).FirstChild(); c != nil; c = gtk.BaseWidget(c).NextSibling() {
+		if b := findButton(c, text); b != nil {
+			return b
+		}
+	}
+	return nil
+}
+
 // uiHooks são os ganchos de teste do backend demo (internal/demo).
 type uiHooks interface {
 	FailNext(op string, err error)

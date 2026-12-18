@@ -353,6 +353,11 @@ func (s *seeder) longChat(jid string, members []*person) []*model.Message {
 	loc.Thumb = encJPEG(mapImage(96, 96, 3), 60)
 	ct := add(s.msg(jid, mae, at(5), model.TypeContact, ""))
 	ct.Extra = extraJSON(map[string]any{"contacts": []map[string]string{{"name": "Dr. Ricardo Alves (dentista)", "vcard": "BEGIN:VCARD\nVERSION:3.0\nFN:Dr. Ricardo Alves\nTEL;type=CELL:+55 11 98765-0015\nEND:VCARD"}}})
+	hid := add(s.msg(jid, mae, at(6), model.TypeText, "@99887766554433 confirma o horário?"))
+	hid.Mentions = []string{hiddenJID}
+	inv := add(s.msg(jid, mae, at(7), model.TypeText, "Convite para o grupo “Clube do Livro 📚”\nVem ler com a gente"))
+	inv.Extra = extraJSON(map[string]any{"invite": map[string]any{"group": "120363777000000001@g.us", "code": "ConviteDoClubeDoLivro01",
+		"name": "Clube do Livro 📚", "caption": "Vem ler com a gente"}})
 	poll := add(s.msg(jid, carla, at(8), model.TypePoll, "Onde vamos almoçar no domingo?"))
 	poll.Extra = extraJSON(map[string]any{"max": 1, "options": []map[string]any{
 		{"name": "Casa da vó 🏡", "voters": []string{mae.jid, vo.jid, pai.jid}},
