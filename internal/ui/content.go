@@ -923,8 +923,17 @@ func (cv *chatView) transcribe(r *msgRow) {
 	inBackground(func() (string, error) {
 		ctx, cancel := context.WithTimeout(a.ctx, 5*time.Minute)
 		defer cancel()
-		return a.be.Transcribe(ctx, chat, id)
+		text, err := a.be.Transcribe(ctx, chat, id)
+		if err != nil && a.upd.modelMissing() {
+			err = errNoSpeechModel
+		}
+		return text, err
 	}, func(text string, err error) {
+		if err == errNoSpeechModel {
+			cv.setTranscribing(chat, id, false)
+			a.upd.offerModel()
+			return
+		}
 		if err != nil {
 			a.toast.show(fmt.Sprintf(i18n.T("Não foi possível transcrever: %s"), err.Error()))
 			cv.setTranscribing(chat, id, false)

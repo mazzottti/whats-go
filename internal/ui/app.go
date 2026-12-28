@@ -36,6 +36,8 @@ type Options struct {
 	Backend model.Backend
 	Media   Media            // pode ser nil (sem áudio)
 	Tools   model.MediaTools // pode ser nil (sem conversões)
+	// Updater consulta e instala versões novas (update.go); nil esconde o recurso.
+	Updater model.Updater
 	// OnActive é chamado quando a janela ganha ou perde o foco (presença online). Pode ser nil.
 	OnActive func(active bool)
 
@@ -129,6 +131,7 @@ type App struct {
 	trQueue    []trJob            // transcrição automática (uma por vez)
 	trRunning  bool
 	statusT    coreglib.SourceHandle
+	upd        *updates // atualização pelo app (update.go); nil sem Options.Updater
 }
 
 var registered *gtk.Application
@@ -200,6 +203,7 @@ func (a *App) activate() {
 	a.avatars = newAvatarCache(64)
 	a.notifier = a.sendNotification
 	a.buildWindow()
+	a.setUpdater(a.o.Updater)
 	a.theme.mark()
 	a.installActions()
 
@@ -211,6 +215,7 @@ func (a *App) activate() {
 	}
 	a.sidebar.reload()
 	a.win.Present()
+	a.upd.start()
 
 	if a.o.OpenChat != "" {
 		jid := a.o.OpenChat
@@ -378,6 +383,9 @@ func (a *App) updateNarrow() {
 func (a *App) onActiveChanged(active bool) {
 	if a.o.OnActive != nil {
 		a.o.OnActive(active)
+	}
+	if active {
+		a.upd.auto()
 	}
 	if !active || a.chat.jid == "" {
 		return

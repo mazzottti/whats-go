@@ -140,6 +140,7 @@ func (c *Client) ensureChat(jid string) *model.Chat {
 	if err := c.store.EnsureChat(jid, name, isGroup); err != nil {
 		c.log.Warnf("EnsureChat %s: %v", jid, err)
 	}
+	c.refreshChatName(jid) // o nome pode ter chegado (em paralelo) antes de a conversa existir
 	ch, _ = c.store.Chat(jid)
 	return ch
 }

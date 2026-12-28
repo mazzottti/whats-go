@@ -178,6 +178,7 @@ func (c *Client) importConversation(cli *whatsmeow.Client, conv *waHistorySync.C
 		if isGroup && name != "" {
 			c.names.Delete(jid)
 		}
+		c.refreshChatName(jid) // o nome pode ter chegado (em paralelo) antes de a conversa existir
 		ensured = true
 		return true
 	}

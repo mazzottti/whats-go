@@ -51,6 +51,7 @@ func (s *settingsUI) buildLanguage(a *App) gtk.Widgetter {
 	s.askRestart(cur)
 
 	box.Append(label(i18n.T("Transcrição de áudios"), "set-group"))
+	s.buildModel(a, box)
 	s.lang = dropDown(langChoices, a.setting(model.SetWhisperLang, "auto"))
 	box.Append(settingRow(i18n.T("Idioma falado"), i18n.T("Automático descobre o idioma de cada áudio."), s.lang))
 	s.bindDrop(a, s.lang, langChoices, model.SetWhisperLang, nil)

@@ -19,7 +19,8 @@ type callInfo struct {
 	group bool
 }
 
-// handleEvent recebe todos os eventos da whatsmeow (em sequência, na goroutine da lib).
+// handleEvent recebe todos os eventos da whatsmeow (a maioria em sequência; histórico,
+// push name e nome comercial chegam em paralelo, de outras goroutines da lib).
 func (c *Client) handleEvent(raw any) {
 	defer func() {
 		if r := recover(); r != nil {

@@ -274,6 +274,8 @@ func (a *App) shotDialog(name string) {
 		}
 	case "event-new", "event-invalid", "event-replies":
 		a.shotEvent(name) // events.go
+	case "update", "update-progress", "update-install", "update-error", "update-nopkg", "update-about", "update-latest", "update-model":
+		a.shotUpdate(name)
 	default:
 		if sec, ok := strings.CutPrefix(name, "settings"); ok {
 			a.showSettings(strings.TrimPrefix(sec, "-"))
@@ -324,4 +326,34 @@ func (a *App) saveScreenshot(path string) error {
 		return errors.New("janela sem tamanho")
 	}
 	return renderWidgetPNG(objPtr(a.win), w, h, path)
+}
+
+// shotUpdate mostra a atualização pelo app com o atualizador falso do demo: a faixa ("update"),
+// as fases e a falha dela, a seção Sobre e a oferta do modelo de transcrição.
+func (a *App) shotUpdate(name string) {
+	h := a.demoUpdater()
+	if h == nil {
+		return
+	}
+	if name != "update-latest" {
+		h.SetNext(demoUpdate)
+	}
+	h.SetCanInstall(name != "update-nopkg")
+	h.SetModel(name != "update-model")
+	a.setUpdater(h)
+	u := a.upd
+	u.check(true)
+	h.Hold(name == "update-progress")
+	if name == "update-error" {
+		h.FailNext("install", errors.New("falha de rede"))
+	}
+	switch name {
+	case "update-about", "update-latest":
+		a.showSettings("about")
+	case "update-model":
+		a.showSettings("chats")
+	case "update-progress", "update-install", "update-error":
+		u.restart = func() {}
+		coreglib.TimeoutAdd(400, u.install)
+	}
 }

@@ -1042,6 +1042,9 @@ func (a *App) startSelfTestUI() {
 	// --- visualização única (selftest_unica.go) ----------------------------------
 	t.unica()
 
+	// --- atualização pelo app (selftest_atualiza.go) -------------------------------
+	t.atualiza()
+
 	// --- vazamentos e encerramento --------------------------------------------
 	t.do("logout: volta ao QR e fecha a conversa", func() {
 		h.Inject(model.EvConn{State: model.ConnLoggedOut})

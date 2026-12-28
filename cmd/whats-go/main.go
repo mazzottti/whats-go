@@ -20,10 +20,11 @@ import (
 	"whats-go/internal/model"
 	"whats-go/internal/store"
 	"whats-go/internal/ui"
+	"whats-go/internal/update"
 )
 
 // version é definida no empacotamento (-ldflags "-X main.version=...").
-var version = "1.2.0-dev"
+var version = "1.3.0-dev"
 
 func main() {
 	env := os.Environ() // antes de o app acrescentar as suas variáveis
@@ -42,6 +43,10 @@ func run() int {
 	if len(os.Args) == 4 && os.Args[1] == anim.ChildArg {
 		return anim.ChildMain(os.Args[2], os.Args[3])
 	}
+	// auxiliar da atualização, chamado pelo pkexec como administrador: também sai antes do GTK
+	if len(os.Args) > 1 && os.Args[1] == update.ArgAuxiliar {
+		return update.Auxiliar(version, os.Args[2:], os.Stderr)
+	}
 	var (
 		demoMode  = flag.Bool("demo", false, "dados fictícios, sem rede (store em diretório temporário)")
 		demoState = flag.String("demo-state", "", "estado simulado no demo: qr, syncing, reconnecting")
@@ -54,13 +59,16 @@ func run() int {
 		selfTest  = flag.Bool("selftest", false, "autoteste: percorre conversas, rola, envia e mede RSS (requer --demo)")
 		selfTestU = flag.Bool("selftest-ui", false, "autoteste funcional: executa cada ação da interface e confere o efeito (requer --demo)")
 		langFlag  = flag.String("lang", "", "idioma da interface nesta execução: pt ou en")
+		checkUpd  = flag.Bool("check-update", false, "procura versão nova, mostra o resultado e sai")
+		selfUpd   = flag.Bool("self-update", false, "baixa e instala a versão nova, se houver, e sai")
+		helperUpd = flag.Bool(strings.TrimLeft(update.ArgAuxiliar, "-"), false, "uso interno do atualizador: confere e instala, como administrador, os pacotes que o app baixou")
 		size      = flag.String("size", "", "tamanho da janela LARGURAxALTURA (ex.: 1280x800)")
 		search    = flag.String("shot-search", "", "captura: texto na busca")
 		info      = flag.Bool("shot-info", false, "captura: abre o painel de informações")
 		scrollUp  = flag.Int("shot-scroll-up", 0, "captura: páginas a rolar para cima")
 		menu      = flag.Bool("shot-menu", false, "captura: abre o menu de contexto de uma mensagem")
 		archived  = flag.Bool("shot-archived", false, "captura: mostra as arquivadas")
-		dialog    = flag.String("shot-dialog", "", "captura: badges, goto-<tipo>, forward, newchat, starred, attach, reply, record, emoji, stickers[-recent|-fav|-top|-recv], typing, viewer, settings[-seção], profile, attach-multi, newgroup, newgroup-name, join, status, status-view, status-text, invite, pair-phone, pair-code, link, history[-loading|-loaded], tasks, tasks-add, tasks-due, tasks-attach, note, note-edit, event-new, event-invalid, event-replies")
+		dialog    = flag.String("shot-dialog", "", "captura: badges, goto-<tipo>, forward, newchat, starred, attach, reply, record, emoji, stickers[-recent|-fav|-top|-recv], typing, viewer, settings[-seção], profile, attach-multi, update[-progress|-install|-error|-nopkg|-about|-latest|-model], newgroup, newgroup-name, join, status, status-view, status-text, invite, pair-phone, pair-code, link, history[-loading|-loaded], tasks, tasks-add, tasks-due, tasks-attach, note, note-edit, event-new, event-invalid, event-replies")
 	)
 	simMode := takeFlag("simulate") // oculta: conjunto real sem rede (simulate.go)
 	// oculta: teste de regressão de memória por DURAÇÃO (ex.: --simulate --stress=5m; ui/stress.go)
@@ -70,6 +78,12 @@ func run() int {
 		*langFlag = i18n.PT // o autoteste confere os textos em português
 	}
 	i18n.Set(*langFlag)
+	if *helperUpd { // só vale como primeiro argumento
+		return update.Auxiliar(version, nil, os.Stderr)
+	}
+	if *checkUpd || *selfUpd {
+		return runUpdate(newUpdater(), *selfUpd)
+	}
 
 	// teto de memória do Go (o usuário pode sobrescrever com GOMEMLIMIT)
 	if os.Getenv("GOMEMLIMIT") == "" {
@@ -138,7 +152,7 @@ func run() int {
 		be := demo.NewWithOptions(st, demo.Options{
 			State: *demoState, MediaDir: filepath.Join(tmp, "media"), Live: !quiet, Quiet: quiet,
 		})
-		o.Store, o.Backend = st, be
+		o.Store, o.Backend, o.Updater = st, be, be.Updater()
 		o.Media = demo.NewMedia(filepath.Join(tmp, "gravacoes"))
 		return ui.Run(o)
 	}
@@ -157,6 +171,7 @@ func run() int {
 		i18n.Set(v)
 	}
 	o.Store, o.Backend, o.Media, o.Tools, o.OnActive = rb.st, rb.wa, rb, rb.tools, rb.wa.SetActive
+	o.Updater = newUpdater()
 	return ui.Run(o)
 }
 
