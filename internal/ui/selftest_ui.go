@@ -554,6 +554,9 @@ func (a *App) startSelfTestUI() {
 	})
 	t.noError("anexos")
 
+	// --- vários arquivos de uma vez e visualização única ----------------------
+	t.envio()
+
 	// --- voz: gravar, enviar, tocar, pausar, velocidade, transcrever ----------
 	t.do("gravar voz", func() { c.startRecording() })
 	t.add(1300, func() {
@@ -1035,6 +1038,9 @@ func (a *App) startSelfTestUI() {
 	t.events()
 	// --- etiquetas das conversas ------------------------------------------------
 	t.labels()
+
+	// --- visualização única (selftest_unica.go) ----------------------------------
+	t.unica()
 
 	// --- vazamentos e encerramento --------------------------------------------
 	t.do("logout: volta ao QR e fecha a conversa", func() {

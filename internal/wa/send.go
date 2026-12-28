@@ -256,6 +256,9 @@ func (c *Client) SendMedia(chatJID, path string, kind model.MsgType, caption str
 	if uploadType(kind) == "" {
 		return fmt.Errorf(i18n.T("tipo de mídia não suportado: %s"), kind)
 	}
+	if o.ViewOnce && kind != model.TypeImage && kind != model.TypeVideo {
+		return errors.New(i18n.T("visualização única só vale para foto ou vídeo"))
+	}
 	st, err := os.Stat(path)
 	if err != nil {
 		return err
@@ -266,7 +269,9 @@ func (c *Client) SendMedia(chatJID, path string, kind model.MsgType, caption str
 	if kind == model.TypeVoice || kind == model.TypeSticker {
 		m.Text = ""
 	}
-	if c.media != nil && (kind == model.TypeImage || kind == model.TypeVideo || kind == model.TypeGIF || kind == model.TypeSticker) {
+	m.ViewOnce = o.ViewOnce
+	// visualização única: sem miniatura (nem no proto, nem no banco)
+	if c.media != nil && !o.ViewOnce && (kind == model.TypeImage || kind == model.TypeVideo || kind == model.TypeGIF || kind == model.TypeSticker) {
 		if th, err := c.media.Thumbnail(path); err == nil {
 			m.Thumb = smallThumb(th)
 		}
@@ -275,10 +280,54 @@ func (c *Client) SendMedia(chatJID, path string, kind model.MsgType, caption str
 		return err
 	}
 	msg, err := c.prepareMedia(cli, m, ci)
+	if o.ViewOnce {
+		c.forgetViewOnceMedia(m, path)
+		msg = viewOnceMessage(msg)
+	}
 	if err != nil {
 		return c.setSendResult(m, err)
 	}
 	return c.sendStored(cli, chat, m, msg)
+}
+
+// forgetViewOnceMedia tira da mensagem de visualização única tudo que permitiria vê-la de
+// novo: caminho, miniatura e dados para baixar. O convertido (vídeo que virou MP4 no cache)
+// é apagado; o arquivo escolhido pelo usuário (orig) fica onde está.
+func (c *Client) forgetViewOnceMedia(m *model.Message, orig string) {
+	if m.MediaPath != "" && m.MediaPath != orig {
+		_ = os.Remove(m.MediaPath)
+	}
+	m.MediaPath, m.Thumb, m.MediaMeta = "", nil, nil
+	if err := c.store.UpdateMessage(m); err != nil {
+		c.log.Warnf("UpdateMessage %s: %v", m.ID, err)
+	}
+	c.emit(evChanged(m.ChatJID, m.ID))
+}
+
+// viewOnceMessage marca a foto ou o vídeo como visualização única do jeito que os celulares
+// mandam: viewOnce no próprio conteúdo e o conteúdo dentro de ViewOnceMessageV2. Outros
+// conteúdos (e nil) voltam como estão.
+func viewOnceMessage(msg *waE2E.Message) *waE2E.Message {
+	switch {
+	case msg.GetImageMessage() != nil:
+		msg.ImageMessage.ViewOnce = proto.Bool(true)
+	case msg.GetVideoMessage() != nil:
+		msg.VideoMessage.ViewOnce = proto.Bool(true)
+	default:
+		return msg
+	}
+	return &waE2E.Message{ViewOnceMessageV2: &waE2E.FutureProofMessage{Message: msg}}
+}
+
+// viewOnceInner devolve o conteúdo de dentro do invólucro de visualização única (nil se a
+// mensagem não tem nenhum).
+func viewOnceInner(msg *waE2E.Message) *waE2E.Message {
+	for _, w := range []*waE2E.FutureProofMessage{msg.GetViewOnceMessage(), msg.GetViewOnceMessageV2(), msg.GetViewOnceMessageV2Extension()} {
+		if in := w.GetMessage(); in != nil {
+			return in
+		}
+	}
+	return nil
 }
 
 // prepareMedia converte (se preciso), faz upload em streaming e monta o proto.

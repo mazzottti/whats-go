@@ -159,7 +159,7 @@ func TestConvertImageViewOnce(t *testing.T) {
 	if m.Type != model.TypeImage || m.Text != "legenda" || m.Width != 800 || m.Height != 600 || m.FileSize != 12345 || m.Mime != "image/jpeg" {
 		t.Fatalf("imagem: %+v", m)
 	}
-	if !m.ViewOnce || len(m.Thumb) != 2 {
+	if !m.ViewOnce || m.Thumb != nil { // visualização única não guarda miniatura
 		t.Fatalf("view once/thumb: %v %v", m.ViewOnce, m.Thumb)
 	}
 	meta, err := decodeMeta(m.MediaMeta)

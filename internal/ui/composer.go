@@ -648,16 +648,37 @@ func (c *composer) pickFile(title string, mimes []string, kind string) {
 		return
 	}
 	jid := c.jid
-	c.a.chooseFile(title, mimes, func(path string) {
+	c.a.chooseFiles(title, mimes, func(paths []string) {
 		if jid == c.jid {
-			c.attachFile(path, model.MsgType(kind), false)
+			c.attachFiles(paths, model.MsgType(kind))
 		}
 	})
 }
 
-// chooseFile abre o seletor de arquivo (com filtro de tipos MIME, se houver) e chama fn
-// com o caminho escolhido; cancelar não chama nada (compositor e anotações das tarefas).
-func (a *App) chooseFile(title string, mimes []string, fn func(path string)) {
+// chooseFiles é o chooseFile com escolha de vários arquivos (anexos da conversa).
+func (a *App) chooseFiles(title string, mimes []string, fn func(paths []string)) {
+	d := fileDialog(title, mimes)
+	d.OpenMultiple(context.Background(), &a.win.Window, func(res gio.AsyncResulter) {
+		list, err := d.OpenMultipleFinish(res)
+		if err != nil || list == nil {
+			return
+		}
+		var paths []string
+		for i := uint(0); i < list.NItems(); i++ {
+			if o := list.Item(i); o != nil {
+				if p := (&gio.File{Object: o}).Path(); p != "" {
+					paths = append(paths, p)
+				}
+			}
+		}
+		if len(paths) > 0 {
+			fn(paths)
+		}
+	})
+}
+
+// fileDialog monta o seletor de arquivo com o filtro de tipos MIME, se houver.
+func fileDialog(title string, mimes []string) *gtk.FileDialog {
 	d := gtk.NewFileDialog()
 	d.SetTitle(title)
 	if len(mimes) > 0 {
@@ -668,6 +689,13 @@ func (a *App) chooseFile(title string, mimes []string, fn func(path string)) {
 		}
 		d.SetDefaultFilter(f)
 	}
+	return d
+}
+
+// chooseFile abre o seletor de arquivo (com filtro de tipos MIME, se houver) e chama fn
+// com o caminho escolhido; cancelar não chama nada (compositor e anotações das tarefas).
+func (a *App) chooseFile(title string, mimes []string, fn func(path string)) {
+	d := fileDialog(title, mimes)
 	d.Open(context.Background(), &a.win.Window, func(res gio.AsyncResulter) {
 		if file, err := d.OpenFinish(res); err == nil && file != nil && file.Path() != "" {
 			fn(file.Path())
@@ -704,6 +732,26 @@ func (c *composer) attachFile(path string, kind model.MsgType, temp bool) *attac
 	return d
 }
 
+// attachFiles abre a pré-visualização de vários arquivos de uma vez (seletor, colar,
+// arrastar). kind "" deduz o tipo de cada um; temporários do app (colados) são apagados
+// depois do envio ou do cancelamento.
+func (c *composer) attachFiles(paths []string, kind model.MsgType) *attachDialog {
+	if len(paths) == 0 || c.jid == "" {
+		return nil
+	}
+	items := make([]*attachItem, 0, len(paths))
+	for _, p := range paths {
+		k := kind
+		if k == "" {
+			k = kindFor(p)
+		}
+		items = append(items, &attachItem{path: p, kind: k, temp: c.a.tempFiles[p]})
+	}
+	d := c.a.showAttachFiles(c.jid, items, c.replyTo)
+	c.cancelReply()
+	return d
+}
+
 // tmpDirForPaste: o tmp/ do cache de mídia (limpo por idade) ou o diretório temporário do app.
 func (a *App) tmpDirForPaste() string {
 	if t, ok := a.o.Tools.(interface{ TmpDir() string }); ok && a.o.Tools != nil {
@@ -716,23 +764,25 @@ func (a *App) tmpDirForPaste() string {
 	return a.tempDir()
 }
 
-// pasteTarget devolve quem recebe uma imagem colada agora: a anotação da tarefa aberta ou a
-// conversa (com pré-visualização); nil se não há nenhuma.
-func (a *App) pasteTarget() func(path string) {
+// pasteTarget devolve quem recebe o que foi colado agora: a anotação da tarefa aberta (só o
+// primeiro arquivo) ou a conversa (todos, com pré-visualização); nil se não há nenhuma.
+func (a *App) pasteTarget() func(paths []string) {
 	if u := a.dlg.tasks; u != nil && u.detail != nil {
-		return u.detail.attach
+		return func(paths []string) { u.detail.attach(paths[0]) }
 	}
 	c := a.chat.composer
 	jid := c.jid
 	if jid == "" {
 		return nil
 	}
-	return func(path string) {
+	return func(paths []string) {
 		if jid != c.jid {
-			a.dropTempFile(path)
+			for _, p := range paths {
+				a.dropTempFile(p)
+			}
 			return
 		}
-		c.attachFile(path, "", a.tempFiles[path])
+		c.attachFiles(paths, "")
 	}
 }
 
@@ -757,8 +807,8 @@ func (a *App) pasteFile() bool {
 		cb.ReadValueAsync(context.Background(), gdk.GTypeFileList, int(coreglib.PriorityDefault), func(res gio.AsyncResulter) {
 			v, err := cb.ReadValueFinish(res)
 			if err == nil {
-				if p := firstPath(v); p != "" {
-					to(p)
+				if ps := filePaths(v); len(ps) > 0 {
+					to(ps)
 					return
 				}
 			}
@@ -773,22 +823,23 @@ func (a *App) pasteFile() bool {
 			return
 		}
 		if p := a.saveTempTexture(gdk.BaseTexture(tex)); p != "" {
-			to(p)
+			to([]string{p})
 		}
 	})
 	return true
 }
 
-// firstPath é o caminho do primeiro arquivo local de um valor gdk.FileList ("" se nenhum).
-func firstPath(v *coreglib.Value) string {
+// filePaths são os caminhos dos arquivos locais de um valor gdk.FileList, na ordem.
+func filePaths(v *coreglib.Value) []string {
+	var out []string
 	if fl, ok := v.GoValue().(*gdk.FileList); ok && fl != nil {
 		for _, f := range fl.Files() {
 			if p := f.Path(); p != "" {
-				return p
+				out = append(out, p)
 			}
 		}
 	}
-	return ""
+	return out
 }
 
 // saveTempTexture grava a textura colada como PNG temporário (registrado em a.tempFiles,

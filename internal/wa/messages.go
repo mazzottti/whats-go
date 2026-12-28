@@ -294,6 +294,12 @@ func (c *Client) applyPollVote(chat, target, voter string, hashes [][]byte, noti
 func (c *Client) onReceipt(evt *events.Receipt) {
 	chat, _ := chatAndSender(&types.MessageInfo{MessageSource: evt.MessageSource}, c)
 	chatJID := chat.String()
+	if evt.IsFromMe && (evt.Type == types.ReceiptTypePlayed || evt.Type == types.ReceiptTypePlayedSelf) {
+		c.viewOnceOpenedElsewhere(chatJID, evt.MessageIDs) // abri a visualização única no celular
+		if evt.Type == types.ReceiptTypePlayedSelf {
+			return
+		}
+	}
 	var st model.Status
 	switch evt.Type {
 	case types.ReceiptTypeDelivered:

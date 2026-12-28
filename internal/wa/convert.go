@@ -161,6 +161,9 @@ func convertEvent(evt *events.Message, r resolver) parsed {
 	if evt.IsViewOnce {
 		m.ViewOnce = true
 	}
+	if m.ViewOnce {
+		m.Thumb = nil // a visualização única não tem prévia em lugar nenhum (lista, citação, notificação)
+	}
 	if evt.IsLottieSticker && m.Type == model.TypeSticker {
 		m.Extra = stickerExtra(true, true, strings.Contains(m.Extra, `"sound":true`))
 	}
@@ -232,6 +235,9 @@ func keySender(key *waCommon.MessageKey, chatJID string, r resolver) string {
 // contextOf devolve o ContextInfo do conteúdo principal da mensagem.
 func contextOf(msg *waE2E.Message) *waE2E.ContextInfo {
 	type withCtx interface{ GetContextInfo() *waE2E.ContextInfo }
+	if in := viewOnceInner(msg); in != nil { // enviada por nós (a recebida já vem desembrulhada)
+		msg = in
+	}
 	for _, x := range []withCtx{
 		msg.GetExtendedTextMessage(), msg.GetImageMessage(), msg.GetVideoMessage(), msg.GetAudioMessage(),
 		msg.GetDocumentMessage(), msg.GetStickerMessage(), msg.GetLocationMessage(), msg.GetLiveLocationMessage(),
@@ -532,12 +538,21 @@ func previewOf(msg *waE2E.Message) string {
 		return ""
 	}
 	var m model.Message
+	for _, w := range []*waE2E.FutureProofMessage{msg.GetViewOnceMessage(), msg.GetViewOnceMessageV2(), msg.GetViewOnceMessageV2Extension()} {
+		if w.GetMessage() != nil { // citação de uma visualização única
+			msg, m.ViewOnce = w.GetMessage(), true
+			break
+		}
+	}
 	convertContent(msg, &m, nopResolver{})
 	return previewText(&m)
 }
 
 // previewText resume uma mensagem do modelo em uma linha.
 func previewText(m *model.Message) string {
+	if m.IsViewOnceMedia() {
+		return model.ViewOnceLabel(m.Type) // sem a legenda: ela só aparece ao abrir
+	}
 	label := ""
 	switch m.Type {
 	case model.TypeImage:

@@ -294,6 +294,9 @@ type SendOpts struct {
 	// particular a uma mensagem de grupo); "" = a própria conversa
 	QuotedChat string
 	Mentions   []string // JIDs
+	// visualização única (só foto ou vídeo em SendMedia): a mensagem fica gravada com
+	// ViewOnce e sem a mídia (sem MediaPath, miniatura nem dados para baixar de novo)
+	ViewOnce bool
 }
 
 type Participant struct {

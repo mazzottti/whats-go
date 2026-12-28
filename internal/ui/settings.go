@@ -30,6 +30,7 @@ type settingsUI struct {
 	notify, notifyPrev, notifySound, enterSends *gtk.Switch
 	autoTrans, readRcpt                         *gtk.Switch
 	rejectCalls                                 *gtk.Switch // rejectcalls.go
+	voKeep                                      *gtk.Switch // viewonce.go
 	lang, autoDL, cache, spell                  *gtk.DropDown
 	priv                                        map[string]*gtk.DropDown
 	privBox, blockedBox                         *gtk.Box
@@ -524,6 +525,7 @@ func (s *settingsUI) buildPrivacy(a *App) gtk.Widgetter {
 		})
 	})
 	box.Append(s.privBox)
+	s.buildViewOnce(a, box) // viewonce.go: local, aparece sem esperar a privacidade da conta
 	box.Append(label(i18n.T("Contatos bloqueados"), "set-group"))
 	s.blockedBox = vbox(0)
 	box.Append(s.blockedBox)

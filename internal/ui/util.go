@@ -192,6 +192,9 @@ func hashIndex(s string, n int) int {
 
 // previewText resume uma mensagem (citações, notificações, busca).
 func previewText(m *model.Message) string {
+	if m.IsViewOnceMedia() {
+		return i18n.Stored(model.ViewOnceLabel(m.Type)) // sem legenda nem miniatura
+	}
 	switch m.Type {
 	case model.TypeImage:
 		return withCaption("📷 ", i18n.T("Foto"), m.Text)

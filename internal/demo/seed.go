@@ -161,6 +161,9 @@ func (s *seeder) run() error {
 		} else {
 			ms = s.smallChat(jid, isGroup, members, pl.n, s.now-pl.ago, pl.unread, pl.lastMine)
 		}
+		if pl.person == P(11) { // Thiago: visualização única (viewonce.go)
+			ms = append(ms, s.viewOnceChat(jid, pl.person, s.now-pl.ago)...)
+		}
 		if err := st.PutMessages(ms); err != nil {
 			return err
 		}

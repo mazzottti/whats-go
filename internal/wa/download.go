@@ -79,6 +79,9 @@ func (c *Client) DownloadMedia(ctx context.Context, chatJID, msgID string) (stri
 	if m == nil {
 		return "", errNotFound
 	}
+	if m.ViewOnceOpened() && !m.FromMe {
+		return "", errors.New(i18n.T("esta mensagem de visualização única já foi aberta"))
+	}
 	if m.MediaPath != "" && fileExists(m.MediaPath) {
 		if c.media != nil {
 			c.media.Touch(m.MediaPath)

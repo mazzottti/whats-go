@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ícone próprio do Whats-Go: visualização única (anel de 1 a 15 com o algarismo 1 no centro). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <path fill="#2e3436" fill-rule="evenodd" d="M8 1a7 7 0 1 1 0 14A7 7 0 0 1 8 1zm0 1.45a5.55 5.55 0 1 0 0 11.1 5.55 5.55 0 0 0 0-11.1z"/>
+  <path fill="#2e3436" d="M8.05 4.62a.75.75 0 0 1 1.1.66v5.47a.75.75 0 0 1-1.5 0V6.62l-.6.36a.75.75 0 1 1-.78-1.28z"/>
+</svg>

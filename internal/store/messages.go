@@ -33,6 +33,9 @@ func scanMessage(sc interface{ Scan(...any) error }) (model.Message, error) {
 	}
 	m.Type = model.MsgType(typ)
 	m.Status = model.Status(st)
+	if m.ViewOnce {
+		m.Thumb = nil // versões antigas gravavam a miniatura da visualização única: nenhuma tela a mostra
+	}
 	if mentions != "" {
 		_ = json.Unmarshal([]byte(mentions), &m.Mentions)
 	}

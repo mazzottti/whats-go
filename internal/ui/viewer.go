@@ -33,6 +33,8 @@ type viewer struct {
 	msg                *gtk.Label
 	retry              *gtk.Button
 	spin               *gtk.Spinner
+	saveB, openB       *gtk.Button
+	voPath             string // visualização única aberta uma vez: apagar ao sair (viewonce.go)
 
 	tex      *gdk.Texture
 	zoom     float64 // pedido; 1 = cabe na janela
@@ -104,12 +106,14 @@ func (v *viewer) build() {
 	head.Append(v.zoomL)
 	head.Append(iconButton("zoom-in-symbolic", i18n.T("Ampliar (+)"), func() { v.setZoom(v.zoom * 1.25) }))
 	head.Append(iconButton("zoom-fit-best-symbolic", i18n.T("Ajustar à janela (0)"), func() { v.setZoom(1) }))
-	head.Append(iconButton("document-save-as-symbolic", i18n.T("Salvar como… (Ctrl+S)"), v.save))
-	head.Append(iconButton("document-open-symbolic", i18n.T("Abrir com o aplicativo padrão"), func() {
-		if v.path != "" {
+	v.saveB = iconButton("document-save-as-symbolic", i18n.T("Salvar como… (Ctrl+S)"), v.save)
+	v.openB = iconButton("document-open-symbolic", i18n.T("Abrir com o aplicativo padrão"), func() {
+		if v.path != "" && !v.m.ViewOnce {
 			a.openExternal(v.path)
 		}
-	}))
+	})
+	head.Append(v.saveB)
+	head.Append(v.openB)
 	head.Append(iconButton("window-close-symbolic", i18n.T("Fechar (Esc)"), v.close))
 	box.Append(head)
 
@@ -207,6 +211,7 @@ func (v *viewer) key(keyval uint, state gdk.ModifierType) bool {
 
 // finish solta a textura/vídeo ao fechar.
 func (v *viewer) finish() {
+	v.viewOnceLeave()
 	v.release()
 	v.closed = true
 	v.seq++
@@ -223,7 +228,7 @@ func (v *viewer) close() {
 }
 
 func (v *viewer) save() {
-	if v.m.ID != "" {
+	if v.m.ID != "" && !v.m.ViewOnce {
 		mm := v.m
 		mm.MediaPath = v.path
 		v.a.chat.saveMediaAs(&mm)
@@ -246,8 +251,12 @@ func (v *viewer) show(m model.Message, path string) {
 	a := v.a
 	v.seq++
 	seq := v.seq
+	v.viewOnceLeave()
 	v.m = m
 	v.release()
+	// visualização única: sem salvar, abrir em outro programa nem navegar pelas vizinhas
+	v.saveB.SetVisible(!m.ViewOnce)
+	v.openB.SetVisible(!m.ViewOnce)
 	who := a.senderName(m.SenderJID, m.SenderName)
 	if m.FromMe {
 		who = i18n.T("Você")
@@ -256,7 +265,13 @@ func (v *viewer) show(m model.Message, path string) {
 	v.date.SetText(fullDate(m.TS))
 	v.caption.SetText(m.Text)
 	v.caption.SetVisible(m.Text != "")
-	v.findNeighbors(seq)
+	if m.ViewOnce {
+		v.prev, v.next = nil, nil
+		v.prevB.SetSensitive(false)
+		v.nextB.SetSensitive(false)
+	} else {
+		v.findNeighbors(seq)
+	}
 	if path == "" {
 		path = m.MediaPath
 	}
@@ -326,6 +341,7 @@ func (v *viewer) display(path string) {
 		v.stage.SetVisibleChildName("vid")
 	}
 	v.updateZoom()
+	v.viewOnceShown(path)
 }
 
 // gestures liga mouse, touchpad e toque à área da imagem.
@@ -511,7 +527,7 @@ func (v *viewer) findNeighbors(seq int) {
 			}
 			// MessagesBefore devolve em ordem crescente: a mais próxima é a última
 			for i := len(ms) - 1; i >= 0; i-- {
-				if isVisual(ms[i].Type) {
+				if isVisual(ms[i].Type) && !ms[i].ViewOnce {
 					mm := ms[i]
 					p.prev = &mm
 					break
@@ -526,7 +542,7 @@ func (v *viewer) findNeighbors(seq int) {
 				break
 			}
 			for i := range ms {
-				if isVisual(ms[i].Type) {
+				if isVisual(ms[i].Type) && !ms[i].ViewOnce {
 					mm := ms[i]
 					p.next = &mm
 					break

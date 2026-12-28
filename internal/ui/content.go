@@ -39,6 +39,10 @@ func (cv *chatView) fillContent(r *msgRow, bubble *gtk.Box) {
 		bubble.Append(ov)
 		return
 	}
+	if m.IsViewOnceMedia() {
+		cv.viewOnceBox(r, bubble) // viewonce.go
+		return
+	}
 	switch m.Type {
 	case model.TypeText:
 		if ex.Invite != nil && ex.Invite.Code != "" {
