@@ -208,7 +208,15 @@ func (u *Updater) instala(copia string, caminhos []string) error {
 }
 
 func falhaDoInstalador(cod int, fim string) error {
-	return fmt.Errorf(i18n.T("o instalador do sistema falhou (código %d): %s"), cod, ultimaLinha(fim))
+	if strings.Contains(fim, "Unable to acquire the dpkg") || strings.Contains(fim, "Could not get lock") { // i18n: não traduz
+		return errors.New(i18n.T("outro programa está instalando ou atualizando pacotes; tente de novo daqui a pouco"))
+	}
+	// o dnf termina a saída com avisos ("Warning: skipped OpenPGP checks..."), depois do motivo
+	linhas := strings.Split(strings.TrimSpace(fim), "\n")
+	for len(linhas) > 1 && strings.HasPrefix(linhas[len(linhas)-1], "Warning: ") {
+		linhas = linhas[:len(linhas)-1]
+	}
+	return fmt.Errorf(i18n.T("o instalador do sistema falhou (código %d): %s"), cod, ultimaLinha(strings.Join(linhas, "\n")))
 }
 
 // executaComLog roda cmd e devolve o código e o final da saída, que vai para um arquivo em pasta e
