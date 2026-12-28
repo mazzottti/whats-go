@@ -734,6 +734,7 @@ func TestInstaladorFalha(t *testing.T) {
 		{cod: 126, cancelado: true},
 		{cod: 127, log: "Error executing command as another user: Not authorized\n", cancelado: true},
 		{cod: 127, log: "Error executing command as another user: No authentication agent found.\n", texto: "mostrar o pedido de senha"},
+		{cod: 127, log: "Error creating textual authentication agent: Error opening current controlling terminal for the process (`/dev/tty'): No such device or address\n", texto: "mostrar o pedido de senha"},
 		{cod: 100, log: "Lendo...\nE: dependências quebradas\n", texto: "(código 100): E: dependências quebradas"},
 		{cod: 127, root: true, log: "x", texto: "(código 127)"},
 		{cod: 100, log: "E: disco\n", root: true, texto: "(código 100): E: disco"},
