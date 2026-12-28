@@ -738,6 +738,9 @@ func TestInstaladorFalha(t *testing.T) {
 		{cod: 100, log: "Lendo...\nE: dependências quebradas\n", texto: "(código 100): E: dependências quebradas"},
 		{cod: 127, root: true, log: "x", texto: "(código 127)"},
 		{cod: 100, log: "E: disco\n", root: true, texto: "(código 100): E: disco"},
+		{cod: 100, log: "E: Unable to acquire the dpkg frontend lock (/var/lib/dpkg/lock-frontend), is another process using it?\n", root: true, texto: "outro programa está instalando"},
+		{cod: 1, log: "Transaction failed: Rpm transaction failed.\nWarning: skipped OpenPGP checks for 1 package from repository: @commandline\n", root: true, texto: "(código 1): Transaction failed"},
+		{cod: 1, log: "Warning: só avisos\n", root: true, texto: "(código 1): Warning: só avisos"},
 	} {
 		c := novo(t, deb)
 		c.cod, c.log, c.u.root = k.cod, k.log, k.root
