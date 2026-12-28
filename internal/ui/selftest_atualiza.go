@@ -92,7 +92,7 @@ func (t *uiTest) atualiza() {
 		a.setUpdater(nil)
 		a.showSettings("about")
 		s := a.dlg.settings
-		t.ok(s != nil && s.updCard == nil && s.updAuto == nil && len(s.modelCards) == 0, "Configurações mostram a atualização sem atualizador")
+		t.ok(s != nil && s.updCard == nil && s.updAuto == nil && s.modelAbout == nil && len(s.modelCards) == 0, "Configurações mostram a atualização sem atualizador")
 		a.closePanels()
 	})
 	t.do("atualização: consulta sem versão nova", func() {
@@ -306,6 +306,59 @@ func (t *uiTest) atualiza() {
 		}
 		return nil
 	}
+	sobre := func() *taskCard {
+		if s := a.dlg.settings; s != nil && s.modelAbout != nil && s.modelAbout.box.Visible() {
+			return s.modelAbout
+		}
+		return nil
+	}
+	instalado := func() bool {
+		c := sobre()
+		return c != nil && c.title.Text() == "Modelo de transcrição" && c.text.Text() == "Instalado" && !c.acts.Visible() && !c.bar.Visible()
+	}
+	t.do("modelo de transcrição: Sobre, instalado", func() {
+		h.SetNext(nil)
+		reopen()
+		a.showSettings("about")
+		t.ok(sobre() == nil, "Sobre diz o estado do modelo antes de saber")
+	})
+	t.wait("Sobre não mostrou o modelo como instalado", 3000, instalado)
+	t.do("modelo de transcrição: Sobre, ausente", func() {
+		a.closePanels()
+		h.SetModel(false)
+		a.showSettings("about")
+	})
+	t.wait("Sobre não ofereceu baixar o modelo", 3000, func() bool {
+		c := sobre()
+		return c != nil && labelHas(c.box, "≈ 500 MB") && c.act.Visible() && c.act.Label() == "Baixar"
+	})
+	t.do("modelo de transcrição: baixar em Sobre", func() {
+		if c := sobre(); c != nil {
+			click(c.act, "Baixar")
+		}
+	})
+	t.wait("Sobre não mostrou o progresso do modelo", 4000, func() bool {
+		c := sobre()
+		return c != nil && c.bar.Visible() && labelHas(c.box, "Baixando: ")
+	})
+	t.wait("Sobre não passou a Instalado depois de baixar", 6000, func() bool { return idle() && h.ModelInstalled() && instalado() })
+	t.do("modelo de transcrição: sem instalação pelo app", func() {
+		a.closePanels()
+		h.SetModel(false)
+		h.SetCanInstall(false)
+		opened, n = "", h.Calls("model")
+		a.showSettings("about")
+	})
+	t.wait("Sobre não ofereceu o modelo sem instalação pelo app", 3000, func() bool { c := sobre(); return c != nil && c.act.Visible() && !a.upd.can })
+	t.do("modelo de transcrição: o botão só abre a página", func() {
+		if c := sobre(); c != nil {
+			click(c.act, "Baixar")
+		}
+		t.ok(opened == releasesPage && h.Calls("model") == n, "Baixar o modelo não abriu só a página: "+opened)
+		a.closePanels()
+		h.SetModel(true)
+		h.SetCanInstall(true)
+	})
 	t.do("modelo de transcrição: instalado, não é oferecido", func() {
 		voice = t.find(model.TypeVoice, func(m *model.Message) bool { return m.Transcript == "" && !m.ViewOnce })
 		t.ok(voice != nil, "sem mensagem de voz para transcrever")

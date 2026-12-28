@@ -248,3 +248,25 @@ func TestCascadeNoNPUComponent(t *testing.T) {
 		})
 	}
 }
+
+// TestModeloDoSistema: o do pacote completo vem antes do baixado pelo app, e os dois antes do posto à
+// mão na pasta de dados.
+func TestModeloDoSistema(t *testing.T) {
+	antes, dev := sysModelDirs, devWhisperDirs
+	defer func() { sysModelDirs, devWhisperDirs = antes, dev }()
+	devWhisperDirs = func() []string { return nil }
+	data := t.TempDir()
+	sysModelDirs = []string{t.TempDir(), t.TempDir()}
+	tl := &Tools{cfg: Config{DataDir: data}}
+	if m, err := tl.WhisperModel(); err != ErrNoModel {
+		t.Errorf("sem modelo: %q %v", m, err)
+	}
+	for _, d := range []string{filepath.Join(data, "models"), sysModelDirs[1], sysModelDirs[0]} {
+		quer := filepath.Join(d, modelNames[0])
+		os.MkdirAll(d, 0o755)
+		os.WriteFile(quer, []byte("x"), 0o644)
+		if m, err := tl.WhisperModel(); m != quer || err != nil {
+			t.Errorf("%q %v, esperado %q", m, err, quer)
+		}
+	}
+}

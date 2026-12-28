@@ -1,0 +1,69 @@
+package update
+
+import (
+	"context"
+	"crypto/ed25519"
+	"crypto/rand"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// TestVersaoNova é rodado por TestCompativelCom130 dentro do código da v1.3.0.
+func TestVersaoNova(t *testing.T) {
+	publicados := strings.Fields(os.Getenv("PUBLICADOS"))
+	antigos := strings.Fields(os.Getenv("MODELO_ANTIGO"))
+	cenario130 := func(t *testing.T, f formato, nomes []string) *cenario {
+		c := novo(t, f)
+		pub, priv, _ := ed25519.GenerateKey(rand.Reader)
+		c.u.origem.chaves = []ed25519.PublicKey{pub}
+		clear(c.arquivos)
+		for _, n := range nomes {
+			c.arquivos[n] = []byte(strings.Repeat("conteúdo de "+n, 1000))
+		}
+		c.assina(priv)
+		return c
+	}
+	for nome, f := range map[string]formato{"deb": deb, "rpm": rpm} {
+		// nome de cenário sem "whats-go-modelo": ele entra na pasta temporária, e o instalador falso
+		// da 1.3.0 procura esse texto no caminho
+		atualiza := func(t *testing.T, comModelo bool) {
+			c := cenario130(t, f, publicados)
+			if comModelo {
+				m := filepath.Join(c.u.pastaModelo, "ggml-medium-q5_0.bin")
+				os.WriteFile(m, nil, 0o644)
+				c.donos[m], c.pacotes[pacoteModelo] = pacoteModelo, versaoModelo
+			}
+			up, err := c.u.Check(context.Background())
+			if err != nil || up == nil || up.Size != int64(len(c.arquivos[f.arquivoApp("1.4.0")])) {
+				t.Fatalf("Check: %+v %v", up, err)
+			}
+			if err := c.u.Install(context.Background(), up, nil); err != nil {
+				t.Fatal(err)
+			}
+			if a := c.comando[len(c.comando)-1]; filepath.Base(a) != f.arquivoApp("1.4.0") || len(c.comando) != len(f.instalador(nil))+1 {
+				t.Errorf("instalou outra coisa: %v", c.comando)
+			}
+		}
+		t.Run(nome+", atualiza sem modelo", func(t *testing.T) { atualiza(t, false) })
+		t.Run(nome+", atualiza com o modelo", func(t *testing.T) { atualiza(t, true) })
+		t.Run(nome+", Baixar modelo", func(t *testing.T) { // sem os pacotes antigos: recusa sem estragar nada
+			c := cenario130(t, f, publicados)
+			err := c.u.InstallModel(context.Background(), nil)
+			if err == nil || err.Error() != "a versão publicada não traz o pacote deste sistema" || c.pedido != nil || c.vezes != 0 {
+				t.Errorf("%v, pedido %v", err, c.pedido)
+			}
+			c.limpo()
+			if err := c.instala(); err != nil { // e a atualização continua possível
+				t.Error(err)
+			}
+		})
+		t.Run(nome+", Baixar modelo com os pacotes antigos", func(t *testing.T) {
+			c := cenario130(t, f, append(publicados[:len(publicados):len(publicados)], antigos...))
+			if err := c.u.InstallModel(context.Background(), nil); err != nil || !c.u.ModelInstalled() {
+				t.Error(err)
+			}
+		})
+	}
+}

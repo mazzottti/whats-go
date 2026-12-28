@@ -71,14 +71,20 @@ func somaDe(sums []byte, nome string) ([]byte, error) {
 		achada = b
 	}
 	if achada == nil {
-		return nil, errors.New(i18n.T("a versão publicada não traz o pacote deste sistema"))
+		return nil, errors.New(i18n.T("a versão publicada não traz o arquivo esperado"))
 	}
 	return achada, nil
 }
 
-// NomesPublicados são os quatro pacotes de uma versão, os únicos que SHA256SUMS lista.
+// NomesPublicados são os arquivos que SHA256SUMS lista em cada versão.
 func NomesPublicados(versao string) []string {
-	return []string{deb.arquivoApp(versao), rpm.arquivoApp(versao), deb.arquivoModelo(), rpm.arquivoModelo()}
+	return []string{deb.arquivoApp(versao), deb.arquivoCompleto(versao), rpm.arquivoApp(versao), rpm.arquivoCompleto(versao), ArquivoModelo}
+}
+
+// NomesModeloAntigo são os pacotes do modelo da 1.3.0, que o "Baixar modelo" dela procura na última
+// versão. Podem acompanhar uma versão, só por compatibilidade.
+func NomesModeloAntigo() []string {
+	return []string{"whats-go-modelo_1.0_all.deb", "whats-go-modelo-1.0-1.noarch.rpm"}
 }
 
 // SomaDe devolve a soma SHA-256 de nome na lista.

@@ -18,9 +18,11 @@ import (
 )
 
 const (
-	pacoteApp    = "whats-go"
-	pacoteModelo = "whats-go-modelo"
-	versaoModelo = "1.0" // versão própria do pacote do modelo
+	pacoteApp = "whats-go"
+	// ArquivoModelo é o modelo de transcrição publicado em cada versão. O número é o do modelo e só
+	// muda com ele: um app já instalado procura este nome na última versão.
+	ArquivoModelo = "whats-go-modelo-1.0.bin"
+	nomeModelo    = "ggml-medium-q5_0.bin" // no sistema; o mesmo do pacote completo
 )
 
 // Caminhos absolutos: nada é procurado no PATH, que a pessoa (ou um programa dela) pode trocar.
@@ -47,30 +49,28 @@ func (f formato) arquivoApp(versao string) string {
 	return pacoteApp + "-" + versao + "-1.x86_64.rpm"
 }
 
-func (f formato) arquivoModelo() string {
-	if f == deb {
-		return pacoteModelo + "_" + versaoModelo + "_all.deb"
-	}
-	return pacoteModelo + "-" + versaoModelo + "-1.noarch.rpm"
+// arquivoCompleto é o do mesmo pacote com o modelo dentro. O app não o baixa.
+func (f formato) arquivoCompleto(versao string) string {
+	return strings.Replace(f.arquivoApp(versao), pacoteApp, pacoteApp+"-completo", 1)
 }
 
-// instalador monta o comando que instala os arquivos (caminhos absolutos).
-func (f formato) instalador(arquivos []string) []string {
+// instalador monta o comando que instala o pacote (caminho absoluto).
+func (f formato) instalador(pacote string) []string {
 	if f == deb {
-		return append([]string{cmdApt, "install", "-y",
+		return []string{cmdApt, "install", "-y",
 			"--no-install-recommends",       // só as dependências
 			"--no-remove",                   // desiste se fosse preciso remover algum pacote
 			"-o", "DPkg::Lock::Timeout=120", // espera outra instalação terminar
 			// arquivo de configuração alterado: mantém o da pessoa, sem perguntar
 			"-o", "DPkg::Options::=--force-confdef", "-o", "DPkg::Options::=--force-confold",
-		}, arquivos...)
+			pacote}
 	}
 	// O dnf já não remove pacotes sem --allowerasing e espera sozinho a vez. allow_downgrade=False
 	// só vale para as dependências: um arquivo local mais antigo o dnf5 instala assim mesmo, e quem
-	// recusa retrocesso é confereInstaladas. Pacote local sem assinatura GPG é aceito pelo dnf
+	// recusa retrocesso é recusaRetrocesso. Pacote local sem assinatura GPG é aceito pelo dnf
 	// (localpkg_gpgcheck=0 é o padrão); a nossa assinatura já foi conferida.
-	return append([]string{cmdDnf, "install", "-y",
-		"--setopt=install_weak_deps=False", "--setopt=allow_downgrade=False"}, arquivos...)
+	return []string{cmdDnf, "install", "-y",
+		"--setopt=install_weak_deps=False", "--setopt=allow_downgrade=False", pacote}
 }
 
 // donoDeb e donoRpm dizem se o arquivo pertence ao pacote.
@@ -112,13 +112,6 @@ func (u *Updater) donoRpm(arquivo, pacote string) bool {
 	return false
 }
 
-func (u *Updater) dono(f formato, arquivo, pacote string) bool {
-	if f == deb {
-		return u.donoDeb(arquivo, pacote)
-	}
-	return u.donoRpm(arquivo, pacote)
-}
-
 // detecta descobre, uma vez, por qual formato o programa em execução foi instalado. Ter os dois
 // gerenciadores na máquina é normal; o que vale é quem é o dono do executável. Se os dois se
 // dizem donos, não dá para saber qual usar: semPacote.
@@ -155,22 +148,6 @@ func (u *Updater) versaoEmDisco(pacote string) string {
 	return strings.TrimSpace(out)
 }
 
-// modeloEmbutido diz se o modelo de transcrição veio dentro do pacote antigo do programa (antes
-// da 1.3.0). Atualizar só o programa apagaria o modelo.
-func (u *Updater) modeloEmbutido() bool {
-	for _, m := range u.modelos() {
-		if u.dono(u.detecta(), m, pacoteApp) {
-			return u.versaoEmDisco(pacoteModelo) == ""
-		}
-	}
-	return false
-}
-
-func (u *Updater) modelos() []string {
-	m, _ := filepath.Glob(filepath.Join(u.pastaModelo, "ggml-*.bin"))
-	return m
-}
-
 // pedeInstalacao chama o auxiliar como administrador e espera terminar. Não aceita cancelamento:
 // interromper no meio deixaria o sistema pela metade. Quem já é administrador passa pelas mesmas
 // conferências, sem o pkexec.
@@ -199,8 +176,8 @@ func (u *Updater) pedeInstalacao(pasta, v string, c conjunto) error {
 }
 
 // instala roda o instalador do sistema sobre a cópia conferida.
-func (u *Updater) instala(copia string, caminhos []string) error {
-	cod, fim, err := u.executaComLog(copia, u.detecta().instalador(caminhos))
+func (u *Updater) instala(copia, pacote string) error {
+	cod, fim, err := u.executaComLog(copia, u.detecta().instalador(pacote))
 	if err == nil && cod != 0 {
 		err = falhaDoInstalador(cod, fim)
 	}

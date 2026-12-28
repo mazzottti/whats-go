@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -25,7 +26,8 @@ var modelNames = []string{"ggml-medium-q5_0.bin", "ggml-small-q5_1.bin", "ggml-s
 // Diretórios do pacote instalado (variáveis só para os testes poderem trocar).
 var (
 	sysWhisperDir = "/usr/lib/whats-go"
-	sysModelDir   = "/usr/share/whats-go/models"
+	// modelo do pacote completo; modelo baixado pelo app (internal/update)
+	sysModelDirs = []string{"/usr/share/whats-go/models", "/var/lib/whats-go/models"}
 )
 
 const (
@@ -244,7 +246,7 @@ func (t *Tools) WhisperDevice() string {
 }
 
 // WhisperModel localiza o modelo: Config → /usr/share/whats-go/models →
-// DataDir/models → build/whisper/models (dev).
+// /var/lib/whats-go/models → DataDir/models → build/whisper/models (dev).
 func (t *Tools) WhisperModel() (string, error) {
 	if t.cfg.WhisperModel != "" {
 		if isFile(t.cfg.WhisperModel) {
@@ -252,7 +254,7 @@ func (t *Tools) WhisperModel() (string, error) {
 		}
 		return "", ErrNoModel
 	}
-	dirs := []string{sysModelDir}
+	dirs := slices.Clone(sysModelDirs)
 	if t.cfg.DataDir != "" {
 		dirs = append(dirs, filepath.Join(t.cfg.DataDir, "models"))
 	}

@@ -106,6 +106,49 @@ func TestTrocaDepoisDeConferir(t *testing.T) {
 			fd.Close()
 		}
 	})
+
+	// o modelo não passa pelo instalador: o que for gravado é lido depois pela transcrição
+	t.Run("modelo, rename na janela de senha", func(t *testing.T) {
+		c := novo(t, deb)
+		c.naSenha = func(p string) {
+			mau := filepath.Join(filepath.Dir(p), "mau")
+			os.WriteFile(mau, bytes.Repeat([]byte("M"), len(c.arquivos[ArquivoModelo])), 0o600)
+			if err := os.Rename(mau, filepath.Join(p, ArquivoModelo)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		recusado(c, c.u.InstallModel(context.Background(), nil))
+		c.modeloGravado(false)
+	})
+	t.Run("modelo, descritor aberto", func(t *testing.T) {
+		for _, depois := range []bool{false, true} { // antes e depois de o auxiliar copiar
+			c := novo(t, deb)
+			var fd *os.File
+			estraga := func() {
+				if _, err := fd.WriteAt([]byte("MMMM"), 0); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if !depois {
+				c.naSenha = func(string) { estraga() }
+			}
+			err := c.u.InstallModel(context.Background(), func(int64, int64) {
+				if fd == nil {
+					fd, _ = os.OpenFile(filepath.Join(c.u.pasta, ArquivoModelo), os.O_WRONLY, 0)
+				}
+			})
+			if depois {
+				estraga()
+				if err != nil {
+					t.Error(err)
+				}
+			} else {
+				recusado(c, err)
+			}
+			c.modeloGravado(depois)
+			fd.Close()
+		}
+	})
 }
 
 // baixados monta a pasta como o app a deixa, e devolve o caminho dela.
@@ -142,16 +185,17 @@ func TestAuxiliarHostil(t *testing.T) {
 			return []string{"1.4.0", p + "/../" + filepath.Base(p), "programa"}
 		}, "inválido"},
 		"pasta vazia":       {func(*cenario, string) []string { return []string{"1.4.0", "", "programa"} }, "inválido"},
+		"conjunto antigo":   {func(_ *cenario, p string) []string { return []string{"1.4.0", p, "programa+modelo"} }, "inválido"},
 		"pasta inexistente": {func(_ *cenario, p string) []string { return []string{"1.4.0", p + "/nada", "programa"} }, "como o app os deixou"},
 		"conjunto estranho": {func(_ *cenario, p string) []string { return []string{"1.4.0", p, "tudo"} }, "inválido"},
 		"versão igual":      {func(_ *cenario, p string) []string { return []string{"1.3.0", p, "programa"} }, "não é mais nova"},
-		"versão menor":      {func(_ *cenario, p string) []string { return []string{"1.2.9", p, "programa+modelo"} }, "não é mais nova"},
+		"versão menor":      {func(_ *cenario, p string) []string { return []string{"1.2.9", p, "programa"} }, "não é mais nova"},
 		"lista de outra versão": {func(_ *cenario, p string) []string { // 1.4.0 legítima apresentada como 9.9.9
 			os.Rename(filepath.Join(p, app), filepath.Join(p, deb.arquivoApp("9.9.9")))
 			return []string{"9.9.9", p, "programa"}
-		}, "não traz o pacote"},
+		}, "não traz o arquivo"},
 		"modelo já instalado": {func(c *cenario, p string) []string {
-			c.pacotes[pacoteModelo] = versaoModelo
+			os.WriteFile(filepath.Join(c.u.pastaModelo, nomeModelo), []byte("bom"), 0o644)
 			return []string{"1.4.0", p, "modelo"}
 		}, "já está instalado"},
 		"pasta é link": {func(_ *cenario, p string) []string {
@@ -204,10 +248,37 @@ func TestAuxiliarHostil(t *testing.T) {
 			os.WriteFile(filepath.Join(p, SigName), []byte("lixo"), 0o600)
 			return []string{"1.4.0", p, "programa"}
 		}, "assinatura"},
-		"modelo trocado, programa certo": {func(_ *cenario, p string) []string {
-			os.WriteFile(filepath.Join(p, deb.arquivoModelo()), []byte("mau"), 0o600)
-			return []string{"1.4.0", p, "programa+modelo"}
+		"modelo trocado": {func(_ *cenario, p string) []string {
+			os.WriteFile(filepath.Join(p, ArquivoModelo), []byte("mau"), 0o600)
+			return []string{"1.4.0", p, "modelo"}
 		}, "não confere com a versão"},
+		"modelo com lista do atacante": {func(c *cenario, p string) []string {
+			_, priv, _ := ed25519.GenerateKey(rand.Reader)
+			mau := &cenario{arquivos: map[string][]byte{ArquivoModelo: []byte("mau")}}
+			mau.assina(priv)
+			for n, b := range mau.arquivos {
+				os.WriteFile(filepath.Join(p, n), b, 0o600)
+			}
+			return []string{"1.4.0", p, "modelo"}
+		}, "assinatura"},
+		"modelo é link": {func(_ *cenario, p string) []string {
+			fora := filepath.Join(t.TempDir(), "original")
+			os.Rename(filepath.Join(p, ArquivoModelo), fora)
+			troca(p, ArquivoModelo, func(a string) error { return os.Symlink(fora, a) })
+			return []string{"1.4.0", p, "modelo"}
+		}, "como o app os deixou"},
+		"modelo é FIFO": {func(_ *cenario, p string) []string {
+			troca(p, ArquivoModelo, func(a string) error { return syscall.Mkfifo(a, 0o600) })
+			return []string{"1.4.0", p, "modelo"}
+		}, "como o app os deixou"},
+		"modelo gigante": {func(_ *cenario, p string) []string {
+			os.Truncate(filepath.Join(p, ArquivoModelo), maxModelo+1)
+			return []string{"1.4.0", p, "modelo"}
+		}, "maior que o esperado"},
+		"modelo ausente": {func(_ *cenario, p string) []string {
+			os.Remove(filepath.Join(p, ArquivoModelo))
+			return []string{"1.4.0", p, "modelo"}
+		}, "como o app os deixou"},
 		"programa fora do pacote": {func(c *cenario, p string) []string {
 			c.u.exe = "/home/eu/whats-go"
 			return []string{"1.4.0", p, "programa"}
@@ -223,18 +294,22 @@ func TestAuxiliarHostil(t *testing.T) {
 			if c.vezes != 0 {
 				t.Errorf("chamou o instalador: %v", c.comando)
 			}
+			if es, _ := os.ReadDir(c.u.pastaEstado); len(es) != 0 {
+				t.Errorf("gravou em pastaEstado: %v", es)
+			}
 			c.limpo()
 		})
 	}
 	// e o pedido certo, para saber que a recusa vem do que foi mudado
-	for conj, n := range map[string]int{"programa": 1, "modelo": 1, "programa+modelo": 2} {
+	for conj, n := range map[string]int{"programa": 1, "modelo": 0} {
 		c := novo(t, deb)
 		if err := c.auxiliar().auxilia([]string{"1.4.0", c.baixados(), conj}); err != nil {
 			t.Errorf("%s: %v", conj, err)
 		}
-		if a := len(c.comando) - len(deb.instalador(nil)); a != n {
-			t.Errorf("%s: %d arquivos", conj, a)
+		if c.vezes != n {
+			t.Errorf("%s: instalador %v", conj, c.comando)
 		}
+		c.modeloGravado(conj == "modelo")
 		c.limpo()
 	}
 }

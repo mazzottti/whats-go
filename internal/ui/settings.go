@@ -46,6 +46,7 @@ type settingsUI struct {
 	saveGen                                     int
 	updCard                                     *taskCard   // update.go
 	modelCards                                  []*taskCard // idem: oferta do modelo de transcrição
+	modelAbout                                  *taskCard   // idem: estado do modelo, em Sobre
 	updAuto                                     *gtk.Switch
 }
 

@@ -33,7 +33,7 @@ e sem navegador embutido: só uma janela GTK e um arquivo SQLite.
 | **Eventos** | convite com data e local, com resposta Vou, Talvez ou Não vou |
 | **Grupos** | criação, convite (o recebido vem com botão para entrar no grupo) e administração, menções e **responder em particular** a uma mensagem do grupo |
 | **Figurinhas** | recentes, favoritas, mais usadas e recebidas, incluindo as do celular; as animadas só gastam processador quando estão visíveis |
-| **Transcrição de áudio** | feita no próprio computador, sem mandar o áudio para nenhum serviço; usa um modelo instalado à parte |
+| **Transcrição de áudio** | feita no próprio computador, sem mandar o áudio para nenhum serviço; usa um modelo que vem no pacote completo ou é baixado pelo app |
 | **Tarefas** | transforma uma mensagem em tarefa, com comentário, prazo e anotações (texto, checklist, imagem e código), guardadas só no computador |
 | **Corretor ortográfico** | português e inglês, com sugestões no botão direito |
 | **Status** | ver e publicar |
@@ -86,25 +86,31 @@ internal/
   i18n/                textos da interface em inglês
   update/              consulta, conferência e instalação de versões novas
   demo/                dados fictícios para desenvolver sem conta
-packaging/             geração dos pacotes .deb e .rpm, do programa e do modelo
+packaging/             geração dos pacotes .deb e .rpm, leve e completo
 scripts/               whisper.cpp, modelo de transcrição e dicionários
 ```
 
 ## Instalar
 
-Baixe em [Releases](https://github.com/mazzottti/whats-go/releases) os dois
-pacotes do seu sistema, o do programa e o do modelo de transcrição, e instale
-os dois juntos, trocando `X.Y.Z` pela versão baixada:
+Baixe em [Releases](https://github.com/mazzottti/whats-go/releases) **um** arquivo
+do seu sistema e instale, trocando `X.Y.Z` pela versão baixada:
 
-| Sistema | Situação | Como instalar |
+| Sistema | Situação | Completo, com transcrição de áudio (cerca de 530 MB) |
 | --- | --- | --- |
-| **Ubuntu** e derivados | disponível | `sudo apt install ./whats-go_X.Y.Z_amd64.deb ./whats-go-modelo_1.0_all.deb` |
-| **Fedora** | experimental | `sudo dnf install ./whats-go-X.Y.Z-1.x86_64.rpm ./whats-go-modelo-1.0-1.noarch.rpm` |
+| **Ubuntu** e derivados | disponível | `sudo apt install ./whats-go-completo_X.Y.Z_amd64.deb` |
+| **Fedora** | experimental | `sudo dnf install ./whats-go-completo-X.Y.Z-1.x86_64.rpm` |
 | **Windows** | planejado | ainda sem instalador |
 
-O modelo (cerca de 500 MB) é opcional e só serve para transcrever áudios. Se
-não quiser baixá-lo agora, instale só o pacote do programa; o modelo também pode
-ser baixado depois pelo próprio app.
+Não vai transcrever áudios, ou quer decidir depois? Use o pacote **leve** (cerca de
+27 MB), que é o mesmo app sem o modelo de transcrição:
+
+| Sistema | Leve |
+| --- | --- |
+| **Ubuntu** e derivados | `sudo apt install ./whats-go_X.Y.Z_amd64.deb` |
+| **Fedora** | `sudo dnf install ./whats-go-X.Y.Z-1.x86_64.rpm` |
+
+No leve, o modelo pode ser baixado a qualquer momento em Configurações › Sobre. Um
+pacote substitui o outro: dá para trocar instalando por cima.
 
 Os pacotes de Linux são feitos para as versões atuais das distros (glibc 2.43
 ou mais nova).
@@ -150,13 +156,18 @@ A consulta é feita ao GitHub quando o app abre e depois a cada 5 horas, e não 
 número da versão do app. Para desligá-la, use Configurações › Sobre; ali também
 dá para procurar na hora.
 
-Para atualizar à mão, baixe o pacote novo do programa e instale por cima, com o
-mesmo comando da instalação. O modelo só precisa ser instalado de novo se a
-versão dele mudar. Conversas e pareamento continuam.
+A atualização baixa só o pacote leve, e o modelo de transcrição que já está no
+computador continua valendo, mesmo para quem instalou o completo.
 
-Quem vem de uma versão anterior à 1.3.0 deve instalar os dois pacotes no mesmo
-comando para continuar transcrevendo: antes, o modelo vinha dentro do pacote do
-programa.
+Para atualizar à mão, baixe o pacote leve novo e instale por cima, com o mesmo
+comando da instalação. Isso vale também para quem vem de uma versão anterior à
+1.3.0. Conversas, pareamento e modelo continuam.
+
+## Remover
+
+No Ubuntu, `sudo apt purge whats-go`; no Fedora, `sudo dnf remove whats-go`. O modelo
+de transcrição vai junto. No Ubuntu, `apt remove` deixa em `/var/lib/whats-go` o
+modelo que o app baixou. As conversas ficam na sua pasta pessoal.
 
 ## Compilar
 
@@ -180,13 +191,12 @@ Para gerar os pacotes:
 scripts/build-whisper.sh                        # transcrição
 scripts/fetch-whisper-model.sh medium-q5_0      # modelo, cerca de 514 MiB
 scripts/build-spell-dicts.sh                    # corretor
-packaging/build-deb.sh                          # gera o .deb do programa em dist/
-packaging/build-rpm.sh                          # gera o .rpm com os mesmos arquivos
+packaging/build-deb.sh                          # gera em dist/ os .deb leve e completo
+packaging/build-rpm.sh                          # gera os .rpm com os mesmos arquivos
 ```
 
-O modelo de transcrição sai em pacotes separados, `whats-go-modelo`.
-
-O script `packaging/build-all.sh` gera os quatro pacotes e o `SHA256SUMS`.
+O script `packaging/build-all.sh` gera os quatro pacotes, o modelo avulso e o
+`SHA256SUMS`.
 
 ### Testes
 
@@ -220,12 +230,11 @@ Para publicar:
 
 1. Atualize a versão em `packaging/build-deb.sh`, `packaging/build-rpm.sh`,
    `packaging/build-deb-npu.sh` e `cmd/whats-go/main.go` (este com o
-   sufixo `-dev`). O pacote do modelo tem versão própria (`1.0`), que só muda
-   quando o modelo muda.
+   sufixo `-dev`).
 2. Rode os testes, gere os pacotes e o `SHA256SUMS`, e assine-o. A chave privada
    de assinatura fica fora do repositório e nunca deve entrar nele.
    `CHAVE_RELEASE=$PWD/chave-release/privada.key packaging/build-all.sh` faz tudo:
-   gera os quatro pacotes, o `SHA256SUMS` e a assinatura, e a confere.
+   gera os quatro pacotes, o modelo avulso, o `SHA256SUMS` e a assinatura, e a confere.
 3. Leve a mudança para a `master` por pull request.
 4. Com a `master` atualizada, crie a tag anotada e envie **só ela**:
 
@@ -235,16 +244,20 @@ Para publicar:
    git push origin v1.3.0
    ```
 
-5. Crie a release a partir da tag e anexe os seis arquivos:
+5. Crie a release a partir da tag e anexe os sete arquivos:
 
    | Arquivo | O que é |
    | --- | --- |
-   | `whats-go_X.Y.Z_amd64.deb` | programa, para Ubuntu e derivados |
-   | `whats-go-X.Y.Z-1.x86_64.rpm` | programa, para Fedora |
-   | `whats-go-modelo_1.0_all.deb` | modelo de transcrição, para Ubuntu e derivados |
-   | `whats-go-modelo-1.0-1.noarch.rpm` | modelo de transcrição, para Fedora |
-   | `SHA256SUMS` | somas SHA-256 dos quatro pacotes |
+   | `whats-go-completo_X.Y.Z_amd64.deb` | app com o modelo de transcrição, para Ubuntu e derivados |
+   | `whats-go-completo-X.Y.Z-1.x86_64.rpm` | app com o modelo de transcrição, para Fedora |
+   | `whats-go_X.Y.Z_amd64.deb` | app sem o modelo, para Ubuntu e derivados; é o da atualização |
+   | `whats-go-X.Y.Z-1.x86_64.rpm` | app sem o modelo, para Fedora; é o da atualização |
+   | `whats-go-modelo-1.0.bin` | modelo avulso, que o app baixa em Configurações › Sobre |
+   | `SHA256SUMS` | somas SHA-256 dos cinco arquivos |
    | `SHA256SUMS.sig` | assinatura ed25519 do `SHA256SUMS` |
+
+   O `1.0` é a versão do modelo e só muda quando ele muda. O arquivo vai em toda
+   release, porque o app o procura na mais nova.
 
    Os nomes têm de ser exatamente esses, porque o app os procura ao atualizar, e
    sem assinatura válida ele não instala. Os compilados ficam na release, nunca

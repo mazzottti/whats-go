@@ -44,9 +44,10 @@ const (
 type Updater struct {
 	versao      string // do programa em execução
 	exe         string // caminho real do executável
-	pasta       string // onde o app baixa os pacotes
-	pastaRoot   string // onde o auxiliar confere a cópia deles; só do administrador
-	pastaModelo string
+	pasta       string // onde o app baixa os arquivos
+	pastaRoot   string // onde o auxiliar confere a cópia dos pacotes; só do administrador
+	pastaModelo string // modelo de transcrição que veio num pacote
+	pastaEstado string // modelo baixado pelo app ou guardado pelo pacote leve (packaging/preinst.sh)
 	arquitetura string
 	root        bool // já é administrador: sem pkexec
 	parado      time.Duration
@@ -69,6 +70,7 @@ func New(versao, cacheDir string) *Updater {
 	u := &Updater{
 		versao: versao, pasta: filepath.Join(cacheDir, "atualizacao"),
 		pastaRoot: "/var/cache/whats-go-instalacao", pastaModelo: "/usr/share/whats-go/models",
+		pastaEstado: "/var/lib/whats-go/models",
 		arquitetura: arquitetura, root: os.Geteuid() == 0, parado: time.Minute, origem: origemPadrao(),
 		existe: existeReal, consulta: consultaReal, executa: executaReal,
 	}
@@ -140,35 +142,23 @@ func (u *Updater) Check(ctx context.Context) (*model.Update, error) {
 	}
 	up := &model.Update{Version: v, Page: u.origem.web + "/" + repo + "/releases/tag/v" + v}
 	if f := u.detecta(); f != semPacote {
-		up.Size = soma(tam, u.conjunto().arquivos(f, v))
+		up.Size = soPrograma.arquivo(f, v).tamanho(tam)
 	}
 	return up, nil
 }
 
-// arquivo é um pacote a baixar.
+// arquivo é um dos publicados, a baixar.
 type arquivo struct {
 	nome string
 	max  int64
 }
 
-// conjunto diz o que a atualização instala neste sistema.
-func (u *Updater) conjunto() conjunto {
-	if u.modeloEmbutido() {
-		return programaModelo
+// tamanho informado em tam; 0 se desconhecido.
+func (a arquivo) tamanho(tam map[string]int64) int64 {
+	if n := tam[a.nome]; n <= a.max {
+		return n
 	}
-	return soPrograma
-}
-
-// soma dos tamanhos; 0 se algum for desconhecido.
-func soma(tam map[string]int64, as []arquivo) int64 {
-	var n int64
-	for _, a := range as {
-		if tam[a.nome] == 0 || tam[a.nome] > a.max {
-			return 0
-		}
-		n += tam[a.nome]
-	}
-	return n
+	return 0
 }
 
 // CanInstall implementa model.Updater.
@@ -188,7 +178,8 @@ func (u *Updater) podeInstalar() error {
 	return nil
 }
 
-// Install implementa model.Updater.
+// Install implementa model.Updater. Instala sempre o pacote leve; o modelo de quem tem o completo é
+// guardado pelo próprio pacote (packaging/preinst.sh).
 func (u *Updater) Install(ctx context.Context, up *model.Update, progress func(done, total int64)) error {
 	if err := u.podeInstalar(); err != nil {
 		return err
@@ -204,7 +195,7 @@ func (u *Updater) Install(ctx context.Context, up *model.Update, progress func(d
 	if disco, ok := lerPublicada(u.versaoEmDisco(pacoteApp)); ok && disco.compara(nova) >= 0 {
 		return nil
 	}
-	if err := u.baixaEInstala(ctx, up.Version, u.conjunto(), up.Size, progress); err != nil {
+	if err := u.baixaEInstala(ctx, up.Version, soPrograma, up.Size, progress); err != nil {
 		return err
 	}
 	if v, ok := lerPublicada(u.versaoEmDisco(pacoteApp)); !ok || v != nova {
@@ -213,9 +204,16 @@ func (u *Updater) Install(ctx context.Context, up *model.Update, progress func(d
 	return nil
 }
 
-// ModelInstalled implementa model.Updater: há um modelo na pasta do sistema, venha ele do pacote
-// separado ou de dentro do pacote antigo.
-func (u *Updater) ModelInstalled() bool { return len(u.modelos()) > 0 }
+// ModelInstalled implementa model.Updater: há um modelo no sistema, venha ele de um pacote ou de
+// InstallModel.
+func (u *Updater) ModelInstalled() bool {
+	for _, p := range []string{u.pastaModelo, u.pastaEstado} {
+		if m, _ := filepath.Glob(filepath.Join(p, "ggml-*.bin")); len(m) > 0 {
+			return true
+		}
+	}
+	return false
+}
 
 // InstallModel implementa model.Updater.
 func (u *Updater) InstallModel(ctx context.Context, progress func(done, total int64)) error {
@@ -229,7 +227,7 @@ func (u *Updater) InstallModel(ctx context.Context, progress func(done, total in
 	if err != nil {
 		return err
 	}
-	if err := u.baixaEInstala(ctx, v, soModelo, soma(tam, soModelo.arquivos(u.detecta(), v)), progress); err != nil {
+	if err := u.baixaEInstala(ctx, v, soModelo, soModelo.arquivo(u.detecta(), v).tamanho(tam), progress); err != nil {
 		return err
 	}
 	if !u.ModelInstalled() {
@@ -238,8 +236,8 @@ func (u *Updater) InstallModel(ctx context.Context, progress func(done, total in
 	return nil
 }
 
-// baixaEInstala baixa os pacotes do conjunto na versão v, confere e pede a instalação, uma vez só
-// com todos. Os arquivos baixados são apagados em qualquer desfecho.
+// baixaEInstala baixa o arquivo do conjunto na versão v, confere e pede a instalação. O que foi
+// baixado é apagado em qualquer desfecho.
 func (u *Updater) baixaEInstala(ctx context.Context, v string, c conjunto, total int64, progress func(done, total int64)) error {
 	defer u.cliente.CloseIdleConnections()
 	// o auxiliar é o programa em disco: tem de ser o mesmo que está aberto
@@ -270,8 +268,8 @@ func (u *Updater) baixaEInstala(ctx context.Context, v string, c conjunto, total
 	if err != nil || !ConfereAssinatura(sums, sig, u.origem.chaves) {
 		return errAssinatura()
 	}
-	as := c.arquivos(u.detecta(), v)
-	somas, err := somasDe(sums, as)
+	a := c.arquivo(u.detecta(), v)
+	esperada, err := somaDe(sums, a.nome)
 	if err != nil {
 		return err
 	}
@@ -281,13 +279,11 @@ func (u *Updater) baixaEInstala(ctx context.Context, v string, c conjunto, total
 		}
 	}
 	p := &progresso{total: total, avisa: progress}
-	for i, a := range as {
-		err := gravaConferido(filepath.Join(pasta, a.nome), somas[i], func(w io.Writer) error {
-			return u.baixa(ctx, u.urlArquivo(v, a.nome), a.max, io.MultiWriter(w, p))
-		})
-		if err != nil {
-			return err
-		}
+	err = gravaConferido(filepath.Join(pasta, a.nome), esperada, func(w io.Writer) error {
+		return u.baixa(ctx, u.urlArquivo(v, a.nome), a.max, io.MultiWriter(w, p))
+	})
+	if err != nil {
+		return err
 	}
 	p.fim()
 	if err := ctx.Err(); err != nil {
@@ -335,7 +331,7 @@ func traduzDisco(err error) error {
 	return &falha{fmt.Sprintf(i18n.T("não foi possível gravar o download: %v"), err), err}
 }
 
-// progresso conta os bytes de todos os pacotes e avisa no máximo dez vezes por segundo.
+// progresso conta os bytes baixados e avisa no máximo dez vezes por segundo.
 type progresso struct {
 	feito, total int64
 	avisa        func(done, total int64)

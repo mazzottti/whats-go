@@ -24,7 +24,7 @@ import (
 )
 
 // version é definida no empacotamento (-ldflags "-X main.version=...").
-var version = "1.3.0-dev"
+var version = "1.3.1-dev"
 
 func main() {
 	env := os.Environ() // antes de o app acrescentar as suas variáveis
@@ -61,7 +61,7 @@ func run() int {
 		langFlag  = flag.String("lang", "", "idioma da interface nesta execução: pt ou en")
 		checkUpd  = flag.Bool("check-update", false, "procura versão nova, mostra o resultado e sai")
 		selfUpd   = flag.Bool("self-update", false, "baixa e instala a versão nova, se houver, e sai")
-		helperUpd = flag.Bool(strings.TrimLeft(update.ArgAuxiliar, "-"), false, "uso interno do atualizador: confere e instala, como administrador, os pacotes que o app baixou")
+		helperUpd = flag.Bool(strings.TrimLeft(update.ArgAuxiliar, "-"), false, "uso interno do atualizador: confere e instala, como administrador, o que o app baixou")
 		size      = flag.String("size", "", "tamanho da janela LARGURAxALTURA (ex.: 1280x800)")
 		search    = flag.String("shot-search", "", "captura: texto na busca")
 		info      = flag.Bool("shot-info", false, "captura: abre o painel de informações")
