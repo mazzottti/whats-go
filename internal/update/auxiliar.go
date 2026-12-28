@@ -22,8 +22,9 @@ import (
 // É aqui que mora a segurança da instalação. A pasta de download é da pessoa, e qualquer programa
 // dela pode trocar os arquivos a qualquer momento, até com a janela de senha aberta; o que o app
 // conferiu antes só serve para dar erro cedo. O auxiliar copia tudo para uma pasta só do
-// administrador, confere a cópia e instala a cópia. Os argumentos também podem vir de qualquer
-// programa: nada neles, no ambiente ou nos arquivos dispensa uma conferência.
+// administrador, confere a cópia e instala a cópia; a do modelo, depois de conferida, ganha o nome
+// que a transcrição procura. Os argumentos também podem vir de qualquer programa: nada neles, no
+// ambiente ou nos arquivos dispensa uma conferência.
 //
 // App e auxiliar são o mesmo executável, então falam sempre a mesma versão deste protocolo
 // (Install recusa se o programa em disco já não é o que está aberto).
@@ -32,28 +33,21 @@ const ArgAuxiliar = "--instala-atualizacao"
 // caminhoInstalado é onde o pacote põe o programa; só ele é chamado pelo pkexec.
 const caminhoInstalado = "/usr/bin/whats-go"
 
-// conjunto diz quais pacotes instalar.
+// conjunto diz o que instalar: o programa, pelo gerenciador de pacotes, ou o modelo de transcrição,
+// um arquivo gravado em pastaEstado.
 type conjunto string
 
 const (
-	soPrograma     conjunto = "programa"
-	soModelo       conjunto = "modelo"
-	programaModelo conjunto = "programa+modelo"
+	soPrograma conjunto = "programa"
+	soModelo   conjunto = "modelo"
 )
 
-func (c conjunto) temPrograma() bool { return c != soModelo }
-func (c conjunto) temModelo() bool   { return c != soPrograma }
-
-// arquivos são os pacotes do conjunto na versão v; os nomes nunca vêm de fora.
-func (c conjunto) arquivos(f formato, v string) []arquivo {
-	var as []arquivo
-	if c.temPrograma() {
-		as = append(as, arquivo{f.arquivoApp(v), maxApp})
+// arquivo é o que se baixa na versão v; o nome nunca vem de fora.
+func (c conjunto) arquivo(f formato, v string) arquivo {
+	if c == soModelo {
+		return arquivo{ArquivoModelo, maxModelo}
 	}
-	if c.temModelo() {
-		as = append(as, arquivo{f.arquivoModelo(), maxModelo})
-	}
-	return as
+	return arquivo{f.arquivoApp(v), maxApp}
 }
 
 // Auxiliar atende ArgAuxiliar e devolve o código de saída. Não usa a interface, o banco nem
@@ -80,7 +74,7 @@ func (u *Updater) auxilia(args []string) error {
 	}
 	v, pasta, c := args[0], args[1], conjunto(args[2])
 	if _, ok := lerPublicada(v); !ok || !filepath.IsAbs(pasta) || filepath.Clean(pasta) != pasta ||
-		c != soPrograma && c != soModelo && c != programaModelo {
+		c != soPrograma && c != soModelo {
 		return invalido
 	}
 	if err := u.podeInstalar(); err != nil {
@@ -98,85 +92,111 @@ func (u *Updater) auxilia(args []string) error {
 		return err
 	}
 	defer solta()
-	if err := u.confereInstaladas(v, c); err != nil {
+	if c == soModelo {
+		return u.gravaModelo(v, pasta)
+	}
+	if err := u.recusaRetrocesso(v); err != nil {
 		return err
 	}
 	copia, err := os.MkdirTemp(u.pastaRoot, "pacotes-")
 	if err != nil {
 		return traduzDisco(err)
 	}
-	caminhos, err := u.copiaConferida(v, pasta, copia, c)
+	pacote, err := u.copiaConferida(v, pasta, copia, c)
 	if err != nil {
 		return err
 	}
-	return u.instala(copia, caminhos)
+	return u.instala(copia, pacote)
 }
 
-// confereInstaladas recusa retrocesso e reinstalação, perguntando ao gerenciador de pacotes.
-func (u *Updater) confereInstaladas(v string, c conjunto) error {
-	if c.temPrograma() {
-		disco, ok := lerPublicada(u.versaoEmDisco(pacoteApp))
-		if !ok {
-			return errors.New(i18n.T("não foi possível descobrir a versão instalada"))
-		}
-		if nova, _ := lerPublicada(v); nova.compara(disco) <= 0 {
-			return errors.New(i18n.T("a versão oferecida não é mais nova que a instalada"))
-		}
+// recusaRetrocesso recusa versão igual ou mais antiga, perguntando ao gerenciador de pacotes.
+func (u *Updater) recusaRetrocesso(v string) error {
+	disco, ok := lerPublicada(u.versaoEmDisco(pacoteApp))
+	if !ok {
+		return errors.New(i18n.T("não foi possível descobrir a versão instalada"))
 	}
-	if c.temModelo() && u.versaoEmDisco(pacoteModelo) != "" {
-		return errors.New(i18n.T("o pacote do modelo de transcrição já está instalado"))
+	if nova, _ := lerPublicada(v); nova.compara(disco) <= 0 {
+		return errors.New(i18n.T("a versão oferecida não é mais nova que a instalada"))
 	}
 	return nil
 }
 
-// copiaConferida copia a lista, a assinatura e os pacotes de pasta para copia e confere o que foi
-// copiado. Cada origem é lida uma vez só: o que é conferido é exatamente o que ficou na cópia.
-func (u *Updater) copiaConferida(v, pasta, copia string, c conjunto) ([]string, error) {
+// gravaModelo põe o modelo de pasta em pastaEstado. A cópia já é feita lá, ilegível para os outros
+// e com um nome que a transcrição não procura; só depois de conferida ganha o nome definitivo.
+func (u *Updater) gravaModelo(v, pasta string) error {
+	if u.ModelInstalled() {
+		return errors.New(i18n.T("o modelo de transcrição já está instalado"))
+	}
+	for _, p := range []string{filepath.Dir(u.pastaEstado), u.pastaEstado} {
+		if err := pastaDeRoot(p); err != nil {
+			return err
+		}
+	}
+	apaga := func() { os.Remove(filepath.Join(u.pastaEstado, ArquivoModelo)) }
+	apaga() // sobra de uma queda no meio da cópia
+	defer apaga()
+	copia, err := u.copiaConferida(v, pasta, u.pastaEstado, soModelo)
+	if err != nil {
+		return err
+	}
+	if err = os.Chmod(copia, 0o644); err == nil {
+		err = os.Rename(copia, filepath.Join(u.pastaEstado, nomeModelo))
+	}
+	if err != nil {
+		return traduzDisco(err)
+	}
+	return nil
+}
+
+// pastaDeRoot cria a pasta (0755, qualquer que seja o umask de quem chamou) ou confere que a que
+// existe é mesmo uma pasta e só quem roda escreve nela.
+func pastaDeRoot(p string) error {
+	err := os.Mkdir(p, 0o755)
+	if err == nil {
+		err = os.Chmod(p, 0o755)
+	}
+	if err != nil && !errors.Is(err, os.ErrExist) {
+		return traduzDisco(err)
+	}
+	st, err := os.Lstat(p)
+	if err != nil {
+		return traduzDisco(err)
+	}
+	if !st.IsDir() || int(st.Sys().(*syscall.Stat_t).Uid) != os.Geteuid() || st.Mode().Perm()&0o022 != 0 {
+		return fmt.Errorf(i18n.T("a pasta %s não é segura"), p)
+	}
+	return nil
+}
+
+// copiaConferida lê a lista e a assinatura de pasta, copia o arquivo para copia, confere o que foi
+// copiado e devolve o caminho. Cada origem é lida uma vez só: o que é conferido é exatamente o que ficou na cópia.
+func (u *Updater) copiaConferida(v, pasta, copia string, c conjunto) (string, error) {
 	dir, err := abrePasta(pasta)
 	if err != nil {
-		return nil, errOrigem(err)
+		return "", errOrigem(err)
 	}
 	defer syscall.Close(dir)
 	var sums, sig strings.Builder
 	if err := copiaDe(dir, SumsName, maxSums, &sums); err != nil {
-		return nil, err
+		return "", err
 	}
 	if err := copiaDe(dir, SigName, maxSig, &sig); err != nil {
-		return nil, err
+		return "", err
 	}
 	if !ConfereAssinatura([]byte(sums.String()), []byte(sig.String()), u.origem.chaves) {
-		return nil, errAssinatura()
+		return "", errAssinatura()
 	}
-	as := c.arquivos(u.detecta(), v)
-	somas, err := somasDe([]byte(sums.String()), as)
+	a := c.arquivo(u.detecta(), v)
+	esperada, err := somaDe([]byte(sums.String()), a.nome)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
-	var caminhos []string
-	for i, a := range as {
-		caminho := filepath.Join(copia, a.nome)
-		if err := gravaConferido(caminho, somas[i], func(w io.Writer) error { return copiaDe(dir, a.nome, a.max, w) }); err != nil {
-			return nil, err
-		}
-		caminhos = append(caminhos, caminho)
-	}
-	return caminhos, nil
+	caminho := filepath.Join(copia, a.nome)
+	return caminho, gravaConferido(caminho, esperada, func(w io.Writer) error { return copiaDe(dir, a.nome, a.max, w) })
 }
 
-// somasDe acha a soma de cada pacote; falha antes de copiar ou baixar qualquer um.
-func somasDe(sums []byte, as []arquivo) ([][]byte, error) {
-	somas := make([][]byte, len(as))
-	for i, a := range as {
-		s, err := somaDe(sums, a.nome)
-		if err != nil {
-			return nil, err
-		}
-		somas[i] = s
-	}
-	return somas, nil
-}
-
-// gravaConferido cria caminho com o que traz escrever e exige a soma esperada.
+// gravaConferido cria caminho com o que traz escrever e exige a soma esperada. Sem erro, o conteúdo
+// já está no disco: uma queda de energia não deixa um arquivo pela metade com cara de conferido.
 func gravaConferido(caminho string, esperada []byte, traz func(io.Writer) error) error {
 	f, err := os.OpenFile(caminho, os.O_WRONLY|os.O_CREATE|os.O_EXCL|syscall.O_NOFOLLOW, 0o600)
 	if err != nil {
@@ -188,9 +208,9 @@ func gravaConferido(caminho string, esperada []byte, traz func(io.Writer) error)
 		return err
 	}
 	if string(h.Sum(nil)) != string(esperada) {
-		return errors.New(i18n.T("o pacote baixado não confere com a versão publicada; nada foi instalado"))
+		return errors.New(i18n.T("o arquivo baixado não confere com a versão publicada; nada foi instalado"))
 	}
-	if err := f.Close(); err != nil {
+	if err := errors.Join(f.Sync(), f.Close()); err != nil {
 		return traduzDisco(err)
 	}
 	return nil

@@ -21,9 +21,8 @@ import (
 )
 
 // Atualização pelo próprio app: consulta diária, faixa no topo da lista de conversas,
-// instalação com progresso e reinício, e o modelo de transcrição (pacote separado). Sem
-// Options.Updater, a.upd é nil e nada disto aparece. Tudo roda na thread principal, menos as
-// chamadas ao model.Updater.
+// instalação com progresso e reinício, e o modelo de transcrição. Sem Options.Updater, a.upd é nil
+// e nada disto aparece. Tudo roda na thread principal, menos as chamadas ao model.Updater.
 
 const (
 	updateFirst = 5000          // ms depois de a janela abrir até a primeira consulta
@@ -54,8 +53,9 @@ type updates struct {
 	appErr string
 	done   bool // versão nova já no disco: falta reiniciar
 
-	noModel  bool // o modelo de transcrição não está instalado
-	modelErr string
+	modelSeen bool // já se sabe se o modelo está instalado
+	noModel   bool // o modelo de transcrição não está instalado
+	modelErr  string
 
 	job *updateJob // uma instalação por vez (o app ou o modelo)
 	bar *taskCard  // faixa na lista de conversas; criada no primeiro aviso
@@ -354,7 +354,7 @@ func (u *updates) loadModel() {
 		can = u.up.CanInstall()
 		return u.modelMissing(), nil
 	}, func(missing bool, _ error) {
-		u.noModel, u.can = missing, can
+		u.noModel, u.can, u.modelSeen = missing, can, true
 		u.refresh()
 	})
 }
@@ -500,12 +500,14 @@ func (u *updates) refresh() {
 	if s.updCard != nil {
 		s.updCard.set(u.aboutState())
 	}
+	offer := u.noModel || (u.job != nil && u.job.model)
 	for _, c := range s.modelCards {
-		busy := u.job != nil && u.job.model
-		c.box.SetVisible(u.noModel || busy)
-		if busy || u.noModel {
-			c.set(u.modelState())
-		}
+		c.box.SetVisible(offer)
+		c.set(u.modelState())
+	}
+	if s.modelAbout != nil {
+		s.modelAbout.box.SetVisible(offer || u.modelSeen)
+		s.modelAbout.set(u.modelState())
 	}
 }
 
@@ -582,11 +584,13 @@ func (u *updates) aboutState() cardState {
 }
 
 func (u *updates) modelState() cardState {
-	title := i18n.T("Baixar modelo de transcrição (≈ 500 MB)")
 	if u.job != nil && u.job.model {
 		return u.running(i18n.T("Modelo de transcrição"))
 	}
-	s := cardState{title: title, text: i18n.T("Sem ele, os áudios não podem ser transcritos neste computador."),
+	if !u.noModel {
+		return cardState{title: i18n.T("Modelo de transcrição"), text: i18n.T("Instalado"), frac: fracNone}
+	}
+	s := cardState{title: i18n.T("Baixar modelo de transcrição (≈ 500 MB)"), text: i18n.T("Sem ele, os áudios não podem ser transcritos neste computador."),
 		frac: fracNone, act: i18n.T("Baixar"), onAct: u.installModel, off: u.busy()}
 	if u.modelErr != "" {
 		s.title, s.text = i18n.T("Não foi possível instalar o modelo de transcrição"), u.modelErr
@@ -595,7 +599,8 @@ func (u *updates) modelState() cardState {
 	return s
 }
 
-// buildUpdates acrescenta a Sobre o estado da atualização e a chave da consulta automática.
+// buildUpdates acrescenta a Sobre o estado da atualização, a chave da consulta automática e o estado
+// do modelo de transcrição.
 func (s *settingsUI) buildUpdates(a *App, box *gtk.Box) {
 	if a.upd == nil {
 		return
@@ -605,8 +610,9 @@ func (s *settingsUI) buildUpdates(a *App, box *gtk.Box) {
 	s.updAuto = newSwitch(a.settingOn(model.SetUpdateCheck, true))
 	row := settingRow(i18n.T("Procurar atualizações automaticamente"),
 		i18n.T("Consulta o GitHub ao abrir e a cada 5 horas, sem enviar seus dados."), s.updAuto)
-	row.SetMarginBottom(16)
 	box.Append(row)
+	s.modelAbout = newModelCard(box)
+	s.modelAbout.box.SetMarginBottom(16)
 	s.bindSwitch(a, s.updAuto, model.SetUpdateCheck, func(on bool) {
 		if on {
 			a.upd.auto()
@@ -614,13 +620,18 @@ func (s *settingsUI) buildUpdates(a *App, box *gtk.Box) {
 	})
 }
 
-// buildModel acrescenta a oferta do modelo de transcrição, escondida até se saber que ele falta.
+// newModelCard cria a linha do modelo de transcrição, escondida até se saber se ele está instalado.
+func newModelCard(box *gtk.Box) *taskCard {
+	c := newTaskCard("set-title", "set-sub", "set-row")
+	c.box.SetVisible(false)
+	box.Append(c.box)
+	return c
+}
+
+// buildModel acrescenta a oferta do modelo de transcrição, que só aparece quando ele falta.
 func (s *settingsUI) buildModel(a *App, box *gtk.Box) {
 	if a.upd == nil {
 		return
 	}
-	c := newTaskCard("set-title", "set-sub", "set-row")
-	c.box.SetVisible(false)
-	s.modelCards = append(s.modelCards, c)
-	box.Append(c.box)
+	s.modelCards = append(s.modelCards, newModelCard(box))
 }

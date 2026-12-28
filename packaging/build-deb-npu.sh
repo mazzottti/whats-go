@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="${VERSION:-1.3.0}"
+VERSION="${VERSION:-1.3.1}"
 ARCH="$(dpkg --print-architecture)"
 PKG="whats-go-npu"
 SRC=build/whisper/npu
@@ -48,7 +48,7 @@ Installed-Size: $SIZE_KB
 Conflicts: whatsapp-linux-npu
 Replaces: whatsapp-linux-npu
 Depends: whats-go, libc6, libstdc++6, libtbb12
-Recommends: whats-go-modelo, libze1, intel-level-zero-npu, intel-driver-compiler-npu
+Recommends: libze1, intel-level-zero-npu, intel-driver-compiler-npu
 Description: Whats-Go - transcrição de áudio na NPU (opcional)
  Runtime mínimo do OpenVINO e encoder do Whisper convertido para rodar a
  transcrição na NPU Intel (Core Ultra). Usado só quando não há placa de vídeo

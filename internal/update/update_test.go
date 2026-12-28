@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -103,7 +104,7 @@ type cenario struct {
 func novo(t *testing.T, f formato) *cenario {
 	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
 	c := &cenario{t: t, tag: "v1.4.0", arquivos: map[string][]byte{}}
-	for _, n := range []string{deb.arquivoApp("1.4.0"), rpm.arquivoApp("1.4.0"), deb.arquivoModelo(), rpm.arquivoModelo()} {
+	for _, n := range NomesPublicados("1.4.0") {
 		c.arquivos[n] = []byte(strings.Repeat("conteúdo de "+n, 1000))
 	}
 	c.assina(priv)
@@ -121,7 +122,7 @@ func novo(t *testing.T, f formato) *cenario {
 	c.u = &Updater{
 		versao: "1.3.0", exe: "/usr/bin/whats-go", pasta: filepath.Join(t.TempDir(), "cache", "atualizacao"),
 		pastaRoot:   filepath.Join(t.TempDir(), "root", "instalacao"),
-		pastaModelo: t.TempDir(), arquitetura: "amd64", parado: 5 * time.Second,
+		pastaModelo: t.TempDir(), pastaEstado: filepath.Join(t.TempDir(), "whats-go", "models"), arquitetura: "amd64", parado: 5 * time.Second,
 		origem:   origem{api: srv.URL, web: srv.URL, permitidas: []string{srv.URL}, chaves: []ed25519.PublicKey{pub}},
 		existe:   func(p string) bool { return c.programas[p] },
 		consulta: c.consulta, executa: c.executa,
@@ -207,7 +208,7 @@ func (c *cenario) consulta(nome string, args ...string) (string, error) {
 // auxiliar é o programa instalado rodando como administrador, com a pasta de root de mentira.
 func (c *cenario) auxiliar() *Updater {
 	return &Updater{
-		versao: c.u.versao, exe: c.u.exe, pasta: "/nao/usada", pastaRoot: c.u.pastaRoot, pastaModelo: c.u.pastaModelo,
+		versao: c.u.versao, exe: c.u.exe, pasta: "/nao/usada", pastaRoot: c.u.pastaRoot, pastaModelo: c.u.pastaModelo, pastaEstado: c.u.pastaEstado,
 		arquitetura: c.u.arquitetura, root: true, parado: c.u.parado, origem: c.u.origem,
 		existe: c.u.existe, consulta: c.u.consulta, executa: c.executa,
 	}
@@ -257,12 +258,7 @@ func (c *cenario) executa(cmd []string, log *os.File) (int, error) {
 		if err != nil || string(b) != string(c.arquivos[filepath.Base(a)]) {
 			c.t.Errorf("instalador recebeu %s errado: %v", a, err)
 		}
-		if strings.Contains(a, pacoteModelo) {
-			c.pacotes[pacoteModelo] = versaoModelo
-			os.WriteFile(filepath.Join(c.u.pastaModelo, "ggml-medium-q5_0.bin"), nil, 0o644)
-		} else {
-			c.pacotes[pacoteApp] = strings.TrimPrefix(c.tag, "v")
-		}
+		c.pacotes[pacoteApp] = strings.TrimPrefix(c.tag, "v")
 	}
 	if n == 0 {
 		c.t.Errorf("instalador sem arquivo: %v", cmd)
@@ -296,10 +292,33 @@ func (c *cenario) limpo() {
 	}
 }
 
-func (c *cenario) modeloEmbutido() {
-	m := filepath.Join(c.u.pastaModelo, "ggml-medium-q5_0.bin")
+// completo: o modelo veio dentro do pacote do programa.
+func (c *cenario) completo() {
+	m := filepath.Join(c.u.pastaModelo, nomeModelo)
 	os.WriteFile(m, nil, 0o644)
 	c.donos[m] = pacoteApp
+}
+
+// modeloGravado confere o que há em pastaEstado: nada, ou só o modelo publicado, legível por todos.
+func (c *cenario) modeloGravado(quer bool) {
+	c.t.Helper()
+	es, _ := os.ReadDir(c.u.pastaEstado)
+	if !quer {
+		if len(es) != 0 || c.u.ModelInstalled() {
+			c.t.Errorf("sobrou em %s: %v", c.u.pastaEstado, es)
+		}
+		return
+	}
+	m := filepath.Join(c.u.pastaEstado, nomeModelo)
+	b, err := os.ReadFile(m)
+	if err != nil || len(es) != 1 || string(b) != string(c.arquivos[ArquivoModelo]) {
+		c.t.Errorf("modelo gravado errado: %v %v", es, err)
+	}
+	for p, modo := range map[string]os.FileMode{m: 0o644, c.u.pastaEstado: 0o755, filepath.Dir(c.u.pastaEstado): 0o755} {
+		if st, err := os.Stat(p); err != nil || st.Mode().Perm() != modo {
+			c.t.Errorf("%s: %v %v", p, st, err)
+		}
+	}
 }
 
 // ---- Check ----
@@ -314,12 +333,11 @@ func TestCheck(t *testing.T) {
 		up.Page != c.u.origem.web+"/mazzottti/whats-go/releases/tag/v1.4.0" {
 		t.Errorf("%+v (tamanho esperado %d)", up, want)
 	}
-	c.modeloEmbutido()
-	up2, _ := c.u.Check(context.Background())
-	if want := up.Size + int64(len(c.arquivos[deb.arquivoModelo()])); up2.Size != want {
-		t.Errorf("tamanho com modelo: %d, esperado %d", up2.Size, want)
+	c.completo()
+	if up2, _ := c.u.Check(context.Background()); up2.Size != up.Size {
+		t.Errorf("tamanho para quem tem o completo: %d, esperado %d", up2.Size, up.Size)
 	}
-	delete(c.arquivos, deb.arquivoModelo())
+	delete(c.arquivos, deb.arquivoApp("1.4.0"))
 	if up3, _ := c.u.Check(context.Background()); up3.Size != 0 {
 		t.Errorf("tamanho com arquivo faltando: %d", up3.Size)
 	}
@@ -343,11 +361,9 @@ func TestCheck(t *testing.T) {
 
 func TestTamanhoAbsurdo(t *testing.T) {
 	c := novo(t, deb)
-	c.modeloEmbutido()
 	for _, n := range []int64{maxApp + 1, 1<<63 - 1, -5} {
 		c.antes = func(w http.ResponseWriter, _ *http.Request) bool {
-			fmt.Fprintf(w, `{"tag_name":"v1.4.0","assets":[{"name":%q,"size":%d},{"name":%q,"size":%d}]}`,
-				deb.arquivoApp("1.4.0"), n, deb.arquivoModelo(), int64(maxModelo))
+			fmt.Fprintf(w, `{"tag_name":"v1.4.0","assets":[{"name":%q,"size":%d}]}`, deb.arquivoApp("1.4.0"), n)
 			return true
 		}
 		if up, err := c.u.Check(context.Background()); err != nil || up.Size != 0 {
@@ -522,12 +538,10 @@ func TestCanInstall(t *testing.T) {
 
 func TestInstall(t *testing.T) {
 	for _, f := range []formato{deb, rpm} {
-		for _, modelo := range []bool{false, true} {
+		for _, completo := range []bool{false, true} { // o pacote é sempre o leve
 			c := novo(t, f)
-			quer := []string{f.arquivoApp("1.4.0")}
-			if modelo {
-				c.modeloEmbutido()
-				quer = append(quer, f.arquivoModelo())
+			if completo {
+				c.completo()
 			}
 			up, err := c.u.Check(context.Background())
 			if err != nil {
@@ -546,14 +560,10 @@ func TestInstall(t *testing.T) {
 				t.Errorf("progresso final %d/%d, esperado %d", feito, total, up.Size)
 			}
 			copia := filepath.Dir(c.comando[len(c.comando)-1])
-			for i := range quer {
-				quer[i] = filepath.Join(copia, quer[i])
-			}
-			if want := f.instalador(quer); c.vezes != 1 || !slices.Equal(c.comando, want) {
+			if want := f.instalador(filepath.Join(copia, f.arquivoApp("1.4.0"))); c.vezes != 1 || !slices.Equal(c.comando, want) {
 				t.Errorf("comando %v (%d vezes), esperado %v", c.comando, c.vezes, want)
 			}
-			conj := map[bool]string{false: "programa", true: "programa+modelo"}[modelo]
-			if want := []string{cmdPkexec, "/usr/bin/whats-go", ArgAuxiliar, "1.4.0", c.u.pasta, conj}; !slices.Equal(c.pedido, want) {
+			if want := []string{cmdPkexec, "/usr/bin/whats-go", ArgAuxiliar, "1.4.0", c.u.pasta, "programa"}; !slices.Equal(c.pedido, want) {
 				t.Errorf("pedido %v, esperado %v", c.pedido, want)
 			}
 			if st, _ := os.Stat(c.u.pasta); st.Mode().Perm() != 0o700 {
@@ -571,15 +581,6 @@ func TestInstallRoot(t *testing.T) {
 		t.Errorf("%v %v", err, c.comando)
 	}
 	c.limpo()
-}
-
-func TestModeloJaSeparado(t *testing.T) {
-	c := novo(t, rpm)
-	c.modeloEmbutido() // no rpm o arquivo pode ter dois donos
-	c.pacotes[pacoteModelo] = versaoModelo
-	if err := c.instala(); err != nil || strings.Contains(strings.Join(c.comando, " "), pacoteModelo) {
-		t.Errorf("%v %v", err, c.comando)
-	}
 }
 
 func TestRetrocesso(t *testing.T) {
@@ -615,7 +616,7 @@ func TestRetrocesso(t *testing.T) {
 	c.tag = "v9.9.9"
 	c.arquivos[deb.arquivoApp("9.9.9")] = c.arquivos[deb.arquivoApp("1.4.0")]
 	err := c.u.Install(context.Background(), &model.Update{Version: "9.9.9"}, nil)
-	if err == nil || !strings.Contains(err.Error(), "não traz o pacote") || c.vezes != 0 {
+	if err == nil || !strings.Contains(err.Error(), "não traz o arquivo") || c.vezes != 0 {
 		t.Errorf("reaproveitou assinatura antiga: %v", err)
 	}
 }
@@ -671,7 +672,7 @@ func TestConferencia(t *testing.T) {
 	c.arquivos["../"+app] = c.arquivos[app]
 	delete(c.arquivos, app)
 	c.assina(priv)
-	c.recusa("não traz o pacote")
+	c.recusa("não traz o arquivo")
 	// rotação: segunda chave da lista
 	c = novo(t, deb)
 	c.assina(priv)
@@ -828,6 +829,8 @@ func TestPasta(t *testing.T) {
 }
 
 func TestInstallModel(t *testing.T) {
+	antes := syscall.Umask(0o077) // as permissões não podem depender de quem chamou
+	defer syscall.Umask(antes)
 	for _, f := range []formato{deb, rpm} {
 		c := novo(t, f)
 		c.tag = "v1.3.0" // a última publicada pode ser a própria instalada
@@ -838,23 +841,60 @@ func TestInstallModel(t *testing.T) {
 		if err := c.u.InstallModel(context.Background(), func(_, tt int64) { total = tt }); err != nil {
 			t.Fatal(err)
 		}
-		if a := c.comando[len(c.comando)-1]; filepath.Base(a) != f.arquivoModelo() || strings.Contains(strings.Join(c.comando, " "), f.arquivoApp("1.4.0")) {
-			t.Errorf("comando: %v", c.comando)
+		if want := []string{cmdPkexec, "/usr/bin/whats-go", ArgAuxiliar, "1.3.0", c.u.pasta, "modelo"}; !slices.Equal(c.pedido, want) || c.vezes != 0 {
+			t.Errorf("pedido %v, esperado %v; instalador %v", c.pedido, want, c.comando)
 		}
-		if total != int64(len(c.arquivos[f.arquivoModelo()])) || !c.u.ModelInstalled() {
+		if total != int64(len(c.arquivos[ArquivoModelo])) || !c.u.ModelInstalled() {
 			t.Errorf("total %d, instalado %v", total, c.u.ModelInstalled())
 		}
+		c.modeloGravado(true)
 		c.limpo()
-		if err := c.u.InstallModel(context.Background(), nil); err != nil || c.vezes != 1 {
-			t.Errorf("de novo: %v, %d vezes", err, c.vezes)
+		n := len(c.pedidos)
+		if err := c.u.InstallModel(context.Background(), nil); err != nil || len(c.pedidos) != n {
+			t.Errorf("de novo: %v, %v", err, c.pedidos[n:])
 		}
 	}
+	// a sobra de uma queda no meio da cópia não conta como modelo nem atrapalha
 	c := novo(t, deb)
-	c.arquivos[deb.arquivoModelo()] = []byte("trocado")
-	if err := c.u.InstallModel(context.Background(), nil); err == nil || c.vezes != 0 {
-		t.Errorf("instalou modelo trocado: %v", err)
+	os.MkdirAll(c.u.pastaEstado, 0o755)
+	os.Chmod(c.u.pastaEstado, 0o755)
+	os.Chmod(filepath.Dir(c.u.pastaEstado), 0o755)
+	os.WriteFile(filepath.Join(c.u.pastaEstado, ArquivoModelo), []byte("metade"), 0o600)
+	if c.u.ModelInstalled() {
+		t.Error("cópia pela metade conta como modelo")
 	}
-	c.limpo()
+	if err := c.u.InstallModel(context.Background(), nil); err != nil {
+		t.Error(err)
+	}
+	c.modeloGravado(true)
+
+	for nome, k := range map[string]struct {
+		muda  func(c *cenario)
+		texto string
+	}{
+		"modelo trocado": {func(c *cenario) { c.arquivos[ArquivoModelo] = []byte("trocado") }, "não confere com a versão"},
+		"modelo ausente": {func(c *cenario) { delete(c.arquivos, ArquivoModelo) }, "arquivos esperados"},
+		"senha negada":   {func(c *cenario) { c.senha = 126 }, "cancelada"},
+		"pasta é link": {func(c *cenario) {
+			os.MkdirAll(filepath.Dir(c.u.pastaEstado), 0o755)
+			os.Chmod(filepath.Dir(c.u.pastaEstado), 0o755)
+			os.Symlink(c.t.TempDir(), c.u.pastaEstado)
+		}, "não é segura"},
+		"pasta de outros": {func(c *cenario) {
+			os.MkdirAll(filepath.Dir(c.u.pastaEstado), 0o755)
+			os.Chmod(filepath.Dir(c.u.pastaEstado), 0o777)
+		}, "não é segura"},
+	} {
+		t.Run(nome, func(t *testing.T) {
+			c := novo(t, deb)
+			k.muda(c)
+			if err := c.u.InstallModel(context.Background(), nil); err == nil || !strings.Contains(err.Error(), k.texto) || c.vezes != 0 {
+				t.Errorf("%v, esperado %q", err, k.texto)
+			}
+			c.modeloGravado(false)
+			c.limpo()
+		})
+	}
 }
 
 // TestExecutaReal usa programas inofensivos: código de saída e registro.

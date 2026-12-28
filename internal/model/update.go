@@ -35,9 +35,9 @@ type Updater interface {
 	// senha). progress pode ser nil; total 0 = tamanho desconhecido. Sem erro, o programa em
 	// disco já é o novo e o app deve reiniciar. ErrUpdateCanceled = a pessoa negou a senha.
 	Install(ctx context.Context, u *Update, progress func(done, total int64)) error
-	// ModelInstalled diz se o modelo de transcrição (pacote separado) está instalado.
+	// ModelInstalled diz se o modelo de transcrição está instalado.
 	ModelInstalled() bool
-	// InstallModel baixa e instala o pacote do modelo de transcrição da última versão publicada.
+	// InstallModel baixa e instala o modelo de transcrição da última versão publicada.
 	InstallModel(ctx context.Context, progress func(done, total int64)) error
 }
 

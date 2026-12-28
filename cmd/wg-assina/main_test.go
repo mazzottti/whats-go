@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -78,13 +79,24 @@ func TestGeraAssinaVerifica(t *testing.T) {
 	if err := verifica("-ausentes"); err == nil || !strings.Contains(err.Error(), "soma") {
 		t.Errorf("pacote trocado: %v", err)
 	}
-	for _, ruim := range [][]string{nomes[:3], append(nomes[:4:4], "extra.deb"), {nomes[0], nomes[1], nomes[2], nomes[2]},
-		{nomes[0], "whats-go-1.3.0-1.x86_64.rpm", nomes[2], nomes[3]}, {"dist/" + nomes[0], nomes[1], nomes[2], nomes[3]}} {
+	antigos := update.NomesModeloAntigo()
+	troca := func(i int, nome string) []string {
+		ns := slices.Clone(nomes)
+		ns[i] = nome
+		return ns
+	}
+	for _, ruim := range [][]string{nomes[1:], nomes[:len(nomes)-1], append(slices.Clone(nomes), "extra.deb"), troca(3, nomes[2]),
+		troca(2, "whats-go-1.3.0-1.x86_64.rpm"), troca(0, "dist/"+nomes[0]), append(slices.Clone(nomes), antigos[0])} {
 		lista(ruim...)
 		assina()
 		if verifica() == nil {
 			t.Errorf("aceitou a lista %q", ruim)
 		}
+	}
+	lista(append(slices.Clone(nomes), antigos...)...) // com os pacotes do modelo que a 1.3.0 procura
+	assina()
+	if err := verifica(); err != nil {
+		t.Error(err)
 	}
 	lista(nomes...)
 	if verifica() == nil {

@@ -33,7 +33,7 @@ and with no embedded browser: just a GTK window and an SQLite file.
 | **Events** | invitations with date and place, answered with Going, Maybe or Not going |
 | **Groups** | creation, invitations (the ones you receive have a button to join the group) and admin tools, mentions and **reply privately** to a group message |
 | **Stickers** | recent, favorite, most used and received ones, including those from your phone; animated stickers only use the processor while visible |
-| **Audio transcription** | done on your own computer, without sending the audio to any service; uses a model that is installed separately |
+| **Audio transcription** | done on your own computer, without sending the audio to any service; uses a model that comes in the full package or is downloaded by the app |
 | **Tasks** | turns a message into a task, with a comment, due date and notes (text, checklist, image and code), kept only on your computer |
 | **Spell checker** | Portuguese and English, with suggestions on right-click |
 | **Status** | view and post |
@@ -86,25 +86,31 @@ internal/
   i18n/                interface text in English
   update/              checking for, verifying and installing new versions
   demo/                fictional data for developing without an account
-packaging/             building the .deb and .rpm packages, for the app and the model
+packaging/             building the .deb and .rpm packages, light and full
 scripts/               whisper.cpp, transcription model and dictionaries
 ```
 
 ## Install
 
-From [Releases](https://github.com/mazzottti/whats-go/releases), download the two
-packages for your system, the app and the transcription model, and install them
-together, replacing `X.Y.Z` with the version you downloaded:
+From [Releases](https://github.com/mazzottti/whats-go/releases), download **one**
+file for your system and install it, replacing `X.Y.Z` with the version you downloaded:
 
-| System | Status | How to install |
+| System | Status | Full, with audio transcription (about 530 MB) |
 | --- | --- | --- |
-| **Ubuntu** and derivatives | available | `sudo apt install ./whats-go_X.Y.Z_amd64.deb ./whats-go-modelo_1.0_all.deb` |
-| **Fedora** | experimental | `sudo dnf install ./whats-go-X.Y.Z-1.x86_64.rpm ./whats-go-modelo-1.0-1.noarch.rpm` |
+| **Ubuntu** and derivatives | available | `sudo apt install ./whats-go-completo_X.Y.Z_amd64.deb` |
+| **Fedora** | experimental | `sudo dnf install ./whats-go-completo-X.Y.Z-1.x86_64.rpm` |
 | **Windows** | planned | no installer yet |
 
-The model (about 500 MB) is optional and only used to transcribe audio. If
-you don't want it now, install just the app package; the model can also be
-downloaded later from the app itself.
+Not going to transcribe audio, or want to decide later? Use the **light** package
+(about 27 MB), the same app without the transcription model:
+
+| System | Light |
+| --- | --- |
+| **Ubuntu** and derivatives | `sudo apt install ./whats-go_X.Y.Z_amd64.deb` |
+| **Fedora** | `sudo dnf install ./whats-go-X.Y.Z-1.x86_64.rpm` |
+
+With the light package, the model can be downloaded at any time in Settings › About.
+Each package replaces the other: to switch, install one over the other.
 
 The Linux packages are built for current distro releases (glibc 2.43
 or newer).
@@ -151,12 +157,18 @@ The check runs against GitHub when the app starts and then every 5 hours, and se
 app's version number. To turn it off, go to Settings › About, where you can also
 check right away.
 
-To update by hand, download the new app package and install it over the old one,
-with the same command used to install. The model only needs to be installed again
-if its version changes. Chats and pairing are kept.
+The update downloads only the light package, and the transcription model already on
+the computer keeps working, even if you installed the full package.
 
-If you are coming from a version earlier than 1.3.0, install both packages in the
-same command to keep transcribing: the model used to ship inside the app package.
+To update by hand, download the new light package and install it over the old one,
+with the same command used to install. This also applies if you are coming from a
+version earlier than 1.3.0. Chats, pairing and the model are kept.
+
+## Remove
+
+On Ubuntu, `sudo apt purge whats-go`; on Fedora, `sudo dnf remove whats-go`. The
+transcription model goes with it. On Ubuntu, `apt remove` leaves the model the app
+downloaded in `/var/lib/whats-go`. Your chats stay in your home folder.
 
 ## Build
 
@@ -180,13 +192,12 @@ To build the packages:
 scripts/build-whisper.sh                        # transcription
 scripts/fetch-whisper-model.sh medium-q5_0      # model, about 514 MiB
 scripts/build-spell-dicts.sh                    # spell checker
-packaging/build-deb.sh                          # builds the app .deb in dist/
+packaging/build-deb.sh                          # builds the light and full .deb in dist/
 packaging/build-rpm.sh                          # builds the .rpm with the same files
 ```
 
-The transcription model goes into separate packages, `whats-go-modelo`.
-
-The `packaging/build-all.sh` script builds the four packages and `SHA256SUMS`.
+The `packaging/build-all.sh` script builds the four packages, the standalone model
+and `SHA256SUMS`.
 
 ### Tests
 
@@ -220,12 +231,12 @@ To publish:
 
 1. Update the version in `packaging/build-deb.sh`, `packaging/build-rpm.sh`,
    `packaging/build-deb-npu.sh` and `cmd/whats-go/main.go` (the latter with the
-   `-dev` suffix). The model package has its own version (`1.0`), which only
-   changes when the model does.
+   `-dev` suffix).
 2. Run the tests, build the packages and `SHA256SUMS`, and sign it. The private
    signing key is kept outside the repository and must never be added to it.
    `CHAVE_RELEASE=$PWD/chave-release/privada.key packaging/build-all.sh` does it all:
-   it builds the four packages, `SHA256SUMS` and the signature, and verifies it.
+   it builds the four packages, the standalone model, `SHA256SUMS` and the signature,
+   and verifies it.
 3. Bring the change into `master` through a pull request.
 4. With `master` up to date, create the annotated tag and push **only it**:
 
@@ -235,16 +246,20 @@ To publish:
    git push origin v1.3.0
    ```
 
-5. Create the release from the tag and attach the six files:
+5. Create the release from the tag and attach the seven files:
 
    | File | What it is |
    | --- | --- |
-   | `whats-go_X.Y.Z_amd64.deb` | app, for Ubuntu and derivatives |
-   | `whats-go-X.Y.Z-1.x86_64.rpm` | app, for Fedora |
-   | `whats-go-modelo_1.0_all.deb` | transcription model, for Ubuntu and derivatives |
-   | `whats-go-modelo-1.0-1.noarch.rpm` | transcription model, for Fedora |
-   | `SHA256SUMS` | SHA-256 checksums of the four packages |
+   | `whats-go-completo_X.Y.Z_amd64.deb` | app with the transcription model, for Ubuntu and derivatives |
+   | `whats-go-completo-X.Y.Z-1.x86_64.rpm` | app with the transcription model, for Fedora |
+   | `whats-go_X.Y.Z_amd64.deb` | app without the model, for Ubuntu and derivatives; used by updates |
+   | `whats-go-X.Y.Z-1.x86_64.rpm` | app without the model, for Fedora; used by updates |
+   | `whats-go-modelo-1.0.bin` | standalone model, downloaded by the app in Settings › About |
+   | `SHA256SUMS` | SHA-256 checksums of the five files |
    | `SHA256SUMS.sig` | ed25519 signature of `SHA256SUMS` |
+
+   `1.0` is the model's version and only changes when the model does. The file goes in
+   every release, because the app looks for it in the latest one.
 
    The names must be exactly these, because the app looks for them when updating,
    and it won't install anything without a valid signature. Built files go in the

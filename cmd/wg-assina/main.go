@@ -7,7 +7,7 @@
 //	                                               seja a embutida no programa, salvo com -forca
 //	wg-assina verifica [-publica B64] [-ausentes] SHA256SUMS
 //	                                               confere SHA256SUMS.sig, os nomes da lista e a soma
-//	                                               de cada pacote ao lado; -ausentes pula os que faltam
+//	                                               de cada arquivo ao lado; -ausentes pula os que faltam
 //
 // Sem -publica, verifica usa as chaves embutidas no programa (internal/update/chave.go): é o que
 // os apps instalados vão fazer, então rode sempre antes de publicar.
@@ -51,7 +51,7 @@ func roda(args []string, out io.Writer) error {
 	chave := fs.String("chave", chavePadrao, "arquivo da chave privada")
 	publica := fs.String("publica", "", "chave pública em base64 (padrão: as embutidas no programa)")
 	forca := fs.Bool("forca", false, "assina mesmo que a chave não seja a embutida no programa")
-	ausentes := fs.Bool("ausentes", false, "não exige os pacotes da lista que não estão na pasta")
+	ausentes := fs.Bool("ausentes", false, "não exige os arquivos da lista que não estão na pasta")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -185,7 +185,8 @@ func verifica(publica, sums string, ausentes bool, out io.Writer) error {
 	return nil
 }
 
-// nomesDaLista exige que a lista tenha exatamente os quatro pacotes de uma versão.
+// nomesDaLista exige que a lista tenha exatamente os arquivos de uma versão, com ou sem os pacotes
+// antigos do modelo.
 func nomesDaLista(sums []byte) ([]string, error) {
 	var nomes []string
 	versao := ""
@@ -201,7 +202,8 @@ func nomesDaLista(sums []byte) ([]string, error) {
 	quer := update.NomesPublicados(versao)
 	slices.Sort(quer)
 	slices.Sort(nomes)
-	if !slices.Equal(nomes, quer) {
+	comAntigo := slices.Sorted(slices.Values(append(quer[:len(quer):len(quer)], update.NomesModeloAntigo()...)))
+	if !slices.Equal(nomes, quer) && !slices.Equal(nomes, comAntigo) {
 		return nil, fmt.Errorf("a lista deveria ter só %q, mas tem %q", quer, nomes)
 	}
 	return nomes, nil
