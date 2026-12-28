@@ -67,7 +67,7 @@ Maintainer: Felipe Mazzotti <noreply@localhost>
 Installed-Size: $SIZE_KB
 Conflicts: whatsapp-linux
 Replaces: whatsapp-linux
-Depends: libgtk-4-1 (>= 4.20), libc6, libstdc++6, libwebp7, libwebpdemux2, libwebpmux3, ffmpeg, pipewire-pulse | pulseaudio
+Depends: libgtk-4-1 (>= 4.20), ca-certificates, libc6, libstdc++6, libwebp7, libwebpdemux2, libwebpmux3, ffmpeg, pipewire-pulse | pulseaudio
 Recommends: whats-go-modelo, librlottie0-1, webp-pixbuf-loader, xdg-utils, gstreamer1.0-plugins-good, gstreamer1.0-libav, libvulkan1, mesa-vulkan-drivers
 Description: Whats-Go - cliente leve de WhatsApp para Linux
  Cliente nativo (Go + GTK4) que fala direto com o WhatsApp como aparelho

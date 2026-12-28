@@ -26,7 +26,7 @@ Release: 1
 Summary: Whats-Go, cliente leve de WhatsApp para Linux
 License: Apache-2.0
 URL: https://github.com/mazzottti/whats-go
-Requires: gtk4 >= 4.20, /usr/bin/ffmpeg, /usr/bin/ffprobe, hicolor-icon-theme
+Requires: gtk4 >= 4.20, ca-certificates, /usr/bin/ffmpeg, /usr/bin/ffprobe, hicolor-icon-theme
 Recommends: whats-go-modelo, rlottie, webp-pixbuf-loader, xdg-utils, gstreamer1-plugins-good, gstreamer1-plugin-libav
 Recommends: pipewire-pulseaudio, vulkan-loader, mesa-vulkan-drivers
 
