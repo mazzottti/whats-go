@@ -254,6 +254,14 @@ button.history-pill spinner { min-width: 14px; min-height: 14px; }
 .album-more-n { color: #ffffff; font-size: 30px; font-weight: 300; }
 .play-overlay.small { min-width: 42px; min-height: 42px; }
 .dl-pill.small { padding: 8px; border-radius: 50%; }
+/* visualização única (viewonce.go): cartão sem miniatura; círculo tracejado com "1" */
+.vo-card { min-width: 220px; padding: 6px 2px 2px 4px; }
+.vo-badge { min-width: 22px; min-height: 22px; border-radius: 50%; border: 2px dashed {{.Accent}}; }
+.vo-badge.opened { border-style: solid; border-color: {{.Text2}}; }
+.vo-badge-n { color: {{.Accent}}; font-size: 11px; font-weight: 700; }
+.vo-title { font-weight: 600; }
+.vo-card.opened .vo-title { font-weight: 400; color: {{.Text2}}; }
+.vo-sub { font-size: 12.5px; }
 
 .voice { padding: 2px 0 0 0; }
 button.play-btn { color: {{.Text2}}; min-width: 34px; min-height: 34px; padding: 0; border-radius: 50%; }
@@ -385,6 +393,12 @@ button.primary {
 button.primary:disabled { opacity: 0.5; }
 button.secondary { background-image: none; border-radius: 22px; padding: 8px 22px; color: {{.Accent}}; background: none; border: 1px solid alpha({{.Text}}, 0.15); box-shadow: none; }
 .attach-preview { background-color: {{.WinBg}}; border-radius: 8px; }
+.attach-count { font-size: 12px; color: {{.Text2}}; }
+.attach-strip { padding: 4px 2px; }
+button.attach-thumb { padding: 2px; min-width: 56px; min-height: 56px; border-radius: 10px; border: 2px solid transparent; background-color: alpha({{.Text}}, 0.06); }
+button.attach-thumb.selected { border-color: {{.Accent}}; }
+button.attach-thumb-x { min-width: 18px; min-height: 18px; padding: 1px; margin: 1px; border-radius: 10px; background-color: rgba(0,0,0,0.6); color: #ffffff; -gtk-icon-size: 12px; }
+button.view-once:checked { color: {{.Accent}}; background-color: alpha({{.Accent}}, 0.15); }
 .viewer { background-color: rgba(11,18,22,0.97); color: #e9edef; }
 .viewer .dim { color: #9aa8b0; }
 .viewer button { color: #d1d7db; }

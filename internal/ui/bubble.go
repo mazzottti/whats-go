@@ -563,6 +563,7 @@ func (cv *chatView) messageActions(mp *model.Message, sel string) []menuItem {
 	chat, id := m.ChatJID, m.ID
 	revoked := m.Type == model.TypeRevoked
 	pending := parseExtra(m.Extra).Pending
+	vo := m.ViewOnce // visualização única: sem copiar, encaminhar, favoritar, salvar nem tarefa
 	var items []menuItem
 	if !revoked && !pending {
 		items = append(items, menuItem{label: i18n.T("Responder"), icon: "mail-reply-sender-symbolic", fn: func() { cv.composer.setReply(&m) }})
@@ -577,16 +578,16 @@ func (cv *chatView) messageActions(mp *model.Message, sel string) []menuItem {
 	}
 	if sel != "" {
 		items = append(items, menuItem{label: i18n.T("Copiar seleção"), icon: "edit-copy-symbolic", fn: func() { a.copyExcerpt(sel) }})
-	} else if m.Text != "" && !revoked && !pending {
+	} else if m.Text != "" && !revoked && !pending && !vo {
 		items = append(items, menuItem{label: i18n.T("Copiar"), icon: "edit-copy-symbolic", fn: func() {
 			gdk.DisplayGetDefault().Clipboard().SetText(m.Text)
 			a.toast.show(i18n.T("Mensagem copiada"))
 		}})
 	}
-	if !revoked && !pending && m.Type != model.TypeUnsupported {
+	if !revoked && !pending && !vo && m.Type != model.TypeUnsupported {
 		items = append(items, menuItem{label: i18n.T("Encaminhar"), icon: "mail-forward-symbolic", fn: func() { a.showForward(chat, id) }})
 	}
-	if !revoked && !pending {
+	if !revoked && !pending && (!vo || m.Starred) {
 		if m.Starred {
 			items = append(items, menuItem{label: i18n.T("Desfavoritar"), icon: "non-starred-symbolic", fn: func() {
 				a.run("desfavoritar", func() error { return be.StarMessage(chat, id, false) })
@@ -601,14 +602,16 @@ func (cv *chatView) messageActions(mp *model.Message, sel string) []menuItem {
 		if it := cv.stickerFavItem(&m); it != nil {
 			items = append(items, *it)
 		}
-		items = append(items, menuItem{label: i18n.T("Adicionar tarefa"), icon: iconTasks, fn: func() { cv.addTask(&m) }})
+		if !vo {
+			items = append(items, menuItem{label: i18n.T("Adicionar tarefa"), icon: iconTasks, fn: func() { cv.addTask(&m) }})
+		}
 		items = append(items, cv.eventItems(&m)...) // events.go: cancelar o meu evento
 		items = cv.pins.menuItems(&m, items)
 	}
 	if m.FromMe && m.Type == model.TypeText && time.Since(time.Unix(m.TS, 0)) < 15*time.Minute {
 		items = append(items, menuItem{label: i18n.T("Editar"), icon: "document-edit-symbolic", fn: func() { cv.composer.setEdit(&m) }})
 	}
-	if hasMedia(&m) && !revoked {
+	if hasMedia(&m) && !revoked && !vo {
 		items = append(items, menuItem{label: i18n.T("Salvar como…"), icon: "document-save-as-symbolic", fn: func() { cv.saveMediaAs(&m) }})
 	}
 	items = append(items, menuItem{})

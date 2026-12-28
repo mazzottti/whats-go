@@ -412,6 +412,9 @@ func (p *infoPanel) mediaSection(jid string) *gtk.Box {
 			}
 			for i := len(ms) - 1; i >= 0; i-- {
 				m := &ms[i]
+				if m.ViewOnce {
+					continue // visualização única fica fora da galeria
+				}
 				switch m.Type {
 				case model.TypeImage, model.TypeVideo, model.TypeGIF:
 					r.visual++

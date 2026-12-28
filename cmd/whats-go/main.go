@@ -23,7 +23,7 @@ import (
 )
 
 // version é definida no empacotamento (-ldflags "-X main.version=...").
-var version = "1.1.1-dev"
+var version = "1.2.0-dev"
 
 func main() {
 	env := os.Environ() // antes de o app acrescentar as suas variáveis
@@ -60,7 +60,7 @@ func run() int {
 		scrollUp  = flag.Int("shot-scroll-up", 0, "captura: páginas a rolar para cima")
 		menu      = flag.Bool("shot-menu", false, "captura: abre o menu de contexto de uma mensagem")
 		archived  = flag.Bool("shot-archived", false, "captura: mostra as arquivadas")
-		dialog    = flag.String("shot-dialog", "", "captura: badges, goto-<tipo>, forward, newchat, starred, attach, reply, record, emoji, stickers[-recent|-fav|-top|-recv], typing, viewer, settings[-seção], profile, newgroup, newgroup-name, join, status, status-view, status-text, invite, pair-phone, pair-code, link, history[-loading|-loaded], tasks, tasks-add, tasks-due, tasks-attach, note, note-edit, event-new, event-invalid, event-replies")
+		dialog    = flag.String("shot-dialog", "", "captura: badges, goto-<tipo>, forward, newchat, starred, attach, reply, record, emoji, stickers[-recent|-fav|-top|-recv], typing, viewer, settings[-seção], profile, attach-multi, newgroup, newgroup-name, join, status, status-view, status-text, invite, pair-phone, pair-code, link, history[-loading|-loaded], tasks, tasks-add, tasks-due, tasks-attach, note, note-edit, event-new, event-invalid, event-replies")
 	)
 	simMode := takeFlag("simulate") // oculta: conjunto real sem rede (simulate.go)
 	// oculta: teste de regressão de memória por DURAÇÃO (ex.: --simulate --stress=5m; ui/stress.go)

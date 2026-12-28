@@ -135,6 +135,10 @@ func (c *Client) withExpiration(chat types.JID, msg *waE2E.Message) *waE2E.Messa
 	if v.secs == 0 {
 		return msg
 	}
+	if in := viewOnceInner(msg); in != nil {
+		applyExpiration(in, v.secs, v.ts) // o ContextInfo mora no conteúdo, dentro do invólucro
+		return msg
+	}
 	return applyExpiration(msg, v.secs, v.ts)
 }
 

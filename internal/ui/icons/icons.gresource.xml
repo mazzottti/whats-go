@@ -24,6 +24,7 @@
     <file>wg-keep-symbolic.svg</file>
     <file>wg-label-symbolic.svg</file>
     <file>wg-language-symbolic.svg</file>
+    <file>wg-view-once-symbolic.svg</file>
   </gresource>
   <gresource prefix="/app/whatsgo/WhatsGo/icons/scalable/apps">
     <file alias="app.whatsgo.WhatsGo.svg">../../../packaging/app.whatsgo.WhatsGo.svg</file>

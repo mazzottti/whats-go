@@ -299,11 +299,11 @@ func newChatView(a *App) *chatView {
 	// arrastar e soltar arquivos
 	drop := gtk.NewDropTarget(gdk.GTypeFileList, gdk.ActionCopy)
 	drop.ConnectDrop(func(v *coreglib.Value, x, y float64) bool {
-		p := firstPath(v)
-		if p == "" || cv.jid == "" {
+		ps := filePaths(v)
+		if len(ps) == 0 || cv.jid == "" {
 			return false
 		}
-		cv.composer.attachFile(p, "", false)
+		cv.composer.attachFiles(ps, "")
 		return true
 	})
 	cv.box.AddController(drop)

@@ -26,6 +26,9 @@ const previewMax = 120 // runas
 
 // Preview gera o texto curto mostrado na lista de conversas.
 func Preview(m *model.Message) string {
+	if m.IsViewOnceMedia() {
+		return model.ViewOnceLabel(m.Type) // sem a legenda: ela só aparece ao abrir
+	}
 	t := strings.Join(strings.Fields(m.Text), " ")
 	label := ""
 	switch m.Type {

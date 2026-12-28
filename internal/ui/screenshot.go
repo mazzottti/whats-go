@@ -121,6 +121,17 @@ func (a *App) shotDialog(name string) {
 				}
 			}
 		}
+	case "attach-multi": // prévia de vários arquivos (fotos das conversas), a segunda em destaque
+		var ps []string
+		cs, _ := a.st.Chats(false)
+		for _, c := range cs {
+			if c.AvatarPath != "" && len(ps) < 6 {
+				ps = append(ps, c.AvatarPath)
+			}
+		}
+		if d := cv.composer.attachFiles(ps, ""); d != nil && len(d.items) > 1 {
+			d.selectItem(1)
+		}
 	case "reply":
 		if lastIn != nil {
 			cv.composer.setReply(&lastIn.m)
@@ -304,6 +315,9 @@ func (a *App) scheduleScreenshot() {
 func (a *App) saveScreenshot(path string) error {
 	if d := a.eventShotWindow(); d != nil { // diálogo de evento aberto: captura só ele (events.go)
 		return renderWidgetPNG(objPtr(d), d.Width(), d.Height(), path)
+	}
+	if d := a.dlg.attach; d != nil && !d.closed { // prévia de anexos aberta: captura só ela
+		return renderWidgetPNG(objPtr(d.win), d.win.Width(), d.win.Height(), path)
 	}
 	w, h := a.win.Width(), a.win.Height()
 	if w <= 0 || h <= 0 {

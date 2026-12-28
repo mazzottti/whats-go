@@ -57,12 +57,15 @@ func TestStored(t *testing.T) {
 	}
 	// prévias que podem ser texto da pessoa: só rótulos
 	for pt, en := range map[string]string{
-		"Ele saiu":               "Ele saiu",
-		"já entrou":              "já entrou",
-		"Ana adicionou Beto":     "Ana adicionou Beto",
-		"Foto: legenda":          "Photo: legenda",
-		"Mensagem de voz (1:02)": "Voice message (1:02)",
-		"Figurinha":              "Sticker",
+		"Ele saiu":                    "Ele saiu",
+		"já entrou":                   "já entrou",
+		"Ana adicionou Beto":          "Ana adicionou Beto",
+		"Foto: legenda":               "Photo: legenda",
+		"Mensagem de voz (1:02)":      "Voice message (1:02)",
+		"Figurinha":                   "Sticker",
+		"Foto de visualização única":  "View once photo",
+		"Vídeo de visualização única": "View once video",
+		"Áudio de visualização única": "View once audio",
 	} {
 		if got := StoredLabel(pt); got != en {
 			t.Errorf("StoredLabel(%q) = %q, esperado %q", pt, got, en)

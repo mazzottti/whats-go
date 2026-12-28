@@ -138,4 +138,5 @@ const (
 	SetReadReceipts   = "send_read"       // "1" (padrão): enviar confirmações de leitura
 	SetAutoTranscribe = "auto_transcribe" // "0" (padrão) ou "1": transcrever áudios recebidos ao abrir
 	SetSpellLang      = "spell_lang"      // corretor: "auto" (padrão, idioma do sistema), "pt", "en", "pt+en", "off"
+	SetViewOnceKeep   = "view_once_keep"  // "0" (padrão): visualização única abre uma vez; "1": pode rever (viewonce.go)
 )

@@ -402,6 +402,13 @@ func (b *Backend) SendMedia(chatJID, path string, kind model.MsgType, caption st
 		m.Waveform = waveform(fi.Size())
 		m.Text = ""
 	}
+	if o.ViewOnce {
+		if kind != model.TypeImage && kind != model.TypeVideo {
+			return errors.New("visualização única só vale para foto ou vídeo")
+		}
+		// como no envio real: nada da mídia fica guardado
+		m.ViewOnce, m.MediaPath, m.Thumb, m.MediaMeta = true, "", nil, nil
+	}
 	return b.deliver(m)
 }
 
@@ -655,6 +662,9 @@ func (b *Backend) DownloadMedia(ctx context.Context, chatJID, msgID string) (str
 	m, err := b.st.Message(chatJID, msgID)
 	if err != nil || m == nil {
 		return "", errors.New("mensagem não encontrada")
+	}
+	if m.ViewOnceOpened() && !m.FromMe {
+		return "", errViewOnceOpened
 	}
 	if m.MediaPath != "" {
 		if _, err := os.Stat(m.MediaPath); err == nil {
