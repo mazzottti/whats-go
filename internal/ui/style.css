@@ -85,6 +85,10 @@ button.chip:checked {
 .banner { background-color: {{.Banner}}; color: {{.BannerFg}}; padding: 10px 16px; }
 .banner.syncing { {{if .Dark}}background-color: #13343c; color: #a9e2f5;{{else}}background-color: #dff1fb; color: #1a5a7a;{{end}} }
 .banner-title { font-weight: 600; }
+.banner.update-bar { background-color: alpha({{.Accent}}, 0.12); color: {{.Text}}; border-bottom: 1px solid {{.Divider}}; }
+.update-bar button.icon-btn { min-width: 26px; min-height: 26px; padding: 0; margin-right: -6px; }
+.card-acts { margin-top: 6px; }
+.card-acts button.primary, .card-acts button.secondary { padding: 4px 16px; font-size: 13px; min-height: 24px; }
 
 listview.chat-list, .chat-list { background-color: {{.SideBg}}; }
 listview.chat-list > row { padding: 0; margin: 1px 8px; border-radius: 12px; }

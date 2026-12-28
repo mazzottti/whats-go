@@ -44,6 +44,9 @@ type settingsUI struct {
 	langNote                                    *gtk.Label
 	langBox                                     *gtk.Box // oferta de reinício
 	saveGen                                     int
+	updCard                                     *taskCard   // update.go
+	modelCards                                  []*taskCard // idem: oferta do modelo de transcrição
+	updAuto                                     *gtk.Switch
 }
 
 const settingsAutoSave = "As alterações são salvas automaticamente."
@@ -252,6 +255,8 @@ func (a *App) showSettings(section string) {
 		}
 	})
 	a.dlg.settings = s
+	a.upd.refresh()
+	a.upd.loadModel()
 	s.open(section)
 	a.rail.loadMe()
 }
@@ -459,6 +464,7 @@ func (s *settingsUI) buildChats(a *App) gtk.Widgetter {
 	box.Append(settingRow(i18n.T("Enter envia a mensagem"), i18n.T("Desligado: Enter quebra a linha e Ctrl+Enter envia."), s.enterSends))
 	s.bindSwitch(a, s.enterSends, model.SetEnterSends, nil)
 	box.Append(label(i18n.T("Transcrição de áudios"), "set-group"))
+	s.buildModel(a, box)
 	s.autoTrans = newSwitch(a.settingOn(model.SetAutoTranscribe, false))
 	box.Append(settingRow(i18n.T("Transcrever automaticamente"), i18n.T("Ao abrir uma conversa, transcreve as mensagens de voz recebidas (uma por vez, no computador)."), s.autoTrans))
 	s.bindSwitch(a, s.autoTrans, model.SetAutoTranscribe, func(on bool) {
@@ -657,6 +663,7 @@ func (s *settingsUI) buildAbout(a *App) gtk.Widgetter {
 	v.SetXAlign(0.5)
 	top.Append(v)
 	box.Append(top)
+	s.buildUpdates(a, box)
 	for _, line := range []struct{ markup, class string }{
 		{i18n.T("Cliente de WhatsApp desenvolvido em Go e GTK 4."), "set-title"},
 		{i18n.T("Licença Apache 2.0"), "set-sub"},

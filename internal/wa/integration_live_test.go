@@ -915,6 +915,7 @@ func TestITConcurrency(t *testing.T) {
 	if all[itCarlaL.String()].JID != "" {
 		t.Error("conversa duplicada pelo LID")
 	}
+	waitNames(e, hs) // os push names do bloco renomeiam as conversas em segundo plano
 	hs.check(t, e, false)
 }
 

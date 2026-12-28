@@ -27,16 +27,19 @@ e sem navegador embutido: só uma janela GTK e um arquivo SQLite.
 | Área | O que entrega |
 | --- | --- |
 | **Conversas** | texto, mídia, documentos, áudio, enquetes, reações, citações, edição e encaminhamento; fixar no topo e guardar mensagem temporária; abre na primeira mensagem não lida |
+| **Envio de arquivos** | até 30 de uma vez na conversa aberta, colando, arrastando ou pelo botão de anexar, com uma legenda só |
+| **Visualização única** | envia foto ou vídeo para ser visto uma vez; os recebidos também abrem uma vez só, a não ser que você permita rever em Configurações › Privacidade |
 | **Organização** | etiquetas coloridas com filtro na lista e nota particular sobre cada contato |
 | **Eventos** | convite com data e local, com resposta Vou, Talvez ou Não vou |
-| **Grupos** | criação, convite e administração, menções e **responder em particular** a uma mensagem do grupo |
+| **Grupos** | criação, convite (o recebido vem com botão para entrar no grupo) e administração, menções e **responder em particular** a uma mensagem do grupo |
 | **Figurinhas** | recentes, favoritas, mais usadas e recebidas, incluindo as do celular; as animadas só gastam processador quando estão visíveis |
-| **Transcrição de áudio** | feita no próprio computador, sem mandar o áudio para nenhum serviço |
+| **Transcrição de áudio** | feita no próprio computador, sem mandar o áudio para nenhum serviço; usa um modelo instalado à parte |
 | **Tarefas** | transforma uma mensagem em tarefa, com comentário, prazo e anotações (texto, checklist, imagem e código), guardadas só no computador |
 | **Corretor ortográfico** | português e inglês, com sugestões no botão direito |
 | **Status** | ver e publicar |
 | **Aparência** | temas claro e escuro, destaque verde ou azul e papel de parede com símbolos de distros Linux |
 | **Idioma** | interface em português e inglês, escolhida pelo sistema ou fixa em Configurações › Idioma |
+| **Atualização** | o app avisa quando há versão nova e instala com um clique |
 
 Não faz chamadas de voz ou vídeo (só pode recusá-las, se você ligar essa opção), e não tem envio em massa nem automação de
 mensagens.
@@ -80,28 +83,34 @@ internal/
   media/               cache em disco, áudio e transcrição
   anim/                figurinhas animadas
   spell/               corretor ortográfico
+  i18n/                textos da interface em inglês
+  update/              consulta, conferência e instalação de versões novas
   demo/                dados fictícios para desenvolver sem conta
-packaging/             geração dos pacotes .deb e .rpm
+packaging/             geração dos pacotes .deb e .rpm, do programa e do modelo
 scripts/               whisper.cpp, modelo de transcrição e dicionários
 ```
 
 ## Instalar
 
-Baixe o pacote em [Releases](https://github.com/mazzottti/whats-go/releases) e
-instale:
+Baixe em [Releases](https://github.com/mazzottti/whats-go/releases) os dois
+pacotes do seu sistema, o do programa e o do modelo de transcrição, e instale
+os dois juntos, trocando `X.Y.Z` pela versão baixada:
 
 | Sistema | Situação | Como instalar |
 | --- | --- | --- |
-| **Ubuntu** e derivados | disponível | `sudo apt install ./whats-go_<versão>_amd64.deb` |
-| **Fedora** | experimental | `sudo dnf install ./whats-go-<versão>-1.x86_64.rpm` |
+| **Ubuntu** e derivados | disponível | `sudo apt install ./whats-go_X.Y.Z_amd64.deb ./whats-go-modelo_1.0_all.deb` |
+| **Fedora** | experimental | `sudo dnf install ./whats-go-X.Y.Z-1.x86_64.rpm ./whats-go-modelo-1.0-1.noarch.rpm` |
 | **Windows** | planejado | ainda sem instalador |
+
+O modelo (cerca de 500 MB) é opcional e só serve para transcrever áudios. Se
+não quiser baixá-lo agora, instale só o pacote do programa; o modelo também pode
+ser baixado depois pelo próprio app.
 
 Os pacotes de Linux são feitos para as versões atuais das distros (glibc 2.43
 ou mais nova).
 
 Abra o **Whats-Go** pelo menu e leia o QR code em *Aparelhos conectados*, no
-celular. Atualizar é instalar o pacote novo por cima: conversas e pareamento
-continuam.
+celular.
 
 A biblioteca das figurinhas Lottie (rlottie) é instalada junto. Se ela não
 estiver disponível, o app funciona normalmente e só essas figurinhas
@@ -111,6 +120,43 @@ ficam paradas.
 | --- | --- |
 | Conversas e sessão | `~/.local/share/whatsapp-linux/` |
 | Cache | `~/.cache/whatsapp-linux/` |
+
+### Conferir o download
+
+Baixe também o `SHA256SUMS` da mesma release e, na pasta dos pacotes, rode:
+
+```bash
+sha256sum -c --ignore-missing SHA256SUMS
+```
+
+O `--ignore-missing` pula os arquivos da lista que você não baixou. O
+`SHA256SUMS` é assinado com ed25519 (a assinatura está em `SHA256SUMS.sig`), e o
+próprio app confere essa assinatura antes de instalar uma atualização.
+
+Para conferir a assinatura à mão, a partir do código do projeto:
+
+```bash
+go run ./cmd/wg-assina verifica -ausentes SHA256SUMS
+```
+
+## Atualizar
+
+A partir da versão 1.3.0, o app avisa quando há versão nova e atualiza com um
+clique; o sistema pede a senha de administrador para instalar. Isso vale para o
+programa instalado pelo pacote `.deb` ou `.rpm`; nos outros casos, o app só avisa
+e abre a página da versão.
+
+A consulta é feita ao GitHub quando o app abre e depois a cada 5 horas, e não envia nenhum dado seu, só o
+número da versão do app. Para desligá-la, use Configurações › Sobre; ali também
+dá para procurar na hora.
+
+Para atualizar à mão, baixe o pacote novo do programa e instale por cima, com o
+mesmo comando da instalação. O modelo só precisa ser instalado de novo se a
+versão dele mudar. Conversas e pareamento continuam.
+
+Quem vem de uma versão anterior à 1.3.0 deve instalar os dois pacotes no mesmo
+comando para continuar transcrevendo: antes, o modelo vinha dentro do pacote do
+programa.
 
 ## Compilar
 
@@ -128,18 +174,19 @@ dados fictícios, sem conta e sem rede:
 bin/whats-go --demo
 ```
 
-Para gerar o pacote completo:
+Para gerar os pacotes:
 
 ```bash
 scripts/build-whisper.sh                        # transcrição
 scripts/fetch-whisper-model.sh medium-q5_0      # modelo, cerca de 514 MiB
 scripts/build-spell-dicts.sh                    # corretor
-packaging/build-deb.sh                          # gera o .deb em dist/
+packaging/build-deb.sh                          # gera o .deb do programa em dist/
 packaging/build-rpm.sh                          # gera o .rpm com os mesmos arquivos
 ```
 
-`packaging/build-deb.sh --sem-modelo` gera um pacote pequeno, sem o modelo de
-transcrição.
+O modelo de transcrição sai em pacotes separados, `whats-go-modelo`.
+
+O script `packaging/build-all.sh` gera os quatro pacotes e o `SHA256SUMS`.
 
 ### Testes
 
@@ -151,13 +198,13 @@ bin/whats-go --demo --selftest            # mede a memória tela a tela
 
 ## Versões e tags
 
-Cada versão publicada é uma tag `vMAIOR.MENOR.CORREÇÃO`, como `v0.6.2`:
+Cada versão publicada é uma tag `vMAIOR.MENOR.CORREÇÃO`, como `v1.3.0`:
 
 | Parte | Quando sobe | Exemplo |
 | --- | --- | --- |
-| **MAIOR** | mudança que quebra dados ou uso de versões anteriores | `v0.9.3` → `v1.0.0` |
-| **MENOR** | função nova | `v0.6.2` → `v0.7.0` |
-| **CORREÇÃO** | conserto ou ajuste, sem função nova | `v0.6.1` → `v0.6.2` |
+| **MAIOR** | mudança que quebra dados ou uso de versões anteriores | `v1.3.0` → `v2.0.0` |
+| **MENOR** | função nova | `v1.2.0` → `v1.3.0` |
+| **CORREÇÃO** | conserto ou ajuste, sem função nova | `v1.3.0` → `v1.3.1` |
 
 O repositório tem duas proteções:
 
@@ -173,19 +220,35 @@ Para publicar:
 
 1. Atualize a versão em `packaging/build-deb.sh`, `packaging/build-rpm.sh`,
    `packaging/build-deb-npu.sh` e `cmd/whats-go/main.go` (este com o
-   sufixo `-dev`).
-2. Rode os testes e gere os pacotes.
+   sufixo `-dev`). O pacote do modelo tem versão própria (`1.0`), que só muda
+   quando o modelo muda.
+2. Rode os testes, gere os pacotes e o `SHA256SUMS`, e assine-o. A chave privada
+   de assinatura fica fora do repositório e nunca deve entrar nele.
+   `CHAVE_RELEASE=$PWD/chave-release/privada.key packaging/build-all.sh` faz tudo:
+   gera os quatro pacotes, o `SHA256SUMS` e a assinatura, e a confere.
 3. Leve a mudança para a `master` por pull request.
 4. Com a `master` atualizada, crie a tag anotada e envie **só ela**:
 
    ```bash
    git switch master && git pull
-   git tag -a v1.1.1 -m "Whats-Go 1.1.1"
-   git push origin v1.1.1
+   git tag -a v1.3.0 -m "Whats-Go 1.3.0"
+   git push origin v1.3.0
    ```
 
-5. Crie a release a partir da tag e anexe o `.deb` e o `.rpm`. Os compilados ficam na
-   release, nunca no repositório (`dist/` e `bin/` estão no `.gitignore`).
+5. Crie a release a partir da tag e anexe os seis arquivos:
+
+   | Arquivo | O que é |
+   | --- | --- |
+   | `whats-go_X.Y.Z_amd64.deb` | programa, para Ubuntu e derivados |
+   | `whats-go-X.Y.Z-1.x86_64.rpm` | programa, para Fedora |
+   | `whats-go-modelo_1.0_all.deb` | modelo de transcrição, para Ubuntu e derivados |
+   | `whats-go-modelo-1.0-1.noarch.rpm` | modelo de transcrição, para Fedora |
+   | `SHA256SUMS` | somas SHA-256 dos quatro pacotes |
+   | `SHA256SUMS.sig` | assinatura ed25519 do `SHA256SUMS` |
+
+   Os nomes têm de ser exatamente esses, porque o app os procura ao atualizar, e
+   sem assinatura válida ele não instala. Os compilados ficam na release, nunca
+   no repositório (`dist/` e `bin/` estão no `.gitignore`).
 
 A tag leva o `v`; o pacote e a tela Sobre mostram só o número. Não use
 `git push --tags`: ele envia toda tag `v*` local, até as de teste, e depois

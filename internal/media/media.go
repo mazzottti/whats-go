@@ -30,7 +30,7 @@ const (
 
 var (
 	// ErrNoModel: nenhum modelo ggml do whisper foi encontrado.
-	ErrNoModel = errors.New("media: modelo do whisper não encontrado (rode scripts/fetch-whisper-model.sh)")
+	ErrNoModel = errors.New("o modelo de transcrição não está instalado")
 	// ErrNoWhisper: binário whisper-cli não encontrado.
 	ErrNoWhisper = errors.New("media: whisper-cli não encontrado (rode scripts/build-whisper.sh)")
 	// ErrNoFFmpeg: ffmpeg/ffprobe ausentes no PATH.

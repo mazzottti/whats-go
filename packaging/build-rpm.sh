@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="${VERSION:-1.2.0}"
+VERSION="${VERSION:-1.3.0}"
 PKG="whats-go"
 DEB="$PWD/dist/${PKG}_${VERSION}_amd64.deb"
 [[ -f $DEB ]] || { echo "falta $DEB (rode packaging/build-deb.sh)"; exit 1; }
@@ -27,7 +27,7 @@ Summary: Whats-Go, cliente leve de WhatsApp para Linux
 License: Apache-2.0
 URL: https://github.com/mazzottti/whats-go
 Requires: gtk4 >= 4.20, /usr/bin/ffmpeg, /usr/bin/ffprobe, hicolor-icon-theme
-Recommends: rlottie, webp-pixbuf-loader, xdg-utils, gstreamer1-plugins-good, gstreamer1-plugin-libav
+Recommends: whats-go-modelo, rlottie, webp-pixbuf-loader, xdg-utils, gstreamer1-plugins-good, gstreamer1-plugin-libav
 Recommends: pipewire-pulseaudio, vulkan-loader, mesa-vulkan-drivers
 
 %description
@@ -47,7 +47,7 @@ dpkg-deb -x "$DEB" %{buildroot}
 %doc /usr/share/doc/$PKG
 SPEC
 
-# zstd nível 3 com 1 thread: o modelo quase não comprime e nível alto gastaria GBs de memória.
+# zstd nível 3 com 1 thread: nível alto gastaria muita memória.
 rpmbuild -bb --quiet --target x86_64 --define "_topdir $TOP" --define "_tmppath $TOP" --define "_binary_payload w3T1.zstdio" "$TOP/$PKG.spec"
 install -Dm644 "$TOP/RPMS/x86_64/$PKG-$VERSION-1.x86_64.rpm" "dist/$PKG-$VERSION-1.x86_64.rpm"
 echo ">> pronto: dist/$PKG-$VERSION-1.x86_64.rpm"

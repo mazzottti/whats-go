@@ -14,6 +14,7 @@ type lru[K comparable, V any] struct {
 	max   int
 	ll    *list.List
 	items map[K]*list.Element
+	gen   uint64 // muda a cada Delete/Clear (ver PutSince)
 }
 
 type lruEntry[K comparable, V any] struct {
@@ -39,6 +40,26 @@ func (c *lru[K, V]) Get(k K) (V, bool) {
 func (c *lru[K, V]) Put(k K, v V) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	c.put(k, v)
+}
+
+// Gen marca o momento em que se começa a calcular um valor a guardar com PutSince.
+func (c *lru[K, V]) Gen() uint64 {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.gen
+}
+
+// PutSince só guarda se nada foi invalidado desde gen: o valor pode ter sido calculado com dado antigo.
+func (c *lru[K, V]) PutSince(gen uint64, k K, v V) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if gen == c.gen {
+		c.put(k, v)
+	}
+}
+
+func (c *lru[K, V]) put(k K, v V) {
 	if e, ok := c.items[k]; ok {
 		e.Value.(*lruEntry[K, V]).v = v
 		c.ll.MoveToFront(e)
@@ -55,6 +76,7 @@ func (c *lru[K, V]) Put(k K, v V) {
 func (c *lru[K, V]) Delete(k K) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	c.gen++
 	if e, ok := c.items[k]; ok {
 		c.ll.Remove(e)
 		delete(c.items, k)
@@ -64,6 +86,7 @@ func (c *lru[K, V]) Delete(k K) {
 func (c *lru[K, V]) Clear() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	c.gen++
 	c.ll.Init()
 	clear(c.items)
 }
@@ -179,10 +202,11 @@ func (c *Client) DisplayName(jid string) string {
 	if v, ok := c.names.Get(jid); ok {
 		return v
 	}
+	gen := c.names.Gen()
 	name := c.resolveName(jid)
 	// identificador oculto (LID) ainda sem dono conhecido: não guarda, o dono costuma chegar depois
 	if name != "" && !(strings.HasSuffix(jid, "@lid") && strings.HasPrefix(jid, name+"@")) {
-		c.names.Put(jid, name)
+		c.names.PutSince(gen, jid, name)
 	}
 	return name
 }

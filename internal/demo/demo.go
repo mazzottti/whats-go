@@ -60,6 +60,8 @@ type Backend struct {
 
 	x  *extrasState // recursos extras (extras.go)
 	hs *histState   // histórico sob demanda (history.go)
+
+	upd *Updater // atualizador falso (update.go)
 }
 
 // New cria o backend demo com as opções padrão (conectado, com respostas automáticas).
