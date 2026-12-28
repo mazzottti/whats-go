@@ -187,7 +187,8 @@ func (u *Updater) pedeInstalacao(pasta, v string, c conjunto) error {
 	case cod == 0:
 		return nil
 	// 126: janela fechada; 127: senha errada ou negada, e também falta de quem mostre a janela
-	case cod == 127 && strings.Contains(fim, "No authentication agent"): // i18n: não traduz
+	// (sem agente nem terminal, o polkit atual reclama do "textual authentication agent")
+	case cod == 127 && strings.Contains(fim, "authentication agent"): // i18n: não traduz
 		return errors.New(i18n.T("o sistema não tem como mostrar o pedido de senha"))
 	case cod == 126, cod == 127:
 		return model.ErrUpdateCanceled
